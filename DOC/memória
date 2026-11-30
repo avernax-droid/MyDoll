@@ -1,0 +1,73 @@
+17/11
+
+DOCUMENTAÇÃO DE CONTINUIDADE — PROJETO MYDOLL
+Data: 17/11/2026
+Autor: Antonio Verna
+
+====================================================================
+1. CONCEITO E MECÂNICA FÍSICA VALIDADA
+====================================================================
+- Produto: Camiseta infantil estampada em 2D com a boneca matriz (sem cabelos e vestindo colant neutro).
+- Aderência: A estampa possui superfície aderente (velcro/crepe) para receber roupas e acessórios físicos costurados com velcro no verso.
+- Vestidos piloto já costurados:
+  * Modelo 1: Vestido branco em ribana com coração vermelho de feltro e renda na cintura.
+  * Modelo 2: Vestido azul-marinho com sobreposição de renda.
+- Medidas fixas dos vestidos físicos:
+  * Comprimento: 12 cm (iniciando nas alças nos ombros e terminando na altura dos joelhos).
+  * Largura da saia: 12 cm na parte mais larga.
+  * Largura da cintura: 4,5 cm.
+
+====================================================================
+2. CALIBRAÇÃO DIMENSIONAL DA BONECA MATRIZ (ESCALA INFANTIL)
+====================================================================
+- Ajuste realizado: A primeira versão (25,5 cm de altura total) ficou grande demais para a frente de uma camiseta infantil.
+- Solução adotada: Redução da proporção da cabeça (estilo fashion doll infantil, ~5,5 cm a 6 cm de cabeça + pescoço), mantendo o tronco e coxas em exatos 12 cm para servir os vestidos já costurados.
+- Medidas finais aprovadas para a estampa:
+  * Altura total da boneca: ~22 cm (cabeça ~5,5 a 6 cm + ombro ao joelho 12 cm + joelho aos pés ~4 a 4,5 cm).
+  * Largura da cintura na estampa: 4,2 cm a 4,5 cm (encaixe plano exato sob o vestido).
+
+====================================================================
+3. ESPECIFICAÇÕES TÉCNICAS DA GRÁFICA (IMPRESSÃO DTF)
+====================================================================
+- Formato exigido: Arquivo PNG com fundo transparente (canal alfa) em 300 DPI.
+- Dimensão da prancha de envio: 57 cm de largura x 100 cm (1 metro) de comprimento mínimo (6.732 x 11.811 pixels a 300 DPI).
+- Aproveitamento calculado por metro linear: 12 bonecas matrizes de 22 cm de altura (grade de 3 colunas x 4 linhas) com margens seguras para recorte.
+
+====================================================================
+4. ARQUITETURA TÉCNICA E AMBIENTE DE DESENVOLVIMENTO (VS CODE / WSL)
+====================================================================
+- Stack definida: Python, Flask, Jinja2, MySQL (banco mydoll_db), HTML5/CSS3 e JavaScript puro.
+- Padrão do Provador Virtual:
+  * Canvas fixo de 800x1200 pixels (proporção 2:3).
+  * Sobreposição absoluta (top: 0, left: 0) de camadas PNG transparentes ordenadas por z-index:
+    - Camada 0 (z-index: 1): Camiseta base
+    - Camada 1 (z-index: 2): Boneca base (decalque matriz)
+    - Camada 2 (z-index: 3): Cabelo traseiro
+    - Camada 3 (z-index: 4): Meias e calçados
+    - Camada 4 (z-index: 5): Peças inferiores (saias, shorts, calças)
+    - Camada 5 (z-index: 6): Vestidos, blusas e casacos
+    - Camada 6 (z-index: 7): Cabelo frontal / franja
+    - Camada 7 (z-index: 8): Adereços finais (tiaras, laços, bolsas, óculos)
+  * Exportação de preview: Geração de miniatura PNG mesclada via API nativa <canvas> do HTML5 no carrinho.
+- Ambiente local criado e configurado no VS Code (WSL Ubuntu):
+  * Diretório raiz: /home/userverna/MyDoll
+  * Ambiente virtual: /home/userverna/MyDoll/venv (ativo, com flask, mysql-connector-python, python-dotenv e pillow instalados).
+  * Estrutura de pastas criada:
+    - /home/userverna/MyDoll/app/static/assets/base/
+    - /home/userverna/MyDoll/app/static/assets/acessorios/
+    - /home/userverna/MyDoll/app/static/dtf_pranchas/
+    - /home/userverna/MyDoll/app/static/js/
+    - /home/userverna/MyDoll/app/static/css/
+    - /home/userverna/MyDoll/app/templates/
+    - /home/userverna/MyDoll/scripts/
+    - /home/userverna/MyDoll/sql/
+
+====================================================================
+5. PONTO DE PARADA E PRÓXIMOS PASSOS
+====================================================================
+- Status atual: Estrutura de pastas e ambiente virtual prontos e abertos no VS Code (nenhum arquivo de código criado ainda).
+- Próximos passos para o próximo chat:
+  1. Salvar a imagem da Nova Boneca Matriz (proporção infantil de 22 cm) em /home/userverna/MyDoll/app/static/assets/base/boneca_matriz.png.
+  2. Criar e rodar o script Python para gerar a prancha DTF (57x100 cm a 300 DPI) em /home/userverna/MyDoll/app/static/dtf_pranchas/.
+  3. Criar o banco de dados mydoll_db no MySQL e implementar a Prova de Conceito (PoC) do provador interativo em Flask.
+  

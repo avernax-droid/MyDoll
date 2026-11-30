@@ -1,0 +1,11 @@
+# Ambiente e segredos
+.env
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.log
+
+# Arquivos de sistema
+.DS_Store
+Thumbs.db

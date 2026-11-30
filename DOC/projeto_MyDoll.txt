@@ -1,0 +1,57 @@
+DOCUMENTO DE CONCEPÇÃO E ARQUITETURA DO PROJETO
+Projeto: E-commerce Interativo de Camisetas e Acessórios de Boneca Personalizáveis
+Autor / Arquiteto: Antonio Verna
+Data: 16/11/2026
+1. Visão Geral e Objetivo do Negócio
+O projeto consiste em uma plataforma de comércio eletrônico (e-commerce) cujo diferencial é a personalização visual e interativa de um produto físico híbrido: uma camiseta estampada com uma boneca base (decalque) acompanhada de roupas e acessórios avulsos que se fixam fisicamente na estampa por meio de velcro ("crepe").
+Mecânica do Produto Físico
+* Base: Camiseta com o decalque da boneca matriz estampado na região frontal (peito). A boneca base apresenta-se sem cabelos e vestindo apenas um colant neutro. 
+boneca_cabeça_menor.png
+* Acessórios: Peças físicas separadas (perucas/cabelos, vestidos, blusas, saias, calçados, laços e adereços) confeccionadas com aplicação de velcro no verso para fixação manual diretamente sobre a estampa da camiseta.
+Experiência do Usuário no Site (Provador Virtual)
+* Palco Central: Exibição da camiseta com a boneca base estampada no centro da tela.
+* Menu Periférico: Exibição dos acessórios disponíveis organizados por categorias ao redor da camiseta (laterais/bordas da tela).
+* Interatividade (Drag & Drop): O usuário clica sobre um acessório na periferia e o arrasta para cima da boneca, ou clica para aplicar. O sistema encaixa visualmente a peça na proporção exata do corpo da boneca, permitindo testar múltiplas combinações em tempo real.
+* Conversão (Carrinho): Ao finalizar a montagem do visual, o sistema agrupa a camiseta base (com escolha de tamanho/cor) e todos os acessórios aplicados na boneca, enviando o conjunto completo (ou itens selecionados) para o carrinho de compras.
+2. Arquitetura Visual e Padronização de Assets (Camadas)
+Para que o sistema de vestir a boneca funcione sem distorções e sem exigir cálculos complexos de redimensionamento em tempo real no navegador, todas as imagens devem seguir um padrão rigoroso de produção:
+Regra da Matriz Única (Canvas Fixo)
+* Dimensão Padrão: Todas as imagens (a boneca base e cada acessório individual) devem ser exportadas em arquivos .png com fundo transparente (canal alfa) e exatamente a mesma resolução (ex.: 800x1200 pixels). 
+boneca_cabeça_menor.png
+* Posicionamento Absoluto: Cada acessório já deve ser desenhado na posição exata em que ocupará dentro do quadro de 800x1200 px (ex.: um sapato ficará posicionado na parte inferior do quadro transparente; uma peruca ficará na parte superior).
+* Resultado Técnico: No front-end, basta sobrepor as imagens nas mesmas coordenadas (top: 0, left: 0) dentro do contêiner da estampa para que o encaixe seja milimétrico em qualquer tamanho de tela (desktop ou celular).
+Hierarquia de Sobreposição (Camadas / z-index)
+Para evitar que uma peça cubra outra de forma errada (ex.: cabelo cobrindo o rosto ou sapato por cima da barra da calça), o sistema deve obedecer à seguinte ordem de camadas de baixo para cima:
+1. Camada 0 (z-index: 1): Imagem da camiseta base (fundo do palco).
+2. Camada 1 (z-index: 2): Boneca base (decalque matriz). 
+boneca_cabeça_menor.png
+3. Camada 2 (z-index: 3): Cabelo traseiro (opcional, para cabelos longos que passam atrás dos ombros).
+4. Camada 3 (z-index: 4): Meias e calçados (sapatos, botas, tênis).
+5. Camada 4 (z-index: 5): Peças inferiores (saias, shorts, calças).
+6. Camada 5 (z-index: 6): Peças superiores ou inteiras (blusas, vestidos, casacos).
+7. Camada 6 (z-index: 7): Cabelo frontal / franja (encaixe na cabeça).
+8. Camada 7 (z-index: 8): Acessórios finais (tiaras, laços, bolsas, óculos).
+3. Sugestões de Implementação Técnica
+Mantendo alinhamento com a sua stack principal (Python, Flask, Jinja2, MySQL, JavaScript, HTML5/CSS3), a implementação pode ser dividida nos seguintes módulos:
+3.1. Front-End (Provador Interativo)
+* Interação Híbrida (Desktop e Mobile): Implementar suporte tanto para Arrastar e Soltar (Drag & Drop) quanto para Clique/Toque direto (ao clicar no item da vitrine lateral, ele "voa" ou aparece automaticamente na camada correspondente da boneca). O clique direto é essencial para celulares, onde o arraste com o dedo pode rolar a página acidentalmente.
+* Regras de Exclusividade por Categoria: Ao arrastar um novo "vestido", o sistema deve substituir automaticamente o vestido anterior (ou remover blusa + saia), garantindo que apenas um item por slot seja enviado ao carrinho, a menos que seja uma categoria cumulativa (ex.: colar + laço).
+* Exportação de Preview (Snapshot): Utilizar a API nativa <canvas> do HTML5 no momento em que o usuário clicar em "Adicionar ao Carrinho". O JavaScript mescla as camadas ativas e gera uma miniatura .png do visual montado para ser exibida no carrinho, no resumo do pedido e no painel administrativo de separação.
+3.2. Modelagem de Banco de Dados (MySQL)
+Sugestão de estrutura relacional básica para sustentar o catálogo e os kits:
+* categorias_acessorios: Define os slots e a ordem de camada (id, nome, slug, z_index_padrao, exclusivo_no_slot).
+* produtos_base: Cadastro das camisetas (id, nome, descricao, preco_base, imagem_camiseta_png, imagem_boneca_matriz_png, ativo).
+* produtos_base_variacoes: Controle de grade de tamanhos e cores da camiseta (id, produto_base_id, tamanho, cor, estoque).
+* acessorios: Cadastro das roupas e adereços (id, categoria_id, nome, sku, preco, imagem_vitrine_png, imagem_camada_png, estoque, ativo).
+* pedidos e pedido_itens: Registro de vendas. Recomenda-se salvar o JSON da combinação montada e o caminho da imagem snapshot gerada no carrinho, facilitando a conferência física na hora de embalar a camiseta com os velcros corretos.
+3.3. Back-End e Checkout (Flask)
+* Gerenciamento de Carrinho: Utilizar sessão (session) ou tabela temporária de carrinho vinculada a um token de navegador, armazenando a estrutura de "Kit Personalizado" (1 Camiseta Base + Lista de IDs de Acessórios acoplados) e permitindo também a compra de acessórios avulsos (para clientes que já compraram a camiseta anteriormente e querem apenas novas roupinhas).
+* Meios de Pagamento e Frete: Integração via REST API com gateways locais (ex.: Mercado Pago, Asaas ou Pagar.me para Pix e Cartão) e cálculo de frete (ex.: Correios ou Melhor Envio).
+4. Roteiro Sugerido de Execução (Fases)
+1. Fase 1 — Produção Gráfica e Assets: Finalizar o arquivo em alta resolução da boneca matriz (boneca_cabeça_menor_2.png) para a gráfica e criar um lote piloto de 6 a 8 acessórios (2 cabelos, 2 vestidos, 2 sapatos, 2 laços) rigorosamente alinhados ao canvas padrão. 
+boneca_cabeça_menor.png
+2. Fase 2 — Prova de Conceito (PoC) do Provador: Desenvolver uma página estática HTML/CSS/JS local apenas para validar a sobreposição das camadas (z-index), a responsividade no celular e a geração da imagem final via <canvas>.
+3. Fase 3 — Backoffice e Catálogo: Criar o banco MySQL e o painel administrativo em Flask para cadastro de camisetas, upload automático das imagens de camada dos acessórios e controle de estoque.
+4. Fase 4 — Carrinho, Checkout e Homologação: Implementar a montagem do kit no carrinho, cálculo de frete, pagamento e validação ponta a ponta antes do lançamento.
+Se quiser ajustar algum termo ou acrescentar alguma regra específica de negócio antes de salvar na sua pasta de projetos, é só me avisar!
+

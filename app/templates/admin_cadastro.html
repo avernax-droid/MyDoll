@@ -1,0 +1,736 @@
+<!--
+==============================================================================
+PROJETO: MyDoll
+MÓDULO: app/templates/admin_cadastro.html
+DATA DE CRIAÇÃO: 30/11/26
+TÍTULO: Interface do Painel Administrativo Local
+FUNÇÃO: Tela guiada em 3 etapas: seleção de Tipo/Origem, lista de SKUs
+        cadastrados com imagem e ficha completa para edição, inclusão ou
+        exclusão de produtos.
+
+HISTÓRICO DE ALTERAÇÕES:
+30/11/26: Criação inicial com campos dinâmicos por tipo de origem, feedback
+          visual de envio (spinner) e filtro instantâneo na listagem.
+30/11/26: Reestruturação da UX em 3 etapas (seletor de Tipo/Origem no topo,
+          lista lateral de produtos selecionáveis e ficha direta em modo de
+          edição/inclusão/exclusão com pré-visualização instantânea da foto).
+30/11/26: Substituição do botão nativo de upload por botão personalizado
+          "Selecionar Imagem" em português do Brasil.
+30/11/26: Ajustes de UX: título alterado para "Cadastro Produtos", remoção de
+          pré-seleção no Tipo/Origem, botão "+ Incluir Novo Produto" habilitado
+          somente após seleção do tipo e atualização das mensagens orientativas.
+30/11/26: Removido o campo duplicado Tipo/Origem no quadro da direita e
+          adicionados rótulos individuais para Comprimento, Largura, Altura e Peso.
+30/11/26: Adicionada proteção visual (CSS/JS) para bloquear o painel em telas
+          móveis ou dispositivos touchscreen portáteis.
+30/11/26: Adicionado botão "Sair" no cabeçalho apontando para a rota /logout.
+30/11/26: Removida a exibição do texto técnico "Banco: mydoll_db (Porta 3307)"
+          do cabeçalho do painel.
+==============================================================================
+-->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MyDoll Admin — Cadastro Produtos</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-alt: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #ec4899;
+      --primary-hover: #db2777;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #3b82f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Bloqueio visual para dispositivos móveis */
+    #avisoBloqueioMobile {
+      display: none;
+      min-height: 100vh;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      text-align: center;
+    }
+    #avisoBloqueioMobile .box {
+      max-width: 460px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+    }
+    #avisoBloqueioMobile h1 {
+      color: #f472b6;
+      font-size: 1.3rem;
+      margin-top: 0;
+    }
+    #avisoBloqueioMobile p {
+      color: #cbd5e1;
+      line-height: 1.6;
+      margin-bottom: 0;
+    }
+    @media (max-width: 820px), (hover: none) and (pointer: coarse) {
+      #painelDesktop { display: none !important; }
+      #avisoBloqueioMobile { display: flex !important; }
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      color: #f472b6;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .wrapper {
+      max-width: 1380px;
+      margin: 1.25rem auto;
+      padding: 0 1rem;
+    }
+    .alert {
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      font-weight: 500;
+    }
+    .alert-success { background: rgba(16, 185, 129, 0.2); border: 1px solid var(--success); color: #6ee7b7; }
+    .alert-danger { background: rgba(239, 68, 68, 0.2); border: 1px solid var(--danger); color: #fca5a5; }
+    .alert-warning { background: rgba(245, 158, 11, 0.2); border: 1px solid var(--warning); color: #fcd34d; }
+    .alert-info { background: rgba(59, 130, 246, 0.2); border: 1px solid var(--info); color: #93c5fd; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+    .top-bar-group {
+      flex: 1;
+      min-width: 260px;
+      max-width: 440px;
+    }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 1.05rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.6rem;
+      margin-bottom: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
+      font-weight: 600;
+    }
+    input[type="text"],
+    input[type="number"],
+    input[type="url"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 0.55rem 0.7rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    textarea { resize: vertical; min-height: 64px; }
+
+    /* Lista de SKUs cadastrados */
+    .sku-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      max-height: 640px;
+      overflow-y: auto;
+      margin-top: 0.75rem;
+    }
+    .sku-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.65rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      text-decoration: none;
+      color: var(--text);
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .sku-item:hover {
+      border-color: #f472b6;
+      background: var(--card-alt);
+    }
+    .sku-item.active {
+      border-color: var(--primary);
+      background: rgba(236, 72, 153, 0.14);
+    }
+    .sku-thumb {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+      background: #fff;
+      border-radius: 6px;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+    .sku-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .sku-code {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #f472b6;
+    }
+    .sku-title {
+      font-size: 0.88rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Formulário */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.85rem;
+    }
+    .full { grid-column: 1 / -1; }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.65rem;
+    }
+    .upload-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .preview-box {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      background: var(--bg);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      margin-top: 0.6rem;
+    }
+    .preview-img {
+      width: 84px;
+      height: 84px;
+      object-fit: contain;
+      background: #fff;
+      border-radius: 6px;
+      padding: 3px;
+    }
+    .checks {
+      display: flex;
+      gap: 1.5rem;
+      align-items: center;
+      padding: 0.35rem 0;
+    }
+    .checks label {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      color: var(--text);
+      cursor: pointer;
+      margin: 0;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.65rem 1.15rem;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-sm {
+      padding: 0.42rem 0.9rem;
+      font-size: 0.84rem;
+    }
+    .btn:disabled,
+    .btn.disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #06281e; }
+    .btn-danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid var(--danger); }
+    .btn-secondary { background: var(--card-alt); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: #f472b6; }
+
+    .actions-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+    }
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .badge-mode {
+      font-size: 0.75rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .badge-edit { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+    .badge-new { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1.5rem;
+      color: var(--muted);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<div id="avisoBloqueioMobile">
+  <div class="box">
+    <h1>Acesso Exclusivo para Computador</h1>
+    <p>O painel <strong>Cadastro Produtos</strong> não pode ser acessado por celular ou tablet. Utilize um computador (Desktop/Notebook) para gerenciar o catálogo.</p>
+  </div>
+</div>
+
+<div id="painelDesktop">
+  <header>
+    <h1>Cadastro Produtos</h1>
+    <div class="header-right">
+      <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm">Sair</a>
+    </div>
+  </header>
+
+  <div class="wrapper">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <!-- ETAPA 1: SELEÇÃO DE TIPO / ORIGEM E BOTÃO DE INCLUSÃO -->
+    <section class="card top-bar">
+      <div class="top-bar-group">
+        <label for="seletorTipo">Tipo / Origem *</label>
+        <select id="seletorTipo" onchange="trocarTipoOrigem(this.value)">
+          <option value="" {{ 'selected' if not tipo_selecionado else '' }}>
+            -- Selecione um Tipo / Origem --
+          </option>
+          <option value="ESTOQUE_PROPRIO" {{ 'selected' if tipo_selecionado == 'ESTOQUE_PROPRIO' else '' }}>
+            Estoque Próprio (Pronta Entrega)
+          </option>
+          <option value="MYDOLL_DTF" {{ 'selected' if tipo_selecionado == 'MYDOLL_DTF' else '' }}>
+            MyDoll (Camiseta / Velcro)
+          </option>
+          <option value="AFILIADO" {{ 'selected' if tipo_selecionado == 'AFILIADO' else '' }}>
+            Indicação Afiliado (Parceiro)
+          </option>
+        </select>
+      </div>
+
+      <div>
+        {% if tipo_selecionado %}
+          <a href="{{ url_for('index', tipo=tipo_selecionado, novo=1) }}" id="btnIncluirNovo" class="btn btn-success">
+            + Incluir Novo Produto
+          </a>
+        {% else %}
+          <button type="button" id="btnIncluirNovo" class="btn btn-success" disabled>
+            + Incluir Novo Produto
+          </button>
+        {% endif %}
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <!-- ETAPA 2: LISTA DE PRODUTOS CADASTRADOS NO TIPO SELECIONADO -->
+      <aside class="card">
+        <h2>
+          <span>Produtos Cadastrados</span>
+          <span style="font-size: 0.85rem; color: var(--muted);">{{ produtos|length }}</span>
+        </h2>
+
+        <input type="text" id="filtroLista" placeholder="Buscar por SKU ou título..."
+               onkeyup="filtrarLista()" {{ 'disabled' if not tipo_selecionado else '' }}>
+
+        <div class="sku-list" id="listaSkus">
+          {% if not tipo_selecionado %}
+            <div style="text-align:center; color: var(--muted); padding: 1.5rem 0.5rem;">
+              Selecione um Tipo / Origem acima.
+            </div>
+          {% else %}
+            {% for item in produtos %}
+              <a href="{{ url_for('index', tipo=tipo_selecionado, edit_id=item.id) }}"
+                 class="sku-item {{ 'active' if produto_edicao and produto_edicao.id == item.id else '' }}">
+                {% if item.imagem_principal %}
+                  <img src="{{ url_for('static', filename='assets/produtos/' + item.imagem_principal) }}"
+                       alt="{{ item.titulo }}" class="sku-thumb"
+                       onerror="this.style.display='none'">
+                {% else %}
+                  <div class="sku-thumb" style="display:flex;align-items:center;justify-content:center;color:#64748b;font-size:0.68rem;">
+                    Sem foto
+                  </div>
+                {% endif %}
+                <div class="sku-info">
+                  <div class="sku-code">SKU: {{ item.sku }}</div>
+                  <div class="sku-title" title="{{ item.titulo }}">{{ item.titulo }}</div>
+                </div>
+              </a>
+            {% else %}
+              <div style="text-align:center; color: var(--muted); padding: 1.5rem 0.5rem;">
+                Nenhum produto cadastrado neste tipo.
+              </div>
+            {% endfor %}
+          {% endif %}
+        </div>
+      </aside>
+
+      <!-- ETAPA 3: FICHA DO PRODUTO (MODO EDIÇÃO OU INCLUSÃO) -->
+      <main class="card">
+        {% if modo == 'selecionar' %}
+          <div class="empty-state">
+            {% if not tipo_selecionado %}
+              <h3 style="color: var(--text); margin-bottom: 0.5rem;">Selecione um Tipo / Origem</h3>
+            {% else %}
+              <h3 style="color: var(--text); margin-bottom: 0.5rem;">Selecione um produto na lista ao lado</h3>
+              <p>Clique sobre qualquer SKU cadastrado para visualizar e editar suas informações, ou clique em <strong>"+ Incluir Novo Produto"</strong> acima.</p>
+            {% endif %}
+          </div>
+        {% else %}
+          <h2>
+            <span>
+              {{ "Produto: " ~ produto_edicao.sku ~ " — " ~ produto_edicao.titulo if modo == 'editar' else "Inclusão de Novo Produto" }}
+            </span>
+            {% if modo == 'editar' %}
+              <span class="badge-mode badge-edit">Modo Edição</span>
+            {% else %}
+              <span class="badge-mode badge-new">Modo Inclusão</span>
+            {% endif %}
+          </h2>
+
+          <form id="formProduto" action="{{ url_for('salvar') }}" method="POST" enctype="multipart/form-data">
+            <input type="hidden" id="origem_tipo" name="origem_tipo" value="{{ tipo_selecionado }}">
+            {% if produto_edicao %}
+              <input type="hidden" name="id" value="{{ produto_edicao.id }}">
+              <input type="hidden" name="imagem_atual" value="{{ produto_edicao.imagem_principal or '' }}">
+            {% endif %}
+
+            <div class="form-grid">
+              <div>
+                <label for="sku">SKU / Referência *</label>
+                <input type="text" id="sku" name="sku" required
+                       value="{{ produto_edicao.sku if produto_edicao else '' }}">
+              </div>
+
+              <div>
+                <label for="categoria">Categoria *</label>
+                <input type="text" id="categoria" name="categoria" required
+                       value="{{ produto_edicao.categoria if produto_edicao else '' }}">
+              </div>
+
+              <div class="full">
+                <label for="titulo">Título do Produto *</label>
+                <input type="text" id="titulo" name="titulo" required
+                       value="{{ produto_edicao.titulo if produto_edicao else '' }}">
+              </div>
+
+              <div>
+                <label for="material">Material</label>
+                <input type="text" id="material" name="material"
+                       value="{{ produto_edicao.material or '' if produto_edicao else '' }}">
+              </div>
+
+              <div>
+                <label for="tamanho_boneca">Compatibilidade / Tamanho da Boneca</label>
+                <input type="text" id="tamanho_boneca" name="tamanho_boneca"
+                       value="{{ produto_edicao.tamanho_boneca or '' if produto_edicao else '' }}">
+              </div>
+
+              <div class="full">
+                <label for="conteudo_embalagem">Conteúdo da Embalagem</label>
+                <textarea id="conteudo_embalagem" name="conteudo_embalagem">{{ produto_edicao.conteudo_embalagem or '' if produto_edicao else '' }}</textarea>
+              </div>
+
+              <div class="full">
+                <label for="descricao">Descrição Comercial</label>
+                <textarea id="descricao" name="descricao">{{ produto_edicao.descricao or '' if produto_edicao else '' }}</textarea>
+              </div>
+
+              <div id="bloco_medidas" class="full">
+                <div class="grid-4">
+                  <div>
+                    <label for="comprimento_cm">Comprimento (cm)</label>
+                    <input type="text" id="comprimento_cm" name="comprimento_cm"
+                           value="{{ produto_edicao.comprimento_cm or '' if produto_edicao else '' }}">
+                  </div>
+                  <div>
+                    <label for="largura_cm">Largura (cm)</label>
+                    <input type="text" id="largura_cm" name="largura_cm"
+                           value="{{ produto_edicao.largura_cm or '' if produto_edicao else '' }}">
+                  </div>
+                  <div>
+                    <label for="altura_cm">Altura (cm)</label>
+                    <input type="text" id="altura_cm" name="altura_cm"
+                           value="{{ produto_edicao.altura_cm or '' if produto_edicao else '' }}">
+                  </div>
+                  <div>
+                    <label for="peso_gramas">Peso (gramas)</label>
+                    <input type="number" id="peso_gramas" name="peso_gramas"
+                           value="{{ produto_edicao.peso_gramas or '' if produto_edicao else '' }}">
+                  </div>
+                </div>
+              </div>
+
+              <div id="bloco_preco">
+                <label for="preco">Preço de Venda (R$)</label>
+                <input type="text" id="preco" name="preco"
+                       value="{{ produto_edicao.preco or '' if produto_edicao else '' }}">
+              </div>
+
+              <div id="bloco_estoque">
+                <label for="estoque_qtd">Quantidade em Estoque</label>
+                <input type="number" id="estoque_qtd" name="estoque_qtd" min="0"
+                       value="{{ produto_edicao.estoque_qtd if produto_edicao else 1 }}">
+              </div>
+
+              <div id="bloco_afiliado_plat" class="hidden">
+                <label for="plataforma_afiliado">Plataforma Parceira</label>
+                <select id="plataforma_afiliado" name="plataforma_afiliado">
+                  <option value="AMAZON" {{ 'selected' if produto_edicao and produto_edicao.plataforma_afiliado == 'AMAZON' else '' }}>Amazon</option>
+                  <option value="MERCADO_LIVRE" {{ 'selected' if produto_edicao and produto_edicao.plataforma_afiliado == 'MERCADO_LIVRE' else '' }}>Mercado Livre</option>
+                  <option value="SHOPEE" {{ 'selected' if produto_edicao and produto_edicao.plataforma_afiliado == 'SHOPEE' else '' }}>Shopee</option>
+                </select>
+              </div>
+
+              <div id="bloco_afiliado_link" class="full hidden">
+                <label for="link_afiliado">Link de Afiliado Oficial</label>
+                <input type="url" id="link_afiliado" name="link_afiliado"
+                       value="{{ produto_edicao.link_afiliado or '' if produto_edicao else '' }}">
+              </div>
+
+              <div class="full">
+                <label for="aviso_legal">Aviso Legal / Garantia</label>
+                <input type="text" id="aviso_legal" name="aviso_legal"
+                       value="{{ produto_edicao.aviso_legal if produto_edicao else 'Idade mínima recomendada: 3 anos. Garantia de fábrica: 30 dias.' }}">
+              </div>
+
+              <div class="full">
+                <label>Imagem do Produto (JPG, PNG ou WEBP)</label>
+                <div class="upload-row">
+                  <button type="button" class="btn btn-secondary" onclick="document.getElementById('imagem_arquivo').click()">
+                    Selecionar Imagem
+                  </button>
+                  <span id="nomeArquivoSelecionado" style="font-size: 0.85rem; color: var(--muted);">
+                    Nenhum arquivo selecionado
+                  </span>
+                  <input type="file" id="imagem_arquivo" name="imagem_arquivo" class="hidden"
+                         accept=".png,.jpg,.jpeg,.webp" onchange="mostrarPreview(this)">
+                </div>
+
+                <div class="preview-box">
+                  <img id="imgPreview"
+                       src="{{ url_for('static', filename='assets/produtos/' + produto_edicao.imagem_principal) if produto_edicao and produto_edicao.imagem_principal else '' }}"
+                       alt="Pré-visualização"
+                       class="preview-img {{ '' if produto_edicao and produto_edicao.imagem_principal else 'hidden' }}"
+                       onerror="this.classList.add('hidden')">
+                  <div style="font-size: 0.84rem; color: var(--muted);" id="textoPreview">
+                    {% if produto_edicao and produto_edicao.imagem_principal %}
+                      Arquivo vinculado: <strong>{{ produto_edicao.imagem_principal }}</strong>
+                    {% else %}
+                      Nenhuma imagem selecionada ainda. Clique em "Selecionar Imagem" acima.
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+
+              <div class="full checks">
+                <label>
+                  <input type="checkbox" name="destaque" value="1"
+                         {{ 'checked' if produto_edicao and produto_edicao.destaque else '' }}>
+                  Destaque na Página Inicial
+                </label>
+                <label>
+                  <input type="checkbox" name="ativo" value="1"
+                         {{ 'checked' if not produto_edicao or produto_edicao.ativo else '' }}>
+                  Ativo no Site
+                </label>
+              </div>
+            </div>
+
+            <div class="actions-bar">
+              <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+                <button type="submit" id="btnSalvar" class="btn btn-primary">
+                  <span class="spinner" id="spinnerSalvar"></span>
+                  <span id="textoSalvar">{{ "Salvar Alterações" if modo == 'editar' else "Gravar Novo Produto" }}</span>
+                </button>
+
+                <a href="{{ url_for('index', tipo=tipo_selecionado) }}" class="btn btn-secondary">
+                  Cancelar
+                </a>
+              </div>
+            </div>
+          </form>
+
+          {% if modo == 'editar' and produto_edicao %}
+            <form action="{{ url_for('excluir', produto_id=produto_edicao.id) }}" method="POST"
+                  style="margin-top: 0.75rem; text-align: right;"
+                  onsubmit="return confirm('Confirma a exclusão definitiva do produto {{ produto_edicao.sku }}?');">
+              <input type="hidden" name="tipo_retorno" value="{{ tipo_selecionado }}">
+              <button type="submit" class="btn btn-danger">Excluir Produto</button>
+            </form>
+          {% endif %}
+        {% endif %}
+      </main>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Bloqueio adicional via JavaScript caso o aparelho mobile simule tela desktop
+  (function verificarDispositivo() {
+    const ua = navigator.userAgent || "";
+    const ehMobile = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini|mobile|tablet/i.test(ua);
+    const temToque = (navigator.maxTouchPoints && navigator.maxTouchPoints > 1 && window.innerWidth < 1024);
+    if (ehMobile || temToque) {
+      document.getElementById("painelDesktop").style.display = "none";
+      document.getElementById("avisoBloqueioMobile").style.display = "flex";
+    }
+  })();
+
+  function trocarTipoOrigem(novoTipo) {
+    if (!novoTipo) {
+      window.location.href = "/";
+      return;
+    }
+    window.location.href = "/?tipo=" + encodeURIComponent(novoTipo);
+  }
+
+  function alternarCamposOrigem() {
+    const campoTipo = document.getElementById("origem_tipo");
+    if (!campoTipo) return;
+
+    const isAfiliado = (campoTipo.value === "AFILIADO");
+    document.getElementById("bloco_preco").classList.toggle("hidden", isAfiliado);
+    document.getElementById("bloco_estoque").classList.toggle("hidden", isAfiliado);
+    document.getElementById("bloco_medidas").classList.toggle("hidden", isAfiliado);
+
+    document.getElementById("bloco_afiliado_plat").classList.toggle("hidden", !isAfiliado);
+    document.getElementById("bloco_afiliado_link").classList.toggle("hidden", !isAfiliado);
+  }
+
+  function filtrarLista() {
+    const termo = document.getElementById("filtroLista").value.toLowerCase();
+    const itens = document.querySelectorAll("#listaSkus .sku-item");
+    itens.forEach(item => {
+      const texto = item.innerText.toLowerCase();
+      item.style.display = texto.includes(termo) ? "flex" : "none";
+    });
+  }
+
+  function mostrarPreview(input) {
+    const img = document.getElementById("imgPreview");
+    const texto = document.getElementById("textoPreview");
+    const nomeArquivo = document.getElementById("nomeArquivoSelecionado");
+    if (input.files && input.files[0]) {
+      nomeArquivo.innerText = input.files[0].name;
+      const leitor = new FileReader();
+      leitor.onload = function(e) {
+        img.src = e.target.result;
+        img.classList.remove("hidden");
+        texto.innerHTML = "Nova imagem selecionada: <strong>" + input.files[0].name + "</strong> (clique em Salvar para gravar)";
+      };
+      leitor.readAsDataURL(input.files[0]);
+    }
+  }
+
+  const formProduto = document.getElementById("formProduto");
+  if (formProduto) {
+    formProduto.addEventListener("submit", function() {
+      const btn = document.getElementById("btnSalvar");
+      btn.disabled = true;
+      document.getElementById("spinnerSalvar").style.display = "inline-block";
+      document.getElementById("textoSalvar").innerText = "Salvando...";
+    });
+  }
+
+  alternarCamposOrigem();
+</script>
+
+</body>
+</html>
