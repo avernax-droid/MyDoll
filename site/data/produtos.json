@@ -1,0 +1,32 @@
+{
+  "gerado_em": "2026-12-01 10:27:36",
+  "origem_tipo": "ESTOQUE_PROPRIO",
+  "origem_nome": "Cantinho da Boneca",
+  "total": 1,
+  "produtos": [
+    {
+      "id": 1,
+      "sku": "03038",
+      "slug": "03038-kit-papinha-para-bonecas-com-pratinho-divisoria-garfo-e-colher-azul",
+      "origem_tipo": "ESTOQUE_PROPRIO",
+      "origem_nome": "Cantinho da Boneca",
+      "categoria": "Alimentação e Papinha",
+      "titulo": "Kit Papinha para Bonecas com Pratinho Divisória, Garfo e Colher - azul",
+      "material": "Plástico",
+      "tamanho_boneca": "Bonecas médias e grandes (Baby Alive, Reborn, Nenuco)",
+      "conteudo_embalagem": "1 pratinho com divisória, 1 garfinho e 1 colherinha",
+      "descricao": "Kit papinha completo na cor lilás para tornar a brincadeira de cuidar das bonecas ainda mais real e divertida. Peças leves, resistentes e fáceis de higienizar.",
+      "comprimento_cm": 3.5,
+      "largura_cm": 14.5,
+      "altura_cm": 21.0,
+      "peso_gramas": 350,
+      "preco": 24.9,
+      "estoque_qtd": 1,
+      "plataforma_afiliado": null,
+      "link_afiliado": null,
+      "aviso_legal": "Idade mínima recomendada: 3 anos. Garantia de fábrica: 30 dias.",
+      "imagem": "assets/produtos/03038-kit-papinha-para-bonecas-com-pratinho-di.jpeg",
+      "destaque": true
+    }
+  ]
+}
