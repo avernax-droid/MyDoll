@@ -4,9 +4,10 @@ PROJETO: MyDoll
 MÓDULO: app/templates/admin_cadastro.html
 DATA DE CRIAÇÃO: 30/11/26
 TÍTULO: Interface do Painel Administrativo Local
-FUNÇÃO: Tela guiada em 3 etapas: seleção de Tipo/Origem, lista de SKUs
-        cadastrados com imagem e ficha completa para edição, inclusão ou
-        exclusão de produtos.
+FUNÇÃO: Tela guiada para manutenção de produtos da origem selecionada:
+        lista lateral de SKUs cadastrados com imagem e ficha completa para
+        edição, inclusão ou exclusão de produtos, incluindo grade P, M e G e
+        galeria de múltiplas imagens.
 
 HISTÓRICO DE ALTERAÇÕES:
 30/11/26: Criação inicial com campos dinâmicos por tipo de origem, feedback
@@ -26,6 +27,33 @@ HISTÓRICO DE ALTERAÇÕES:
 30/11/26: Adicionado botão "Sair" no cabeçalho apontando para a rota /logout.
 30/11/26: Removida a exibição do texto técnico "Banco: mydoll_db (Porta 3307)"
           do cabeçalho do painel.
+01/12/26: Removido o seletor superior de Tipo/Origem (definido no Hub inicial),
+          exibido "Cadastro Produtos" em tamanho menor seguido do nome da origem
+          em destaque maior no cabeçalho esquerdo, movido o botão "+ Incluir Novo Produto"
+          para o cabeçalho direito antes de "Voltar" e "Sair", removido de
+          "Produtos Cadastrados" e atualizadas as rotas internas para 'cadastro'.
+01/12/26: Adicionado bloco de grade fixa de tamanhos (P, M e G) com medida
+          compatível da boneca e estoque individual por variação.
+01/12/26: Substituído o campo texto livre de Categoria por lista suspensa
+          (Kits, Acessórios, Roupinhas, Sapatinhos) com sublista condicional
+          para Kits (Maternidade, Alimentação, Roupinhas) e suporte a valores legados.
+01/12/26: Ajustada a preservação completa dos campos preenchidos (inclusive
+          estoque_qtd e imagem_atual) quando o formulário retorna em modo de
+          inclusão após erro de gravação.
+02/12/26: Substituído o campo texto livre de Material por lista suspensa
+          (Tecido, Plástico, Courino) com suporte a valores legados.
+02/12/26: Implementada galeria de múltiplas imagens por produto com seleção
+          múltipla (multiple), pré-visualização de várias fotos, definição de
+          imagem principal (capa) e remoção individual.
+02/12/26: Adicionado botão "X" no canto superior direito das novas imagens
+          selecionadas para exclusão individual antes de salvar e acumulação
+          de seleções via DataTransfer.
+02/12/26: Redimensionado o campo Material para largura compacta (165px) e
+          expandido o campo Compatibilidade / Tamanho da Boneca para ocupar
+          o restante da linha.
+02/12/26: Ajustado o botão "Salvar Alterações" para iniciar desabilitado no
+          Modo Edição e habilitar automaticamente somente quando houver
+          alguma alteração nos campos ou imagens do cadastro.
 ==============================================================================
 -->
 <!DOCTYPE html>
@@ -33,7 +61,7 @@ HISTÓRICO DE ALTERAÇÕES:
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MyDoll Admin — Cadastro Produtos</title>
+  <title>MyDoll Admin — {{ nome_origem }}</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -99,15 +127,26 @@ HISTÓRICO DE ALTERAÇÕES:
       flex-wrap: wrap;
       gap: 0.75rem;
     }
-    header h1 {
+    .header-left {
+      display: flex;
+      align-items: baseline;
+      gap: 0.65rem;
+    }
+    .subtitulo-tela {
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .titulo-origem {
       margin: 0;
-      font-size: 1.25rem;
+      font-size: 1.4rem;
+      font-weight: 700;
       color: #f472b6;
     }
     .header-right {
       display: flex;
       align-items: center;
-      gap: 1rem;
+      gap: 0.65rem;
     }
     .wrapper {
       max-width: 1380px;
@@ -130,19 +169,6 @@ HISTÓRICO DE ALTERAÇÕES:
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 1.25rem;
-    }
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 1rem;
-      flex-wrap: wrap;
-      margin-bottom: 1.25rem;
-    }
-    .top-bar-group {
-      flex: 1;
-      min-width: 260px;
-      max-width: 440px;
     }
     .main-grid {
       display: grid;
@@ -255,30 +281,198 @@ HISTÓRICO DE ALTERAÇÕES:
       grid-template-columns: repeat(4, 1fr);
       gap: 0.65rem;
     }
+    .categoria-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.65rem;
+    }
+    .categoria-row.com-sub {
+      grid-template-columns: 1fr 1fr;
+    }
+    .material-compat-row {
+      display: grid;
+      grid-template-columns: 165px 1fr;
+      gap: 0.85rem;
+    }
+
+    /* Grade de Tamanhos P, M, G */
+    .grade-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+    }
+    .grade-toggle {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin: 0;
+    }
+    .grade-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.75rem;
+    }
+    .grade-table th {
+      text-align: left;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+      padding: 0.35rem 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .grade-table td {
+      padding: 0.45rem 0.5rem;
+      vertical-align: middle;
+    }
+    .badge-tam {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 30px;
+      background: rgba(236, 72, 153, 0.18);
+      border: 1px solid rgba(236, 72, 153, 0.45);
+      color: #f9a8d4;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+
+    /* Galeria de Múltiplas Imagens */
     .upload-row {
       display: flex;
       align-items: center;
       gap: 0.75rem;
       flex-wrap: wrap;
     }
-    .preview-box {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
+    .galeria-box {
       background: var(--bg);
       border: 1px dashed var(--border);
       border-radius: 8px;
-      padding: 0.75rem;
-      margin-top: 0.6rem;
+      padding: 0.85rem;
+      margin-top: 0.65rem;
     }
-    .preview-img {
-      width: 84px;
-      height: 84px;
+    .galeria-subtitulo {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 0.55rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .galeria-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 0.75rem;
+    }
+    .galeria-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.55rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+      position: relative;
+      transition: opacity 0.15s, border-color 0.15s;
+    }
+    .galeria-card.is-capa {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px rgba(236, 72, 153, 0.35);
+    }
+    .galeria-card.is-novas {
+      border-color: var(--success);
+    }
+    .galeria-card.marcada-remocao {
+      opacity: 0.42;
+      border-color: var(--danger);
+    }
+    .btn-remover-nova {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1px solid var(--danger);
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+      font-weight: 700;
+      font-size: 0.85rem;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: background 0.15s, color 0.15s;
+    }
+    .btn-remover-nova:hover {
+      background: var(--danger);
+      color: #fff;
+    }
+    .galeria-thumb {
+      width: 96px;
+      height: 96px;
       object-fit: contain;
       background: #fff;
       border-radius: 6px;
-      padding: 3px;
+      padding: 4px;
     }
+    .galeria-nome {
+      font-size: 0.74rem;
+      color: var(--muted);
+      width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+    }
+    .galeria-controles {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      font-size: 0.76rem;
+      border-top: 1px solid var(--border);
+      padding-top: 0.35rem;
+    }
+    .galeria-controles label {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.75rem;
+      color: var(--text);
+      font-weight: 500;
+      margin: 0;
+      cursor: pointer;
+    }
+    .galeria-controles label.lbl-remover {
+      color: #fca5a5;
+    }
+    .badge-capa {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.12rem 0.45rem;
+      border-radius: 999px;
+      background: rgba(236, 72, 153, 0.22);
+      color: #f9a8d4;
+    }
+    .badge-nova-img {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.12rem 0.45rem;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+    }
+
     .checks {
       display: flex;
       gap: 1.5rem;
@@ -370,8 +564,15 @@ HISTÓRICO DE ALTERAÇÕES:
 
 <div id="painelDesktop">
   <header>
-    <h1>Cadastro Produtos</h1>
+    <div class="header-left">
+      <span class="subtitulo-tela">Cadastro Produtos —</span>
+      <h1 class="titulo-origem">{{ nome_origem }}</h1>
+    </div>
     <div class="header-right">
+      <a href="{{ url_for('cadastro', tipo=tipo_selecionado, novo=1) }}" id="btnIncluirNovo" class="btn btn-success btn-sm">
+        + Incluir Novo Produto
+      </a>
+      <a href="{{ url_for('home', tipo=tipo_selecionado) }}" class="btn btn-secondary btn-sm">Voltar</a>
       <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm">Sair</a>
     </div>
   </header>
@@ -385,41 +586,8 @@ HISTÓRICO DE ALTERAÇÕES:
       {% endif %}
     {% endwith %}
 
-    <!-- ETAPA 1: SELEÇÃO DE TIPO / ORIGEM E BOTÃO DE INCLUSÃO -->
-    <section class="card top-bar">
-      <div class="top-bar-group">
-        <label for="seletorTipo">Tipo / Origem *</label>
-        <select id="seletorTipo" onchange="trocarTipoOrigem(this.value)">
-          <option value="" {{ 'selected' if not tipo_selecionado else '' }}>
-            -- Selecione um Tipo / Origem --
-          </option>
-          <option value="ESTOQUE_PROPRIO" {{ 'selected' if tipo_selecionado == 'ESTOQUE_PROPRIO' else '' }}>
-            Estoque Próprio (Pronta Entrega)
-          </option>
-          <option value="MYDOLL_DTF" {{ 'selected' if tipo_selecionado == 'MYDOLL_DTF' else '' }}>
-            MyDoll (Camiseta / Velcro)
-          </option>
-          <option value="AFILIADO" {{ 'selected' if tipo_selecionado == 'AFILIADO' else '' }}>
-            Indicação Afiliado (Parceiro)
-          </option>
-        </select>
-      </div>
-
-      <div>
-        {% if tipo_selecionado %}
-          <a href="{{ url_for('index', tipo=tipo_selecionado, novo=1) }}" id="btnIncluirNovo" class="btn btn-success">
-            + Incluir Novo Produto
-          </a>
-        {% else %}
-          <button type="button" id="btnIncluirNovo" class="btn btn-success" disabled>
-            + Incluir Novo Produto
-          </button>
-        {% endif %}
-      </div>
-    </section>
-
     <div class="main-grid">
-      <!-- ETAPA 2: LISTA DE PRODUTOS CADASTRADOS NO TIPO SELECIONADO -->
+      <!-- LISTA DE PRODUTOS CADASTRADOS NA ORIGEM SELECIONADA -->
       <aside class="card">
         <h2>
           <span>Produtos Cadastrados</span>
@@ -427,50 +595,40 @@ HISTÓRICO DE ALTERAÇÕES:
         </h2>
 
         <input type="text" id="filtroLista" placeholder="Buscar por SKU ou título..."
-               onkeyup="filtrarLista()" {{ 'disabled' if not tipo_selecionado else '' }}>
+               onkeyup="filtrarLista()">
 
         <div class="sku-list" id="listaSkus">
-          {% if not tipo_selecionado %}
-            <div style="text-align:center; color: var(--muted); padding: 1.5rem 0.5rem;">
-              Selecione um Tipo / Origem acima.
-            </div>
-          {% else %}
-            {% for item in produtos %}
-              <a href="{{ url_for('index', tipo=tipo_selecionado, edit_id=item.id) }}"
-                 class="sku-item {{ 'active' if produto_edicao and produto_edicao.id == item.id else '' }}">
-                {% if item.imagem_principal %}
-                  <img src="{{ url_for('static', filename='assets/produtos/' + item.imagem_principal) }}"
-                       alt="{{ item.titulo }}" class="sku-thumb"
-                       onerror="this.style.display='none'">
-                {% else %}
-                  <div class="sku-thumb" style="display:flex;align-items:center;justify-content:center;color:#64748b;font-size:0.68rem;">
-                    Sem foto
-                  </div>
-                {% endif %}
-                <div class="sku-info">
-                  <div class="sku-code">SKU: {{ item.sku }}</div>
-                  <div class="sku-title" title="{{ item.titulo }}">{{ item.titulo }}</div>
+          {% for item in produtos %}
+            <a href="{{ url_for('cadastro', tipo=tipo_selecionado, edit_id=item.id) }}"
+               class="sku-item {{ 'active' if produto_edicao and produto_edicao.id == item.id else '' }}">
+              {% if item.imagem_principal %}
+                <img src="{{ url_for('static', filename='assets/produtos/' + item.imagem_principal) }}"
+                     alt="{{ item.titulo }}" class="sku-thumb"
+                     onerror="this.style.display='none'">
+              {% else %}
+                <div class="sku-thumb" style="display:flex;align-items:center;justify-content:center;color:#64748b;font-size:0.68rem;">
+                  Sem foto
                 </div>
-              </a>
-            {% else %}
-              <div style="text-align:center; color: var(--muted); padding: 1.5rem 0.5rem;">
-                Nenhum produto cadastrado neste tipo.
+              {% endif %}
+              <div class="sku-info">
+                <div class="sku-code">SKU: {{ item.sku }}</div>
+                <div class="sku-title" title="{{ item.titulo }}">{{ item.titulo }}</div>
               </div>
-            {% endfor %}
-          {% endif %}
+            </a>
+          {% else %}
+            <div style="text-align:center; color: var(--muted); padding: 1.5rem 0.5rem;">
+              Nenhum produto cadastrado nesta origem.
+            </div>
+          {% endfor %}
         </div>
       </aside>
 
-      <!-- ETAPA 3: FICHA DO PRODUTO (MODO EDIÇÃO OU INCLUSÃO) -->
+      <!-- FICHA DO PRODUTO (MODO EDIÇÃO OU INCLUSÃO) -->
       <main class="card">
         {% if modo == 'selecionar' %}
           <div class="empty-state">
-            {% if not tipo_selecionado %}
-              <h3 style="color: var(--text); margin-bottom: 0.5rem;">Selecione um Tipo / Origem</h3>
-            {% else %}
-              <h3 style="color: var(--text); margin-bottom: 0.5rem;">Selecione um produto na lista ao lado</h3>
-              <p>Clique sobre qualquer SKU cadastrado para visualizar e editar suas informações, ou clique em <strong>"+ Incluir Novo Produto"</strong> acima.</p>
-            {% endif %}
+            <h3 style="color: var(--text); margin-bottom: 0.5rem;">Selecione um produto na lista ao lado</h3>
+            <p>Clique sobre qualquer SKU cadastrado para visualizar e editar suas informações, ou clique em <strong>"+ Incluir Novo Produto"</strong> no topo.</p>
           </div>
         {% else %}
           <h2>
@@ -484,11 +642,22 @@ HISTÓRICO DE ALTERAÇÕES:
             {% endif %}
           </h2>
 
+          {% set cat_atual = produto_edicao.categoria if produto_edicao and produto_edicao.categoria else '' %}
+          {% set cat_padroes = ['Acessórios', 'Roupinhas', 'Sapatinhos'] %}
+          {% set kits_sub_padroes = ['Maternidade', 'Alimentação', 'Roupinhas'] %}
+          {% set eh_kit = cat_atual.startswith('Kits - ') %}
+          {% set subkit_atual = cat_atual.replace('Kits - ', '', 1) if eh_kit else '' %}
+          {% set eh_legada = cat_atual and (cat_atual not in cat_padroes) and (not eh_kit) %}
+
+          {% set mat_atual = produto_edicao.material if produto_edicao and produto_edicao.material else '' %}
+          {% set mat_padroes = ['Tecido', 'Plástico', 'Courino'] %}
+          {% set mat_legado = mat_atual and (mat_atual not in mat_padroes) %}
+
           <form id="formProduto" action="{{ url_for('salvar') }}" method="POST" enctype="multipart/form-data">
             <input type="hidden" id="origem_tipo" name="origem_tipo" value="{{ tipo_selecionado }}">
-            {% if produto_edicao %}
+            <input type="hidden" id="categoria" name="categoria" value="{{ cat_atual }}">
+            {% if produto_edicao and produto_edicao.id %}
               <input type="hidden" name="id" value="{{ produto_edicao.id }}">
-              <input type="hidden" name="imagem_atual" value="{{ produto_edicao.imagem_principal or '' }}">
             {% endif %}
 
             <div class="form-grid">
@@ -498,10 +667,33 @@ HISTÓRICO DE ALTERAÇÕES:
                        value="{{ produto_edicao.sku if produto_edicao else '' }}">
               </div>
 
-              <div>
-                <label for="categoria">Categoria *</label>
-                <input type="text" id="categoria" name="categoria" required
-                       value="{{ produto_edicao.categoria if produto_edicao else '' }}">
+              <div id="categoriaWrapper" class="categoria-row {{ 'com-sub' if eh_kit else '' }}">
+                <div>
+                  <label for="categoria_principal">Categoria *</label>
+                  <select id="categoria_principal" required onchange="atualizarCategoriaFinal()">
+                    <option value="" {{ 'selected' if not cat_atual else '' }}>-- Selecione --</option>
+                    <option value="Kits" {{ 'selected' if eh_kit else '' }}>Kits</option>
+                    <option value="Acessórios" {{ 'selected' if cat_atual == 'Acessórios' else '' }}>Acessórios</option>
+                    <option value="Roupinhas" {{ 'selected' if cat_atual == 'Roupinhas' else '' }}>Roupinhas</option>
+                    <option value="Sapatinhos" {{ 'selected' if cat_atual == 'Sapatinhos' else '' }}>Sapatinhos</option>
+                    {% if eh_legada %}
+                      <option value="{{ cat_atual }}" selected>{{ cat_atual }} (atual)</option>
+                    {% endif %}
+                  </select>
+                </div>
+
+                <div id="bloco_subcategoria_kits" class="{{ '' if eh_kit else 'hidden' }}">
+                  <label for="subcategoria_kits">Tipo de Kit *</label>
+                  <select id="subcategoria_kits" onchange="atualizarCategoriaFinal()">
+                    <option value="" {{ 'selected' if not subkit_atual else '' }}>-- Selecione o Kit --</option>
+                    <option value="Maternidade" {{ 'selected' if subkit_atual == 'Maternidade' else '' }}>Maternidade</option>
+                    <option value="Alimentação" {{ 'selected' if subkit_atual == 'Alimentação' else '' }}>Alimentação</option>
+                    <option value="Roupinhas" {{ 'selected' if subkit_atual == 'Roupinhas' else '' }}>Roupinhas</option>
+                    {% if eh_kit and subkit_atual and (subkit_atual not in kits_sub_padroes) %}
+                      <option value="{{ subkit_atual }}" selected>{{ subkit_atual }}</option>
+                    {% endif %}
+                  </select>
+                </div>
               </div>
 
               <div class="full">
@@ -510,16 +702,25 @@ HISTÓRICO DE ALTERAÇÕES:
                        value="{{ produto_edicao.titulo if produto_edicao else '' }}">
               </div>
 
-              <div>
-                <label for="material">Material</label>
-                <input type="text" id="material" name="material"
-                       value="{{ produto_edicao.material or '' if produto_edicao else '' }}">
-              </div>
+              <div class="full material-compat-row">
+                <div>
+                  <label for="material">Material</label>
+                  <select id="material" name="material">
+                    <option value="" {{ 'selected' if not mat_atual else '' }}>-- Selecione --</option>
+                    <option value="Tecido" {{ 'selected' if mat_atual == 'Tecido' else '' }}>Tecido</option>
+                    <option value="Plástico" {{ 'selected' if mat_atual == 'Plástico' else '' }}>Plástico</option>
+                    <option value="Courino" {{ 'selected' if mat_atual == 'Courino' else '' }}>Courino</option>
+                    {% if mat_legado %}
+                      <option value="{{ mat_atual }}" selected>{{ mat_atual }} (atual)</option>
+                    {% endif %}
+                  </select>
+                </div>
 
-              <div>
-                <label for="tamanho_boneca">Compatibilidade / Tamanho da Boneca</label>
-                <input type="text" id="tamanho_boneca" name="tamanho_boneca"
-                       value="{{ produto_edicao.tamanho_boneca or '' if produto_edicao else '' }}">
+                <div>
+                  <label for="tamanho_boneca">Compatibilidade / Tamanho da Boneca</label>
+                  <input type="text" id="tamanho_boneca" name="tamanho_boneca"
+                         value="{{ produto_edicao.tamanho_boneca or '' if produto_edicao else '' }}">
+                </div>
               </div>
 
               <div class="full">
@@ -566,7 +767,44 @@ HISTÓRICO DE ALTERAÇÕES:
               <div id="bloco_estoque">
                 <label for="estoque_qtd">Quantidade em Estoque</label>
                 <input type="number" id="estoque_qtd" name="estoque_qtd" min="0"
-                       value="{{ produto_edicao.estoque_qtd if produto_edicao else 1 }}">
+                       value="{{ produto_edicao.estoque_qtd if produto_edicao and produto_edicao.estoque_qtd is not none else 1 }}">
+              </div>
+
+              <!-- GRADE DE TAMANHOS P, M E G -->
+              <div id="bloco_grade_wrapper" class="full grade-box">
+                <label class="grade-toggle">
+                  <input type="checkbox" id="possui_grade" name="possui_grade" value="1"
+                         onchange="alternarGradeTamanhos()"
+                         {{ 'checked' if tem_grade else '' }}>
+                  Produto possui grade de tamanhos (P, M, G)
+                </label>
+
+                <div id="tabela_grade_container" class="{{ '' if tem_grade else 'hidden' }}">
+                  <table class="grade-table">
+                    <thead>
+                      <tr>
+                        <th style="width: 90px;">Tamanho</th>
+                        <th>Veste bonecas de (altura compatível)</th>
+                        <th style="width: 160px;">Qtd. em Estoque</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {% for tam in ['P', 'M', 'G'] %}
+                        <tr>
+                          <td><span class="badge-tam">{{ tam }}</span></td>
+                          <td>
+                            <input type="text" name="medida_{{ tam }}"
+                                   value="{{ variacoes_map[tam].medida_boneca }}">
+                          </td>
+                          <td>
+                            <input type="number" name="estoque_{{ tam }}" min="0"
+                                   value="{{ variacoes_map[tam].estoque_qtd }}">
+                          </td>
+                        </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
               </div>
 
               <div id="bloco_afiliado_plat" class="hidden">
@@ -590,31 +828,70 @@ HISTÓRICO DE ALTERAÇÕES:
                        value="{{ produto_edicao.aviso_legal if produto_edicao else 'Idade mínima recomendada: 3 anos. Garantia de fábrica: 30 dias.' }}">
               </div>
 
+              <!-- GALERIA DE MÚLTIPLAS IMAGENS DO PRODUTO -->
               <div class="full">
-                <label>Imagem do Produto (JPG, PNG ou WEBP)</label>
+                <label>Imagens do Produto (JPG, PNG ou WEBP — selecione uma ou mais fotos)</label>
                 <div class="upload-row">
-                  <button type="button" class="btn btn-secondary" onclick="document.getElementById('imagem_arquivo').click()">
-                    Selecionar Imagem
+                  <button type="button" class="btn btn-secondary" onclick="document.getElementById('imagens_arquivos').click()">
+                    Selecionar Imagens
                   </button>
-                  <span id="nomeArquivoSelecionado" style="font-size: 0.85rem; color: var(--muted);">
-                    Nenhum arquivo selecionado
+                  <span id="nomeArquivosSelecionados" style="font-size: 0.85rem; color: var(--muted);">
+                    Nenhum arquivo novo selecionado
                   </span>
-                  <input type="file" id="imagem_arquivo" name="imagem_arquivo" class="hidden"
-                         accept=".png,.jpg,.jpeg,.webp" onchange="mostrarPreview(this)">
+                  <input type="file" id="imagens_arquivos" name="imagens_arquivos" class="hidden"
+                         accept=".png,.jpg,.jpeg,.webp" multiple onchange="adicionarNovosArquivos(this)">
                 </div>
 
-                <div class="preview-box">
-                  <img id="imgPreview"
-                       src="{{ url_for('static', filename='assets/produtos/' + produto_edicao.imagem_principal) if produto_edicao and produto_edicao.imagem_principal else '' }}"
-                       alt="Pré-visualização"
-                       class="preview-img {{ '' if produto_edicao and produto_edicao.imagem_principal else 'hidden' }}"
-                       onerror="this.classList.add('hidden')">
-                  <div style="font-size: 0.84rem; color: var(--muted);" id="textoPreview">
-                    {% if produto_edicao and produto_edicao.imagem_principal %}
-                      Arquivo vinculado: <strong>{{ produto_edicao.imagem_principal }}</strong>
-                    {% else %}
-                      Nenhuma imagem selecionada ainda. Clique em "Selecionar Imagem" acima.
-                    {% endif %}
+                <div class="galeria-box">
+                  {% if imagens_produto %}
+                    <div class="galeria-subtitulo">
+                      Imagens vinculadas ao produto ({{ imagens_produto|length }})
+                    </div>
+                    <div class="galeria-grid" id="galeriaSalvas">
+                      {% for arq in imagens_produto %}
+                        <div class="galeria-card {{ 'is-capa' if loop.first else '' }}" id="cardImg_{{ loop.index }}">
+                          <input type="hidden" name="imagens_existentes" value="{{ arq }}">
+
+                          {% if loop.first %}
+                            <span class="badge-capa">Foto Principal (Capa)</span>
+                          {% else %}
+                            <span style="font-size: 0.68rem; color: var(--muted);">Foto #{{ loop.index }}</span>
+                          {% endif %}
+
+                          <img src="{{ url_for('static', filename='assets/produtos/' + arq) }}"
+                               alt="{{ arq }}" class="galeria-thumb"
+                               onerror="this.style.opacity='0.3'">
+
+                          <div class="galeria-nome" title="{{ arq }}">{{ arq }}</div>
+
+                          <div class="galeria-controles">
+                            <label>
+                              <input type="radio" name="imagem_capa_escolhida" value="{{ arq }}"
+                                     {{ 'checked' if loop.first else '' }}>
+                              Definir como principal
+                            </label>
+                            <label class="lbl-remover">
+                              <input type="checkbox" name="imagens_remover" value="{{ arq }}"
+                                     onchange="marcarCardRemocao(this, 'cardImg_{{ loop.index }}')">
+                              Remover foto
+                            </label>
+                          </div>
+                        </div>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+
+                  <div id="blocoNovasPreviews" class="hidden" style="{{ 'margin-top: 0.9rem; padding-top: 0.75rem; border-top: 1px solid var(--border);' if imagens_produto else '' }}">
+                    <div class="galeria-subtitulo" style="color: #6ee7b7;">
+                      Novas imagens selecionadas (serão adicionadas ao salvar)
+                    </div>
+                    <div class="galeria-grid" id="galeriaNovas"></div>
+                  </div>
+
+                  <div id="mensagemGaleriaVazia"
+                       style="font-size: 0.84rem; color: var(--muted);"
+                       class="{{ 'hidden' if imagens_produto else '' }}">
+                    Nenhuma imagem associada ainda. Clique em "Selecionar Imagens" acima para adicionar uma ou mais fotos.
                   </div>
                 </div>
               </div>
@@ -635,19 +912,20 @@ HISTÓRICO DE ALTERAÇÕES:
 
             <div class="actions-bar">
               <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
-                <button type="submit" id="btnSalvar" class="btn btn-primary">
+                <button type="submit" id="btnSalvar" class="btn btn-primary"
+                        {{ 'disabled' if modo == 'editar' else '' }}>
                   <span class="spinner" id="spinnerSalvar"></span>
                   <span id="textoSalvar">{{ "Salvar Alterações" if modo == 'editar' else "Gravar Novo Produto" }}</span>
                 </button>
 
-                <a href="{{ url_for('index', tipo=tipo_selecionado) }}" class="btn btn-secondary">
+                <a href="{{ url_for('cadastro', tipo=tipo_selecionado) }}" class="btn btn-secondary">
                   Cancelar
                 </a>
               </div>
             </div>
           </form>
 
-          {% if modo == 'editar' and produto_edicao %}
+          {% if modo == 'editar' and produto_edicao and produto_edicao.id %}
             <form action="{{ url_for('excluir', produto_id=produto_edicao.id) }}" method="POST"
                   style="margin-top: 0.75rem; text-align: right;"
                   onsubmit="return confirm('Confirma a exclusão definitiva do produto {{ produto_edicao.sku }}?');">
@@ -673,12 +951,75 @@ HISTÓRICO DE ALTERAÇÕES:
     }
   })();
 
-  function trocarTipoOrigem(novoTipo) {
-    if (!novoTipo) {
-      window.location.href = "/";
-      return;
+  const modoAtual = "{{ modo }}";
+  let estadoInicialForm = "";
+
+  function capturarEstadoFormulario() {
+    const form = document.getElementById("formProduto");
+    if (!form) return "";
+
+    const entradas = [];
+    const elementos = Array.from(form.elements);
+    elementos.forEach((el, idx) => {
+      if (!el.id && !el.name) return;
+      if (el.type === "file" || el.type === "submit" || el.type === "button") return;
+
+      const chave = (el.name || el.id) + "#" + idx;
+      if (el.type === "checkbox" || el.type === "radio") {
+        entradas.push(chave + "=" + (el.checked ? "1" : "0"));
+      } else {
+        entradas.push(chave + "=" + el.value);
+      }
+    });
+
+    const nomesNovasImagens = Array.from(filaNovosArquivos.files).map(f => f.name).join("|");
+    entradas.push("novas_imagens=" + nomesNovasImagens);
+
+    return entradas.join("&");
+  }
+
+  function verificarAlteracoesFormulario() {
+    if (modoAtual !== "editar") return;
+    const btn = document.getElementById("btnSalvar");
+    if (!btn) return;
+
+    const houveAlteracao = capturarEstadoFormulario() !== estadoInicialForm;
+    btn.disabled = !houveAlteracao;
+  }
+
+  function atualizarCategoriaFinal() {
+    const selPrincipal = document.getElementById("categoria_principal");
+    const selSubKits = document.getElementById("subcategoria_kits");
+    const blocoSub = document.getElementById("bloco_subcategoria_kits");
+    const wrapper = document.getElementById("categoriaWrapper");
+    const campoFinal = document.getElementById("categoria");
+    if (!selPrincipal || !campoFinal) return;
+
+    const valPrincipal = selPrincipal.value;
+    if (valPrincipal === "Kits") {
+      blocoSub.classList.remove("hidden");
+      wrapper.classList.add("com-sub");
+      selSubKits.required = true;
+      campoFinal.value = selSubKits.value ? ("Kits - " + selSubKits.value) : "";
+    } else {
+      blocoSub.classList.add("hidden");
+      wrapper.classList.remove("com-sub");
+      selSubKits.required = false;
+      campoFinal.value = valPrincipal;
     }
-    window.location.href = "/?tipo=" + encodeURIComponent(novoTipo);
+    verificarAlteracoesFormulario();
+  }
+
+  function alternarGradeTamanhos() {
+    const chkGrade = document.getElementById("possui_grade");
+    const tabelaContainer = document.getElementById("tabela_grade_container");
+    const blocoEstoqueUnico = document.getElementById("bloco_estoque");
+    if (!chkGrade || !tabelaContainer || !blocoEstoqueUnico) return;
+
+    const usaGrade = chkGrade.checked;
+    tabelaContainer.classList.toggle("hidden", !usaGrade);
+    blocoEstoqueUnico.classList.toggle("hidden", usaGrade);
+    verificarAlteracoesFormulario();
   }
 
   function alternarCamposOrigem() {
@@ -687,8 +1028,14 @@ HISTÓRICO DE ALTERAÇÕES:
 
     const isAfiliado = (campoTipo.value === "AFILIADO");
     document.getElementById("bloco_preco").classList.toggle("hidden", isAfiliado);
-    document.getElementById("bloco_estoque").classList.toggle("hidden", isAfiliado);
     document.getElementById("bloco_medidas").classList.toggle("hidden", isAfiliado);
+    document.getElementById("bloco_grade_wrapper").classList.toggle("hidden", isAfiliado);
+
+    if (isAfiliado) {
+      document.getElementById("bloco_estoque").classList.add("hidden");
+    } else {
+      alternarGradeTamanhos();
+    }
 
     document.getElementById("bloco_afiliado_plat").classList.toggle("hidden", !isAfiliado);
     document.getElementById("bloco_afiliado_link").classList.toggle("hidden", !isAfiliado);
@@ -703,33 +1050,134 @@ HISTÓRICO DE ALTERAÇÕES:
     });
   }
 
-  function mostrarPreview(input) {
-    const img = document.getElementById("imgPreview");
-    const texto = document.getElementById("textoPreview");
-    const nomeArquivo = document.getElementById("nomeArquivoSelecionado");
-    if (input.files && input.files[0]) {
-      nomeArquivo.innerText = input.files[0].name;
-      const leitor = new FileReader();
-      leitor.onload = function(e) {
-        img.src = e.target.result;
-        img.classList.remove("hidden");
-        texto.innerHTML = "Nova imagem selecionada: <strong>" + input.files[0].name + "</strong> (clique em Salvar para gravar)";
-      };
-      leitor.readAsDataURL(input.files[0]);
+  function marcarCardRemocao(checkbox, cardId) {
+    const card = document.getElementById(cardId);
+    if (card) {
+      card.classList.toggle("marcada-remocao", checkbox.checked);
+    }
+    verificarAlteracoesFormulario();
+  }
+
+  // Fila acumulada de novos arquivos selecionados (permite remover individualmente com X)
+  const filaNovosArquivos = new DataTransfer();
+
+  function adicionarNovosArquivos(input) {
+    if (input.files && input.files.length > 0) {
+      const nomesExistentesFila = new Set(Array.from(filaNovosArquivos.files).map(f => f.name));
+      Array.from(input.files).forEach(file => {
+        if (!nomesExistentesFila.has(file.name)) {
+          filaNovosArquivos.items.add(file);
+          nomesExistentesFila.add(file.name);
+        }
+      });
+    }
+    input.files = filaNovosArquivos.files;
+    renderizarPreviewsNovas();
+    verificarAlteracoesFormulario();
+  }
+
+  function removerNovaImagem(indice) {
+    const input = document.getElementById("imagens_arquivos");
+    const novaTransferencia = new DataTransfer();
+    Array.from(filaNovosArquivos.files).forEach((file, idx) => {
+      if (idx !== indice) {
+        novaTransferencia.items.add(file);
+      }
+    });
+    filaNovosArquivos.items.clear();
+    Array.from(novaTransferencia.files).forEach(file => filaNovosArquivos.items.add(file));
+    if (input) {
+      input.files = filaNovosArquivos.files;
+    }
+    renderizarPreviewsNovas();
+    verificarAlteracoesFormulario();
+  }
+
+  function renderizarPreviewsNovas() {
+    const blocoNovas = document.getElementById("blocoNovasPreviews");
+    const gridNovas = document.getElementById("galeriaNovas");
+    const labelArquivos = document.getElementById("nomeArquivosSelecionados");
+    const msgVazia = document.getElementById("mensagemGaleriaVazia");
+    const temSalvas = Boolean(document.getElementById("galeriaSalvas"));
+
+    gridNovas.innerHTML = "";
+    const arquivos = Array.from(filaNovosArquivos.files);
+
+    if (arquivos.length > 0) {
+      const qtd = arquivos.length;
+      labelArquivos.innerText = qtd === 1
+        ? arquivos[0].name
+        : qtd + " imagens selecionadas";
+
+      blocoNovas.classList.remove("hidden");
+      if (msgVazia) msgVazia.classList.add("hidden");
+
+      arquivos.forEach((file, idx) => {
+        const card = document.createElement("div");
+        card.className = "galeria-card is-novas";
+
+        const btnX = document.createElement("button");
+        btnX.type = "button";
+        btnX.className = "btn-remover-nova";
+        btnX.title = "Remover esta imagem da seleção";
+        btnX.innerHTML = "&times;";
+        btnX.onclick = function() {
+          removerNovaImagem(idx);
+        };
+
+        const badge = document.createElement("span");
+        badge.className = "badge-nova-img";
+        badge.innerText = "Nova #" + (idx + 1);
+
+        const img = document.createElement("img");
+        img.className = "galeria-thumb";
+        img.alt = file.name;
+
+        const nome = document.createElement("div");
+        nome.className = "galeria-nome";
+        nome.title = file.name;
+        nome.innerText = file.name;
+
+        card.appendChild(btnX);
+        card.appendChild(badge);
+        card.appendChild(img);
+        card.appendChild(nome);
+        gridNovas.appendChild(card);
+
+        const leitor = new FileReader();
+        leitor.onload = function(e) {
+          img.src = e.target.result;
+        };
+        leitor.readAsDataURL(file);
+      });
+    } else {
+      labelArquivos.innerText = "Nenhum arquivo novo selecionado";
+      blocoNovas.classList.add("hidden");
+      if (msgVazia && !temSalvas) {
+        msgVazia.classList.remove("hidden");
+      }
     }
   }
 
+  atualizarCategoriaFinal();
+  alternarCamposOrigem();
+
   const formProduto = document.getElementById("formProduto");
   if (formProduto) {
+    estadoInicialForm = capturarEstadoFormulario();
+    verificarAlteracoesFormulario();
+
+    formProduto.addEventListener("input", verificarAlteracoesFormulario);
+    formProduto.addEventListener("change", verificarAlteracoesFormulario);
+
     formProduto.addEventListener("submit", function() {
+      atualizarCategoriaFinal();
       const btn = document.getElementById("btnSalvar");
       btn.disabled = true;
       document.getElementById("spinnerSalvar").style.display = "inline-block";
       document.getElementById("textoSalvar").innerText = "Salvando...";
     });
   }
-
-  alternarCamposOrigem();
 </script>
 
 </body>

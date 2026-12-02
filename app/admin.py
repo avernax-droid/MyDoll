@@ -4,8 +4,10 @@
 # DATA DE CRIAÇÃO: 30/11/26
 # TÍTULO: Controlador do Painel Administrativo Local
 # FUNÇÃO: Gerencia as rotas locais em Flask para autenticação por login/senha,
-#         filtro de produtos por origem, seleção para edição imediata,
-#         inclusão de novos registros, upload de imagens e exclusão no MySQL.
+#         Hub pós-login com seleção de origem, cadastro de produtos por origem,
+#         grade de variações (P, M, G), galeria múltipla de imagens por produto,
+#         exclusão no MySQL, exportação para JSON estático e atualização da
+#         vitrine via Git.
 #
 # HISTÓRICO DE ALTERAÇÕES:
 # 30/11/26: Criação inicial com suporte a CRUD, upload de fotos e proteção de
@@ -17,12 +19,28 @@
 #           via verificação de User-Agent antes de processar requisições.
 # 30/11/26: Adicionada autenticação via sessão (/login e /logout) lendo
 #           ADMIN_USER e ADMIN_PASSWORD do arquivo .env.
+# 01/12/26: Implementado Hub inicial pós-login (/) com menus Origem e Backoffice,
+#           separação da tela de manutenção em /cadastro, mapeamento de nomes
+#           amigáveis de origem, exportação para site/data/produtos.json (/exportar)
+#           e publicação automática da vitrine via Git (/atualizar-vitrine).
+# 01/12/26: Adicionado suporte à tabela produto_variacoes (tamanhos fixos P, M e G)
+#           nas rotas /cadastro, /salvar e /exportar.
+# 01/12/26: Preservados todos os dados digitados e a imagem enviada no formulário
+#           caso ocorra erro de validação ou falha ao gravar no MySQL.
+# 02/12/26: Implementado suporte a múltiplas imagens por produto via tabela
+#           produto_imagens (upload múltiplo, ordenação de capa, remoção
+#           individual, sincronização com imagem_principal e exportação JSON).
 # ==============================================================================
 
 import os
 import re
+import uuid
 import hmac
+import json
+import shutil
+import subprocess
 import unicodedata
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from dotenv import load_dotenv
 from flask import Flask, render_template, request, redirect, url_for, flash, session
@@ -32,7 +50,17 @@ from werkzeug.utils import secure_filename
 load_dotenv()
 
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
-TIPOS_VALIDOS = {"ESTOQUE_PROPRIO", "MYDOLL_DTF", "AFILIADO"}
+ORIGENS_MAP = {
+    "ESTOQUE_PROPRIO": "Cantinho da Boneca",
+    "MYDOLL_DTF": "Estampa",
+    "AFILIADO": "Parceiro",
+}
+TIPOS_VALIDOS = set(ORIGENS_MAP.keys())
+TAMANHOS_PADRAO = [
+    ("P", "28 a 36 cm", 1),
+    ("M", "36 a 46 cm", 2),
+    ("G", "46 a 56 cm", 3),
+]
 MOBILE_USER_AGENTS = re.compile(
     r"android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini|mobile|tablet",
     re.IGNORECASE,
@@ -84,10 +112,27 @@ def parse_int(value: str, default=None):
         return default
 
 
+def deduplicar_preservando_ordem(itens: list) -> list:
+    vistos = set()
+    resultado = []
+    for item in itens:
+        limpo = (item or "").strip()
+        if limpo and limpo not in vistos:
+            vistos.add(limpo)
+            resultado.append(limpo)
+    return resultado
+
+
 def create_app() -> Flask:
     base_dir = os.path.abspath(os.path.dirname(__file__))
+    project_root = os.path.abspath(os.path.join(base_dir, ".."))
     upload_folder = os.path.join(base_dir, "static", "assets", "produtos")
+    site_data_dir = os.path.join(project_root, "site", "data")
+    site_img_dir = os.path.join(project_root, "site", "assets", "produtos")
+
     os.makedirs(upload_folder, exist_ok=True)
+    os.makedirs(site_data_dir, exist_ok=True)
+    os.makedirs(site_img_dir, exist_ok=True)
 
     app = Flask(
         __name__,
@@ -96,6 +141,42 @@ def create_app() -> Flask:
     )
     app.secret_key = os.getenv("FLASK_SECRET_KEY", "mydoll_admin_local_2026")
     app.config["UPLOAD_FOLDER"] = upload_folder
+
+    def render_cadastro_com_dados_form(
+        origem_tipo: str,
+        produto_id,
+        dados_form: dict,
+        variacoes_form: dict,
+        possui_grade: bool,
+        imagens_lista: list,
+    ):
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(
+            """
+            SELECT id, sku, titulo, categoria, imagem_principal, ativo
+            FROM produtos
+            WHERE origem_tipo = %s
+            ORDER BY sku ASC, titulo ASC
+            """,
+            (origem_tipo,),
+        )
+        produtos_filtrados = cursor.fetchall()
+        cursor.close()
+        conn.close()
+
+        modo = "editar" if produto_id else "novo"
+        return render_template(
+            "admin_cadastro.html",
+            tipo_selecionado=origem_tipo,
+            nome_origem=ORIGENS_MAP[origem_tipo],
+            produtos=produtos_filtrados,
+            produto_edicao=dados_form,
+            variacoes_map=variacoes_form,
+            tem_grade=possui_grade,
+            imagens_produto=imagens_lista,
+            modo=modo,
+        )
 
     @app.before_request
     def verificar_seguranca_e_sessao():
@@ -135,7 +216,7 @@ def create_app() -> Flask:
             <body>
               <div class="box">
                 <h1>Acesso Exclusivo para Computador</h1>
-                <p>O painel <strong>Cadastro Produtos</strong> não pode ser acessado por celular ou tablet. Utilize um computador (Desktop/Notebook) para gerenciar o catálogo.</p>
+                <p>O painel <strong>MyDoll</strong> não pode ser acessado por celular ou tablet. Utilize um computador (Desktop/Notebook) para gerenciar o catálogo.</p>
               </div>
             </body>
             </html>
@@ -152,7 +233,7 @@ def create_app() -> Flask:
     @app.route("/login", methods=["GET", "POST"])
     def login():
         if session.get("admin_autenticado"):
-            return redirect(url_for("index"))
+            return redirect(url_for("home"))
 
         if request.method == "POST":
             usuario_form = request.form.get("usuario", "").strip()
@@ -167,7 +248,7 @@ def create_app() -> Flask:
             if usuario_ok and senha_ok:
                 session["admin_autenticado"] = True
                 session["admin_usuario"] = usuario_env
-                return redirect(url_for("index"))
+                return redirect(url_for("home"))
 
             flash("Usuário ou senha inválidos.", "danger")
 
@@ -179,10 +260,23 @@ def create_app() -> Flask:
         return redirect(url_for("login"))
 
     @app.route("/", methods=["GET"])
-    def index():
+    def home():
         tipo_selecionado = request.args.get("tipo", "").strip()
         if tipo_selecionado not in TIPOS_VALIDOS:
             tipo_selecionado = ""
+
+        return render_template(
+            "home.html",
+            tipo_selecionado=tipo_selecionado,
+            nome_origem=ORIGENS_MAP.get(tipo_selecionado, ""),
+        )
+
+    @app.route("/cadastro", methods=["GET"])
+    def cadastro():
+        tipo_selecionado = request.args.get("tipo", "").strip()
+        if tipo_selecionado not in TIPOS_VALIDOS:
+            flash("Selecione uma Origem antes de acessar o Cadastro Produtos.", "warning")
+            return redirect(url_for("home"))
 
         edit_id = request.args.get("edit_id", type=int)
         novo = request.args.get("novo", type=int) == 1
@@ -191,29 +285,67 @@ def create_app() -> Flask:
         cursor = conn.cursor(dictionary=True)
 
         produto_edicao = None
+        variacoes_map = {
+            tam: {"medida_boneca": medida_padrao, "estoque_qtd": 0}
+            for tam, medida_padrao, _ in TAMANHOS_PADRAO
+        }
+        tem_grade = False
+        imagens_produto = []
         modo = "selecionar"
 
         if edit_id:
-            cursor.execute("SELECT * FROM produtos WHERE id = %s", (edit_id,))
+            cursor.execute(
+                "SELECT * FROM produtos WHERE id = %s AND origem_tipo = %s",
+                (edit_id, tipo_selecionado),
+            )
             produto_edicao = cursor.fetchone()
             if produto_edicao:
-                tipo_selecionado = produto_edicao["origem_tipo"]
                 modo = "editar"
-        elif novo and tipo_selecionado:
+                cursor.execute(
+                    """
+                    SELECT tamanho, medida_boneca, estoque_qtd
+                    FROM produto_variacoes
+                    WHERE produto_id = %s
+                    ORDER BY ordem ASC, id ASC
+                    """,
+                    (edit_id,),
+                )
+                rows_var = cursor.fetchall()
+                if rows_var:
+                    tem_grade = True
+                    for rv in rows_var:
+                        tam = rv["tamanho"]
+                        if tam in variacoes_map:
+                            variacoes_map[tam] = {
+                                "medida_boneca": rv["medida_boneca"] or variacoes_map[tam]["medida_boneca"],
+                                "estoque_qtd": rv["estoque_qtd"],
+                            }
+
+                cursor.execute(
+                    """
+                    SELECT arquivo
+                    FROM produto_imagens
+                    WHERE produto_id = %s
+                    ORDER BY ordem ASC, id ASC
+                    """,
+                    (edit_id,),
+                )
+                imagens_produto = [r["arquivo"] for r in cursor.fetchall() if r.get("arquivo")]
+                if not imagens_produto and produto_edicao.get("imagem_principal"):
+                    imagens_produto = [produto_edicao["imagem_principal"]]
+        elif novo:
             modo = "novo"
 
-        produtos_filtrados = []
-        if tipo_selecionado:
-            cursor.execute(
-                """
-                SELECT id, sku, titulo, categoria, imagem_principal, ativo
-                FROM produtos
-                WHERE origem_tipo = %s
-                ORDER BY sku ASC, titulo ASC
-                """,
-                (tipo_selecionado,),
-            )
-            produtos_filtrados = cursor.fetchall()
+        cursor.execute(
+            """
+            SELECT id, sku, titulo, categoria, imagem_principal, ativo
+            FROM produtos
+            WHERE origem_tipo = %s
+            ORDER BY sku ASC, titulo ASC
+            """,
+            (tipo_selecionado,),
+        )
+        produtos_filtrados = cursor.fetchall()
 
         cursor.close()
         conn.close()
@@ -221,8 +353,12 @@ def create_app() -> Flask:
         return render_template(
             "admin_cadastro.html",
             tipo_selecionado=tipo_selecionado,
+            nome_origem=ORIGENS_MAP[tipo_selecionado],
             produtos=produtos_filtrados,
             produto_edicao=produto_edicao,
+            variacoes_map=variacoes_map,
+            tem_grade=tem_grade,
+            imagens_produto=imagens_produto,
             modo=modo,
         )
 
@@ -238,13 +374,37 @@ def create_app() -> Flask:
         conteudo_embalagem = request.form.get("conteudo_embalagem", "").strip() or None
         descricao = request.form.get("descricao", "").strip() or None
 
-        comprimento_cm = parse_decimal(request.form.get("comprimento_cm", ""))
-        largura_cm = parse_decimal(request.form.get("largura_cm", ""))
-        altura_cm = parse_decimal(request.form.get("altura_cm", ""))
-        peso_gramas = parse_int(request.form.get("peso_gramas", ""))
+        comprimento_raw = request.form.get("comprimento_cm", "").strip()
+        largura_raw = request.form.get("largura_cm", "").strip()
+        altura_raw = request.form.get("altura_cm", "").strip()
+        peso_raw = request.form.get("peso_gramas", "").strip()
+        preco_raw = request.form.get("preco", "").strip()
 
-        preco = parse_decimal(request.form.get("preco", ""))
-        estoque_qtd = parse_int(request.form.get("estoque_qtd", ""), default=1)
+        comprimento_cm = parse_decimal(comprimento_raw)
+        largura_cm = parse_decimal(largura_raw)
+        altura_cm = parse_decimal(altura_raw)
+        peso_gramas = parse_int(peso_raw)
+        preco = parse_decimal(preco_raw)
+
+        possui_grade = request.form.get("possui_grade") == "1" and origem_tipo != "AFILIADO"
+
+        variacoes_form = {}
+        grade_dados = []
+        soma_estoque = 0
+        for tam, medida_padrao, ordem in TAMANHOS_PADRAO:
+            medida_form = request.form.get(f"medida_{tam}", "").strip() or medida_padrao
+            qtd_form = parse_int(request.form.get(f"estoque_{tam}", ""), default=0)
+            if qtd_form < 0:
+                qtd_form = 0
+            variacoes_form[tam] = {
+                "medida_boneca": medida_form,
+                "estoque_qtd": qtd_form,
+            }
+            soma_estoque += qtd_form
+            grade_dados.append((tam, medida_form, qtd_form, ordem))
+
+        estoque_unico_informado = parse_int(request.form.get("estoque_qtd", ""), default=1)
+        estoque_qtd = soma_estoque if possui_grade else estoque_unico_informado
 
         link_afiliado = request.form.get("link_afiliado", "").strip() or None
         plataforma_afiliado = request.form.get("plataforma_afiliado", "").strip() or None
@@ -252,31 +412,85 @@ def create_app() -> Flask:
         destaque = 1 if request.form.get("destaque") == "1" else 0
         ativo = 1 if request.form.get("ativo") == "1" else 0
 
+        if origem_tipo not in TIPOS_VALIDOS:
+            flash("Origem inválida.", "danger")
+            return redirect(url_for("home"))
+
         if origem_tipo == "AFILIADO":
             preco = None
         else:
             link_afiliado = None
             plataforma_afiliado = None
 
-        if not sku or not titulo or not categoria or origem_tipo not in TIPOS_VALIDOS:
-            flash("Preencha os campos obrigatórios: Tipo/Origem, SKU, Título e Categoria.", "danger")
-            if produto_id:
-                return redirect(url_for("index", tipo=origem_tipo, edit_id=produto_id))
-            return redirect(url_for("index", tipo=origem_tipo, novo=1))
+        # Processa imagens já existentes, remoções individuais, ordenação de capa e novos uploads
+        imagens_existentes = deduplicar_preservando_ordem(request.form.getlist("imagens_existentes"))
+        imagens_remover = set(request.form.getlist("imagens_remover"))
+        imagens_finais = [img for img in imagens_existentes if img not in imagens_remover]
 
-        slug = slugify(f"{sku}-{titulo}")
+        arquivos_enviados = request.files.getlist("imagens_arquivos")
+        arquivos_invalidos = []
+        base_nome = sku or "temp"
+        slug_base = slugify(titulo or "produto")[:36]
 
-        imagem_principal = request.form.get("imagem_atual", "").strip() or None
-        arquivo = request.files.get("imagem_arquivo")
-        if arquivo and arquivo.filename:
+        for idx, arquivo in enumerate(arquivos_enviados, start=1):
+            if not arquivo or not arquivo.filename:
+                continue
             if allowed_file(arquivo.filename):
                 ext = arquivo.filename.rsplit(".", 1)[1].lower()
-                nome_seguro = secure_filename(f"{sku}-{slugify(titulo)[:40]}.{ext}")
+                sufixo_unico = uuid.uuid4().hex[:6]
+                nome_seguro = secure_filename(f"{base_nome}-{slug_base}-{idx}-{sufixo_unico}.{ext}")
                 caminho_destino = os.path.join(app.config["UPLOAD_FOLDER"], nome_seguro)
                 arquivo.save(caminho_destino)
-                imagem_principal = nome_seguro
+                imagens_finais.append(nome_seguro)
             else:
-                flash("Formato de imagem inválido. Use PNG, JPG, JPEG ou WEBP.", "warning")
+                arquivos_invalidos.append(arquivo.filename)
+
+        if arquivos_invalidos:
+            flash(
+                f"Arquivo(s) ignorado(s) por formato inválido ({', '.join(arquivos_invalidos)}). Use PNG, JPG, JPEG ou WEBP.",
+                "warning",
+            )
+
+        imagens_finais = deduplicar_preservando_ordem(imagens_finais)
+
+        capa_escolhida = request.form.get("imagem_capa_escolhida", "").strip()
+        if capa_escolhida and capa_escolhida in imagens_finais:
+            imagens_finais.remove(capa_escolhida)
+            imagens_finais.insert(0, capa_escolhida)
+
+        imagem_principal = imagens_finais[0] if imagens_finais else None
+
+        dados_form_preservados = {
+            "id": produto_id,
+            "sku": sku,
+            "titulo": titulo,
+            "origem_tipo": origem_tipo,
+            "categoria": categoria,
+            "tamanho_boneca": tamanho_boneca,
+            "material": material,
+            "conteudo_embalagem": conteudo_embalagem,
+            "descricao": descricao,
+            "comprimento_cm": comprimento_raw,
+            "largura_cm": largura_raw,
+            "altura_cm": altura_raw,
+            "peso_gramas": peso_raw,
+            "preco": preco_raw,
+            "estoque_qtd": estoque_unico_informado,
+            "link_afiliado": link_afiliado,
+            "plataforma_afiliado": plataforma_afiliado,
+            "imagem_principal": imagem_principal,
+            "aviso_legal": aviso_legal,
+            "destaque": destaque,
+            "ativo": ativo,
+        }
+
+        if not sku or not titulo or not categoria:
+            flash("Preencha os campos obrigatórios: SKU, Título e Categoria.", "danger")
+            return render_cadastro_com_dados_form(
+                origem_tipo, produto_id, dados_form_preservados, variacoes_form, possui_grade, imagens_finais
+            )
+
+        slug = slugify(f"{sku}-{titulo}")
 
         conn = get_db_connection()
         cursor = conn.cursor()
@@ -303,9 +517,7 @@ def create_app() -> Flask:
                     aviso_legal, destaque, ativo, produto_id
                 )
                 cursor.execute(sql, valores)
-                conn.commit()
-                flash(f"Produto '{sku} - {titulo}' atualizado com sucesso!", "success")
-                return redirect(url_for("index", tipo=origem_tipo, edit_id=produto_id))
+                target_id = produto_id
             else:
                 sql = """
                     INSERT INTO produtos (
@@ -327,17 +539,51 @@ def create_app() -> Flask:
                     aviso_legal, destaque, ativo
                 )
                 cursor.execute(sql, valores)
-                novo_id = cursor.lastrowid
-                conn.commit()
-                flash(f"Produto '{sku} - {titulo}' incluído com sucesso!", "success")
-                return redirect(url_for("index", tipo=origem_tipo, edit_id=novo_id))
+                target_id = cursor.lastrowid
+
+            # Sincroniza grade de tamanhos P, M, G
+            if possui_grade:
+                sql_var = """
+                    INSERT INTO produto_variacoes (
+                        produto_id, tamanho, medida_boneca, estoque_qtd, ordem
+                    ) VALUES (%s, %s, %s, %s, %s)
+                    ON DUPLICATE KEY UPDATE
+                        medida_boneca = VALUES(medida_boneca),
+                        estoque_qtd = VALUES(estoque_qtd),
+                        ordem = VALUES(ordem)
+                """
+                for tam, medida_form, qtd_form, ordem in grade_dados:
+                    cursor.execute(sql_var, (target_id, tam, medida_form, qtd_form, ordem))
+            else:
+                cursor.execute("DELETE FROM produto_variacoes WHERE produto_id = %s", (target_id,))
+
+            # Sincroniza galeria de imagens do produto
+            cursor.execute("DELETE FROM produto_imagens WHERE produto_id = %s", (target_id,))
+            if imagens_finais:
+                sql_img = """
+                    INSERT INTO produto_imagens (produto_id, arquivo, ordem)
+                    VALUES (%s, %s, %s)
+                """
+                for ordem_img, nome_img in enumerate(imagens_finais, start=1):
+                    cursor.execute(sql_img, (target_id, nome_img, ordem_img))
+
+            conn.commit()
+            acao_msg = "atualizado" if produto_id else "incluído"
+            flash(f"Produto '{sku} - {titulo}' {acao_msg} com sucesso!", "success")
+            return redirect(url_for("cadastro", tipo=origem_tipo, edit_id=target_id))
 
         except mysql.connector.Error as err:
             conn.rollback()
-            flash(f"Erro ao salvar no banco: {err}", "danger")
-            if produto_id:
-                return redirect(url_for("index", tipo=origem_tipo, edit_id=produto_id))
-            return redirect(url_for("index", tipo=origem_tipo, novo=1))
+            if getattr(err, "errno", None) == 1062:
+                flash(
+                    f"Já existe um produto cadastrado com o SKU '{sku}'. Altere o SKU e tente gravar novamente.",
+                    "danger",
+                )
+            else:
+                flash(f"Erro ao salvar no banco: {err}", "danger")
+            return render_cadastro_com_dados_form(
+                origem_tipo, produto_id, dados_form_preservados, variacoes_form, possui_grade, imagens_finais
+            )
         finally:
             cursor.close()
             conn.close()
@@ -353,7 +599,166 @@ def create_app() -> Flask:
         conn.close()
         flash("Produto excluído com sucesso.", "info")
         if tipo_retorno in TIPOS_VALIDOS:
-            return redirect(url_for("index", tipo=tipo_retorno))
-        return redirect(url_for("index"))
+            return redirect(url_for("cadastro", tipo=tipo_retorno))
+        return redirect(url_for("home"))
+
+    @app.route("/exportar", methods=["POST"])
+    def exportar():
+        origem_tipo = request.form.get("tipo", "").strip()
+        if origem_tipo not in TIPOS_VALIDOS:
+            flash("Selecione uma Origem válida antes de exportar produtos.", "warning")
+            return redirect(url_for("home"))
+
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(
+            """
+            SELECT * FROM produtos
+            WHERE ativo = 1 AND origem_tipo = %s
+            ORDER BY destaque DESC, sku ASC, titulo ASC
+            """,
+            (origem_tipo,),
+        )
+        registros = cursor.fetchall()
+
+        variacoes_por_produto = {}
+        imagens_por_produto = {}
+        if registros:
+            ids = [r["id"] for r in registros]
+            placeholders = ", ".join(["%s"] * len(ids))
+
+            cursor.execute(
+                f"""
+                SELECT produto_id, tamanho, medida_boneca, sku_variacao, estoque_qtd, preco_override, ordem
+                FROM produto_variacoes
+                WHERE produto_id IN ({placeholders})
+                ORDER BY ordem ASC, id ASC
+                """,
+                tuple(ids),
+            )
+            for v in cursor.fetchall():
+                variacoes_por_produto.setdefault(v["produto_id"], []).append({
+                    "tamanho": v["tamanho"],
+                    "medida_boneca": v["medida_boneca"],
+                    "sku_variacao": v["sku_variacao"],
+                    "estoque_qtd": v["estoque_qtd"],
+                    "preco_override": float(v["preco_override"]) if v["preco_override"] is not None else None,
+                })
+
+            cursor.execute(
+                f"""
+                SELECT produto_id, arquivo
+                FROM produto_imagens
+                WHERE produto_id IN ({placeholders})
+                ORDER BY ordem ASC, id ASC
+                """,
+                tuple(ids),
+            )
+            for img_row in cursor.fetchall():
+                if img_row.get("arquivo"):
+                    imagens_por_produto.setdefault(img_row["produto_id"], []).append(img_row["arquivo"])
+
+        cursor.close()
+        conn.close()
+
+        itens_exportados = []
+        for row in registros:
+            lista_arqs = deduplicar_preservando_ordem(imagens_por_produto.get(row["id"], []))
+            if not lista_arqs and row.get("imagem_principal"):
+                lista_arqs = [row["imagem_principal"]]
+
+            for arq in lista_arqs:
+                src_img = os.path.join(upload_folder, arq)
+                dst_img = os.path.join(site_img_dir, arq)
+                if os.path.exists(src_img):
+                    shutil.copy2(src_img, dst_img)
+
+            img_capa = lista_arqs[0] if lista_arqs else None
+            vars_item = variacoes_por_produto.get(row["id"], [])
+            estoque_total = sum(v["estoque_qtd"] for v in vars_item) if vars_item else row["estoque_qtd"]
+
+            itens_exportados.append({
+                "id": row["id"],
+                "sku": row["sku"],
+                "slug": row.get("slug") or slugify(f"{row['sku']}-{row['titulo']}"),
+                "origem_tipo": row["origem_tipo"],
+                "origem_nome": ORIGENS_MAP[row["origem_tipo"]],
+                "categoria": row["categoria"],
+                "titulo": row["titulo"],
+                "material": row["material"],
+                "tamanho_boneca": row["tamanho_boneca"],
+                "conteudo_embalagem": row["conteudo_embalagem"],
+                "descricao": row["descricao"],
+                "comprimento_cm": float(row["comprimento_cm"]) if row["comprimento_cm"] is not None else None,
+                "largura_cm": float(row["largura_cm"]) if row["largura_cm"] is not None else None,
+                "altura_cm": float(row["altura_cm"]) if row["altura_cm"] is not None else None,
+                "peso_gramas": row["peso_gramas"],
+                "preco": float(row["preco"]) if row["preco"] is not None else None,
+                "estoque_qtd": estoque_total,
+                "possui_grade": len(vars_item) > 0,
+                "variacoes": vars_item,
+                "plataforma_afiliado": row["plataforma_afiliado"],
+                "link_afiliado": row["link_afiliado"],
+                "aviso_legal": row["aviso_legal"],
+                "imagem": f"assets/produtos/{img_capa}" if img_capa else None,
+                "imagens": [f"assets/produtos/{arq}" for arq in lista_arqs],
+                "destaque": bool(row["destaque"]),
+            })
+
+        payload = {
+            "gerado_em": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "origem_tipo": origem_tipo,
+            "origem_nome": ORIGENS_MAP[origem_tipo],
+            "total": len(itens_exportados),
+            "produtos": itens_exportados,
+        }
+
+        arquivo_principal = os.path.join(site_data_dir, "produtos.json")
+        arquivo_origem = os.path.join(site_data_dir, f"produtos_{origem_tipo.lower()}.json")
+
+        with open(arquivo_principal, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+
+        with open(arquivo_origem, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+
+        flash(
+            f"Exportação concluída ({ORIGENS_MAP[origem_tipo]}): {len(itens_exportados)} produto(s) ativo(s) gravado(s) em site/data/produtos.json.",
+            "success",
+        )
+        return redirect(url_for("home", tipo=origem_tipo))
+
+    @app.route("/atualizar-vitrine", methods=["POST"])
+    def atualizar_vitrine():
+        origem_tipo = request.form.get("tipo", "").strip()
+        if origem_tipo not in TIPOS_VALIDOS:
+            flash("Selecione uma Origem válida antes de atualizar a vitrine.", "warning")
+            return redirect(url_for("home"))
+
+        arquivo_principal = os.path.join(site_data_dir, "produtos.json")
+        if not os.path.exists(arquivo_principal):
+            flash('Execute "Exportar Produtos" antes de atualizar a vitrine.', "warning")
+            return redirect(url_for("home", tipo=origem_tipo))
+
+        try:
+            subprocess.run(["git", "add", "site/"], cwd=project_root, check=True, capture_output=True, text=True)
+            status_res = subprocess.run(
+                ["git", "status", "--porcelain", "site/"],
+                cwd=project_root, check=True, capture_output=True, text=True
+            )
+            if not status_res.stdout.strip():
+                flash("Nenhuma alteração nova detectada em site/ para publicar no GitHub.", "info")
+                return redirect(url_for("home", tipo=origem_tipo))
+
+            msg = f"Atualiza vitrine ({ORIGENS_MAP[origem_tipo]}) - {datetime.now().strftime('%d/%m/%Y %H:%M')}"
+            subprocess.run(["git", "commit", "-m", msg], cwd=project_root, check=True, capture_output=True, text=True)
+            subprocess.run(["git", "push", "origin", "main"], cwd=project_root, check=True, capture_output=True, text=True)
+
+            flash("Vitrine atualizada e publicada no GitHub/Cloudflare Pages com sucesso!", "success")
+        except subprocess.CalledProcessError as e:
+            detalhe = (e.stderr or e.stdout or str(e)).strip()
+            flash(f"Erro ao sincronizar vitrine com GitHub: {detalhe}", "danger")
+
+        return redirect(url_for("home", tipo=origem_tipo))
 
     return app

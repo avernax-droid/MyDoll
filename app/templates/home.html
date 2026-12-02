@@ -1,0 +1,342 @@
+<!--
+==============================================================================
+PROJETO: MyDoll
+MÓDULO: app/templates/home.html
+DATA DE CRIAÇÃO: 01/12/26
+TÍTULO: Tela Inicial Pós-Login (Hub Administrativo)
+FUNÇÃO: Exibe menus suspensos verticais no topo esquerdo ("Origem" e
+        "Backoffice", habilitado apenas após escolha da origem), botão "Sair"
+        no topo direito e marca "MyDoll" em itálico grande no centro da tela.
+
+HISTÓRICO DE ALTERAÇÕES:
+01/12/26: Criação inicial conforme especificação de navegação em dois menus.
+01/12/26: Mantidos os títulos fixos "Origem" e "Backoffice" nos menus e
+          removido o texto explicativo abaixo da marca central "MyDoll".
+==============================================================================
+-->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MyDoll — Painel Principal</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-alt: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #ec4899;
+      --primary-hover: #db2777;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #3b82f6;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    #avisoBloqueioMobile {
+      display: none;
+      height: 100vh;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      text-align: center;
+    }
+    #avisoBloqueioMobile .box {
+      max-width: 460px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+    }
+    #avisoBloqueioMobile h1 {
+      color: #f472b6;
+      font-size: 1.3rem;
+      margin-top: 0;
+    }
+    @media (max-width: 820px), (hover: none) and (pointer: coarse) {
+      #hubDesktop { display: none !important; }
+      #avisoBloqueioMobile { display: flex !important; }
+    }
+
+    #hubDesktop {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 0.85rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+      z-index: 20;
+    }
+
+    .nav-menus {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .dropdown {
+      position: relative;
+      display: inline-block;
+    }
+
+    .menu-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.55rem 1.05rem;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .menu-btn:hover:not(:disabled) {
+      border-color: #f472b6;
+      background: var(--card-alt);
+    }
+    .menu-btn.ativo-origem {
+      border-color: var(--primary);
+    }
+    .menu-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .dropdown-list {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 225px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.35rem;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      flex-direction: column;
+      gap: 0.2rem;
+      z-index: 50;
+    }
+    .dropdown-list.open {
+      display: flex;
+    }
+
+    .dropdown-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 0.6rem 0.85rem;
+      background: transparent;
+      border: none;
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 500;
+      text-align: left;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .dropdown-item:hover {
+      background: var(--card-alt);
+      color: #f472b6;
+    }
+    .dropdown-item.selected {
+      background: rgba(236, 72, 153, 0.18);
+      color: #f472b6;
+      font-weight: 700;
+    }
+
+    .btn-sair {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.45rem 0.95rem;
+      background: var(--card-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .btn-sair:hover {
+      border-color: #f472b6;
+    }
+
+    .flash-area {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(680px, 92vw);
+      z-index: 30;
+    }
+    .alert {
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      margin-bottom: 0.5rem;
+      font-weight: 500;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+    .alert-success { background: #064e3b; border: 1px solid var(--success); color: #6ee7b7; }
+    .alert-danger { background: #7f1d1d; border: 1px solid var(--danger); color: #fca5a5; }
+    .alert-warning { background: #78350f; border: 1px solid var(--warning); color: #fcd34d; }
+    .alert-info { background: #1e3a8a; border: 1px solid var(--info); color: #93c5fd; }
+
+    .center-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      padding: 1rem;
+    }
+
+    .brand-hero {
+      font-size: clamp(4.5rem, 11vw, 8.5rem);
+      font-style: italic;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #f472b6;
+      text-shadow: 0 10px 35px rgba(236, 72, 153, 0.25);
+      margin: 0;
+      line-height: 1;
+    }
+  </style>
+</head>
+<body>
+
+<div id="avisoBloqueioMobile">
+  <div class="box">
+    <h1>Acesso Exclusivo para Computador</h1>
+    <p>O painel <strong>MyDoll</strong> não pode ser acessado por celular ou tablet. Utilize um computador (Desktop/Notebook).</p>
+  </div>
+</div>
+
+<div id="hubDesktop">
+  <header>
+    <nav class="nav-menus">
+      <!-- MENU 1: ORIGEM -->
+      <div class="dropdown">
+        <button type="button" id="btnOrigem" class="menu-btn {{ 'ativo-origem' if tipo_selecionado else '' }}"
+                onclick="toggleDropdown('listaOrigem', event)">
+          <span>Origem</span>
+          <span style="font-size: 0.72rem; color: var(--muted);">▼</span>
+        </button>
+        <div id="listaOrigem" class="dropdown-list">
+          <a href="{{ url_for('home', tipo='ESTOQUE_PROPRIO') }}"
+             class="dropdown-item {{ 'selected' if tipo_selecionado == 'ESTOQUE_PROPRIO' else '' }}">
+            Cantinho da Boneca
+          </a>
+          <a href="{{ url_for('home', tipo='MYDOLL_DTF') }}"
+             class="dropdown-item {{ 'selected' if tipo_selecionado == 'MYDOLL_DTF' else '' }}">
+            Estampa
+          </a>
+          <a href="{{ url_for('home', tipo='AFILIADO') }}"
+             class="dropdown-item {{ 'selected' if tipo_selecionado == 'AFILIADO' else '' }}">
+            Parceiro
+          </a>
+        </div>
+      </div>
+
+      <!-- MENU 2: BACKOFFICE (HABILITADO APENAS APÓS SELECIONAR ORIGEM) -->
+      <div class="dropdown">
+        <button type="button" id="btnBackoffice" class="menu-btn"
+                {{ '' if tipo_selecionado else 'disabled' }}
+                onclick="toggleDropdown('listaBackoffice', event)">
+          <span>Backoffice</span>
+          <span style="font-size: 0.72rem; color: var(--muted);">▼</span>
+        </button>
+        {% if tipo_selecionado %}
+          <div id="listaBackoffice" class="dropdown-list">
+            <a href="{{ url_for('cadastro', tipo=tipo_selecionado) }}" class="dropdown-item">
+              Cadastro Produtos
+            </a>
+
+            <form action="{{ url_for('exportar') }}" method="POST" style="margin:0;">
+              <input type="hidden" name="tipo" value="{{ tipo_selecionado }}">
+              <button type="submit" class="dropdown-item">Exportar Produtos</button>
+            </form>
+
+            <form action="{{ url_for('atualizar_vitrine') }}" method="POST" style="margin:0;"
+                  onsubmit="return confirm('Confirma a publicação dos produtos exportados na vitrine (GitHub / Cloudflare)?');">
+              <input type="hidden" name="tipo" value="{{ tipo_selecionado }}">
+              <button type="submit" class="dropdown-item">Atualizar Vitrine</button>
+            </form>
+          </div>
+        {% endif %}
+      </div>
+    </nav>
+
+    <a href="{{ url_for('logout') }}" class="btn-sair">Sair</a>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-area">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main class="center-stage">
+    <h1 class="brand-hero">MyDoll</h1>
+  </main>
+</div>
+
+<script>
+  (function verificarDispositivo() {
+    const ua = navigator.userAgent || "";
+    const ehMobile = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini|mobile|tablet/i.test(ua);
+    const temToque = (navigator.maxTouchPoints && navigator.maxTouchPoints > 1 && window.innerWidth < 1024);
+    if (ehMobile || temToque) {
+      document.getElementById("hubDesktop").style.display = "none";
+      document.getElementById("avisoBloqueioMobile").style.display = "flex";
+    }
+  })();
+
+  function toggleDropdown(idLista, event) {
+    event.stopPropagation();
+    const alvo = document.getElementById(idLista);
+    if (!alvo) return;
+    const estavaAberto = alvo.classList.contains('open');
+    document.querySelectorAll('.dropdown-list').forEach(el => el.classList.remove('open'));
+    if (!estavaAberto) {
+      alvo.classList.add('open');
+    }
+  }
+
+  document.addEventListener('click', function() {
+    document.querySelectorAll('.dropdown-list').forEach(el => el.classList.remove('open'));
+  });
+</script>
+
+</body>
+</html>
