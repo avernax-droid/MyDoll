@@ -13,9 +13,11 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/2026: Remoção dos chips de origem e correção da busca sem acentos.
   - 03/12/2026: Inclusão de variação, personalização e botão Adicionar ao
                 Carrinho dentro do modal de detalhes.
-  - 03/12/2026: Remoção dos botões de ação ("Adicionar ao Carrinho" e "Consultar
-                no WhatsApp") dos cards do catálogo; itens sem preço exibem
-                apenas "Preço em atualização" até conclusão do cadastro.
+  - 03/12/2026: Remoção dos botões de ação dos cards; itens sem preço exibem
+                apenas "Preço em definição".
+  - 03/12/2026: Implementada função voltarPaginaInicial() ligada à marca no topo,
+                ao botão "Início" na barra de filtros e ao botão "Voltar para a
+                Vitrine" dentro do carrinho, além de título dinâmico da seção.
 ================================================================================
 */
 
@@ -46,7 +48,33 @@ document.addEventListener('DOMContentLoaded', async () => {
   atualizarBadgeCarrinho();
 });
 
+function voltarPaginaInicial(e) {
+  if (e) e.preventDefault();
+  estado.filtroCategoria = 'TODAS';
+  estado.termoBusca = '';
+
+  const selectCat = document.getElementById('selectCategoria');
+  if (selectCat) selectCat.value = 'TODAS';
+
+  const campoBusca = document.getElementById('campoBusca');
+  if (campoBusca) campoBusca.value = '';
+
+  fecharModal();
+  fecharCarrinho();
+  renderizarVitrine();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 function bindEventos() {
+  const brandHome = document.getElementById('brandHome');
+  if (brandHome) brandHome.addEventListener('click', voltarPaginaInicial);
+
+  const btnPaginaInicial = document.getElementById('btnPaginaInicial');
+  if (btnPaginaInicial) btnPaginaInicial.addEventListener('click', voltarPaginaInicial);
+
+  const btnContinuarComprando = document.getElementById('btnContinuarComprando');
+  if (btnContinuarComprando) btnContinuarComprando.addEventListener('click', voltarPaginaInicial);
+
   const selectCat = document.getElementById('selectCategoria');
   if (selectCat) {
     selectCat.addEventListener('change', (e) => {
@@ -131,7 +159,14 @@ function obterEstadoCompraProduto(prod) {
 
 function renderizarVitrine() {
   const grid = document.getElementById('gridProdutos');
+  const tituloSecao = document.getElementById('tituloSecao');
   const termo = estado.termoBusca;
+
+  if (tituloSecao) {
+    tituloSecao.textContent = estado.filtroCategoria === 'TODAS'
+      ? 'Catálogo de Produtos'
+      : `Categoria: ${estado.filtroCategoria}`;
+  }
 
   const filtrados = estado.produtos.filter(p => {
     const matchCat = estado.filtroCategoria === 'TODAS' || p.categoria === estado.filtroCategoria;

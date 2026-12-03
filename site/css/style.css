@@ -14,6 +14,8 @@ HISTÓRICO DE MODIFICAÇÕES:
                 ícone de carrinho no botão e ajuste da barra de categorias.
   - 03/12/2026: Redução acentuada da altura dos cards (aspect-ratio 16/10 e
                 object-fit contain) para exibir preço e botão de compra sem rolar.
+  - 03/12/2026: Adicionado estilo do botão "Início" (.btn-home) ao lado do
+                seletor de categorias para retorno rápido à página inicial.
 ================================================================================
 */
 
@@ -86,6 +88,7 @@ body {
   text-decoration: none;
   color: #FFFFFF;
   flex-shrink: 0;
+  cursor: pointer;
 }
 
 .brand-logo {
@@ -244,7 +247,7 @@ body {
   font-size: 0.84rem;
 }
 
-/* FILTRO DE CATEGORIAS */
+/* BARRA DE NAVEGAÇÃO E CATEGORIAS */
 .filtros-bar {
   background: var(--bg-card);
   border-bottom: 1px solid var(--border-subtle);
@@ -256,6 +259,38 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.filtros-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-main);
+  color: #FFFFFF;
+  border: 1px solid var(--border-subtle);
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.btn-home:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.home-icon {
+  width: 15px;
+  height: 15px;
 }
 
 .filtro-categoria select {
@@ -468,16 +503,6 @@ body {
 .card-price.consulta {
   font-size: 0.84rem;
   color: var(--primary);
-}
-
-.aviso-afiliado {
-  font-size: 0.66rem;
-  color: var(--text-muted);
-  line-height: 1.2;
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 /* MODAL & DRAWER */
