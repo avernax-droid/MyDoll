@@ -1,178 +1,170 @@
-<!DOCTYPE html>
 <!--
 ================================================================================
-PROJETO: MyDoll - Cantinho da Boneca (cantinhodaboneca.com.br)
 ARQUIVO: site/index.html
+PROJETO: Cantinho da Boneca (MyDoll)
 AUTOR: Antonio Verna Neto
-DATA: 03/12/2026
-DESCRIÇÃO: Página inicial provisória (em construção) da vitrine Cantinho da Boneca.
+DATA CRIAÇÃO: 03/12/2026
+DESCRIÇÃO: Vitrine principal estática (Cloudflare Pages) com paleta Dark-Contrast,
+           filtros por origem/categoria, modal de detalhes, sacola e checkout.
 HISTÓRICO DE MODIFICAÇÕES:
-- 03/12/2026: Criação da versão inicial provisória para publicação no Cloudflare Pages.
+  - 03/12/2026: Criação inicial da estrutura HTML5 da vitrine definitiva.
 ================================================================================
 -->
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cantinho da Boneca — Em Breve</title>
-  <style>
-    :root {
-      --bg-primary: #0f1117;
-      --bg-card: #181b24;
-      --border-subtle: #2a2f3d;
-      --text-main: #f3f4f6;
-      --text-muted: #9ca3af;
-      --accent: #f472b6;
-      --accent-soft: rgba(244, 114, 182, 0.14);
-      --accent-gold: #fbbf24;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: radial-gradient(circle at top, #1b1e2b 0%, var(--bg-primary) 65%);
-      color: var(--text-main);
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 1.25rem;
-    }
-
-    .card {
-      width: 100%;
-      max-width: 680px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: 16px;
-      padding: 2.25rem 2rem;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
-      text-align: center;
-    }
-
-    .badge {
-      display: inline-block;
-      background: var(--accent-soft);
-      color: var(--accent);
-      border: 1px solid rgba(244, 114, 182, 0.35);
-      font-size: 0.78rem;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      padding: 0.35rem 0.85rem;
-      border-radius: 999px;
-      margin-bottom: 1.25rem;
-    }
-
-    h1 {
-      font-size: clamp(1.75rem, 4vw, 2.35rem);
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      margin-bottom: 0.75rem;
-      color: #ffffff;
-    }
-
-    h1 span {
-      color: var(--accent);
-    }
-
-    .subtitle {
-      color: var(--text-muted);
-      font-size: 1rem;
-      line-height: 1.55;
-      max-width: 520px;
-      margin: 0 auto 1.75rem auto;
-    }
-
-    .features {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 0.75rem;
-      margin-bottom: 1.75rem;
-      text-align: left;
-    }
-
-    .feature-item {
-      background: rgba(255, 255, 255, 0.025);
-      border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      padding: 0.9rem;
-    }
-
-    .feature-title {
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--accent-gold);
-      margin-bottom: 0.3rem;
-    }
-
-    .feature-desc {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      line-height: 1.4;
-    }
-
-    .footer {
-      border-top: 1px solid var(--border-subtle);
-      padding-top: 1.1rem;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-    }
-
-    .domain {
-      color: var(--text-main);
-      font-weight: 500;
-    }
-
-    @media (max-width: 600px) {
-      .features {
-        grid-template-columns: 1fr;
-      }
-      .footer {
-        justify-content: center;
-        text-align: center;
-      }
-    }
-  </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cantinho da Boneca — Moda Interativa & Acessórios</title>
+  <link rel="icon" type="image/png" href="assets/logo/logo_android.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <main class="card">
-    <div class="badge">Vitrine em Preparação</div>
-    <h1>Cantinho da <span>Boneca</span></h1>
-    <p class="subtitle">
-      Camisetas infantis interativas com boneca personalizada e roupinhas trocáveis com velcro.
-      Estamos preparando a nossa vitrine digital com muito carinho.
-    </p>
 
-    <section class="features">
-      <div class="feature-item">
-        <div class="feature-title">Boneca Interativa</div>
-        <div class="feature-desc">Estampa exclusiva para brincar e vestir diretamente na camiseta.</div>
-      </div>
-      <div class="feature-item">
-        <div class="feature-title">Troca com Velcro</div>
-        <div class="feature-desc">Vestidos e acessórios removíveis para combinar diferentes estilos.</div>
-      </div>
-      <div class="feature-item">
-        <div class="feature-title">Personalização</div>
-        <div class="feature-desc">Monte o visual da sua boneca antes de finalizar o pedido.</div>
-      </div>
-    </section>
+  <!-- CABEÇALHO FIXO COMPACTO -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#" class="brand" aria-label="Cantinho da Boneca">
+        <img src="assets/logo/logo_android.png" alt="Avatar Cantinho da Boneca" class="brand-logo">
+        <div class="brand-text">
+          <span class="brand-title">Cantinho da <span class="accent-amber">Boneca</span></span>
+          <span class="brand-sub">ATELIÊ INTERATIVO & ACESSÓRIOS</span>
+        </div>
+      </a>
 
-    <footer class="footer">
-      <span class="domain">cantinhodaboneca.com.br</span>
-      <span>Em breve no ar</span>
-    </footer>
+      <div class="search-box">
+        <input type="search" id="campoBusca" placeholder="Buscar camiseta DTF, roupinha, kit ou SKU..." autocomplete="off">
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="btnMeusPedidos" class="btn-ghost" title="Consultar pedidos">
+          Meus Pedidos
+        </button>
+        <button type="button" id="btnAbrirSacola" class="btn-primary btn-sacola" aria-label="Abrir sacola">
+          <span>Sacola</span>
+          <span id="badgeSacola" class="badge-count">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- BANNER HERO ENXUTO -->
+  <section class="hero">
+    <div class="container hero-inner">
+      <div class="hero-copy">
+        <span class="pill-tag">NOVA COLEÇÃO & PERSONALIZAÇÃO</span>
+        <h1>Moda interativa, kits exclusivos e criatividade para bonecas.</h1>
+        <p>Camisetas com aplicação em velcro para trocar o visual na hora, conjuntos a pronta entrega e curadoria especial.</p>
+        <div class="hero-pills">
+          <span class="feature-pill">Camisetas Interativas DTF</span>
+          <span class="feature-pill">Roupinhas & Kits Pronta Entrega</span>
+          <span class="feature-pill">Curadoria Especial</span>
+        </div>
+      </div>
+      <div class="hero-art">
+        <img src="assets/logo/logo_android.png" alt="Mascote Cantinho da Boneca">
+      </div>
+    </div>
+  </section>
+
+  <!-- BARRA DE FILTROS -->
+  <section class="filtros-bar">
+    <div class="container filtros-inner">
+      <div class="filtro-grupo" role="group" aria-label="Filtrar por tipo">
+        <button type="button" class="chip-filtro active" data-origem="TODOS">Todos</button>
+        <button type="button" class="chip-filtro" data-origem="MYDOLL_DTF">Personalizáveis (MyDoll)</button>
+        <button type="button" class="chip-filtro" data-origem="ESTOQUE_PROPRIO">Pronta Entrega</button>
+        <button type="button" class="chip-filtro" data-origem="AFILIADO">Achadinhos & Parceiros</button>
+      </div>
+
+      <div class="filtro-categoria">
+        <select id="selectCategoria" aria-label="Filtrar por categoria">
+          <option value="TODAS">Todas as Categorias</option>
+          <option value="Camisetas Interativas">Camisetas Interativas</option>
+          <option value="Kits - Roupinhas">Kits - Roupinhas</option>
+          <option value="Acessórios">Acessórios</option>
+          <option value="Sapatinhos">Sapatinhos</option>
+          <option value="Kits - Alimentação">Kits - Alimentação</option>
+          <option value="Kits - Maternidade">Kits - Maternidade</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- GRADE DE PRODUTOS -->
+  <main class="container vitrine-main">
+    <div class="vitrine-header">
+      <h2 id="tituloSecao">Catálogo Completo</h2>
+      <span id="contadorProdutos" class="contador-texto">0 itens</span>
+    </div>
+
+    <div id="gridProdutos" class="grid-produtos">
+      <!-- Renderizado dinamicamente via js/vitrine.js -->
+    </div>
   </main>
+
+  <!-- MODAL DE DETALHES DO PRODUTO -->
+  <div id="modalProduto" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button type="button" id="btnFecharModal" class="btn-close-modal" aria-label="Fechar">✕</button>
+      <div id="modalProdutoConteudo" class="modal-body-grid">
+        <!-- Preenchido via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- GAVETA LATERAL DA SACOLA E CHECKOUT COMPACTO -->
+  <aside id="drawerSacola" class="drawer-backdrop hidden" aria-label="Sacola de compras">
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <h3>Sua Sacola</h3>
+        <button type="button" id="btnFecharSacola" class="btn-close-modal" aria-label="Fechar sacola">✕</button>
+      </div>
+
+      <div id="listaItensSacola" class="drawer-items">
+        <!-- Itens da sacola -->
+      </div>
+
+      <!-- COTAÇÃO DE FRETE POR CEP -->
+      <div class="drawer-frete">
+        <label for="inputCepFrete">Calcular Frete (somente números)</label>
+        <div class="frete-row">
+          <input type="text" id="inputCepFrete" maxlength="8" inputmode="numeric" placeholder="00000000">
+          <button type="button" id="btnCalcularFrete" class="btn-secondary">Calcular</button>
+        </div>
+        <div id="resultadoFrete" class="frete-resultado"></div>
+      </div>
+
+      <!-- RESUMO E AVANÇO PARA CHECKOUT -->
+      <div class="drawer-footer">
+        <div class="resumo-linha">
+          <span>Subtotal</span>
+          <strong id="valorSubtotal">R$ 0,00</strong>
+        </div>
+        <div class="resumo-linha">
+          <span>Frete</span>
+          <strong id="valorFreteResumo">A calcular</strong>
+        </div>
+        <div class="resumo-linha total">
+          <span>Total</span>
+          <strong id="valorTotalSacola">R$ 0,00</strong>
+        </div>
+        <button type="button" id="btnIrCheckout" class="btn-primary btn-full">Finalizar Pedido</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- RODAPÉ -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>Cantinho da Boneca — cantinhodaboneca.com.br</span>
+      <span>Pagamentos seguros via Pix e PagSeguro</span>
+    </div>
+  </footer>
+
+  <script src="js/vitrine.js"></script>
 </body>
 </html>
