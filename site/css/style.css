@@ -16,6 +16,8 @@ HISTÓRICO DE MODIFICAÇÕES:
                 object-fit contain) para exibir preço e botão de compra sem rolar.
   - 03/12/2026: Adicionado estilo do botão "Início" (.btn-home) ao lado do
                 seletor de categorias para retorno rápido à página inicial.
+  - 03/12/2026: Substituído fundo branco de .card-thumb por gradiente grafite
+                suave para destacar os produtos PNG com fundo transparente.
 ================================================================================
 */
 
@@ -357,7 +359,7 @@ body {
 .card-thumb {
   position: relative;
   aspect-ratio: 16 / 10;
-  background: #FFFFFF;
+  background: radial-gradient(circle, #252A36 0%, #14171F 100%);
   overflow: hidden;
   cursor: pointer;
 }
@@ -366,7 +368,7 @@ body {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  padding: 4px;
+  padding: 6px;
 }
 
 .badge-origem {
