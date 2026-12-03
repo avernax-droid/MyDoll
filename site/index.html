@@ -11,9 +11,10 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/2026: Ajuste visual do cabeçalho (logo em destaque + título branco +
                 e-mail cantinhodabonecacdb@gmail.com), ícone lupa na busca e
                 substituição de "Sacola" por "Carrinho".
-  - 03/12/2026: Ícone de carrinho adicionado ao botão Carrinho, remoção dos chips
-                de filtro de origem, opção padrão alterada para "Categorias" e
-                ampliação do logo no canto superior esquerdo.
+  - 03/12/2026: Ícone de carrinho no botão Carrinho, remoção dos chips de origem,
+                opção "Categorias" e ampliação do logo.
+  - 03/12/2026: Adicionado versionamento (?v=20261203-2) em style.css e vitrine.js
+                para forçar atualização imediata no Cloudflare Pages e navegador.
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -26,7 +27,7 @@ HISTÓRICO DE MODIFICAÇÕES:
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261203-2">
 </head>
 <body>
 
@@ -154,6 +155,6 @@ HISTÓRICO DE MODIFICAÇÕES:
     </div>
   </footer>
 
-  <script src="js/vitrine.js"></script>
+  <script src="js/vitrine.js?v=20261203-2"></script>
 </body>
 </html>

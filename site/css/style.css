@@ -12,8 +12,8 @@ HISTÓRICO DE MODIFICAÇÕES:
                 e ajuste de classes para Carrinho.
   - 03/12/2026: Ampliação do logo no canto superior esquerdo (76px), estilo do
                 ícone de carrinho no botão e ajuste da barra de categorias.
-  - 03/12/2026: Compactação vertical dos cards de produto (aspect-ratio 4/3,
-                paddings reduzidos e truncamento de compatibilidade em 1 linha).
+  - 03/12/2026: Redução acentuada da altura dos cards (aspect-ratio 16/10 e
+                object-fit contain) para exibir preço e botão de compra sem rolar.
 ================================================================================
 */
 
@@ -51,13 +51,13 @@ body {
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   background-color: var(--bg-main);
   color: var(--text-main);
-  line-height: 1.45;
+  line-height: 1.4;
   -webkit-font-smoothing: antialiased;
 }
 
 .container {
   width: 100%;
-  max-width: 1240px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 0 16px;
 }
@@ -69,7 +69,7 @@ body {
   z-index: 40;
   background: #13161D;
   border-bottom: 1px solid var(--border-subtle);
-  padding: 10px 0;
+  padding: 8px 0;
 }
 
 .topbar-inner {
@@ -89,8 +89,8 @@ body {
 }
 
 .brand-logo {
-  width: 76px;
-  height: 76px;
+  width: 72px;
+  height: 72px;
   object-fit: contain;
   border-radius: 50%;
   background: radial-gradient(circle, #252A36 0%, #14171F 100%);
@@ -106,16 +106,16 @@ body {
 .brand-title {
   color: #FFFFFF;
   font-weight: 800;
-  font-size: 1.32rem;
+  font-size: 1.3rem;
   letter-spacing: -0.02em;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 .brand-email {
   color: var(--text-muted);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 500;
-  margin-top: 3px;
+  margin-top: 2px;
 }
 
 /* CAMPO DE BUSCA COM ÍCONE LUPA */
@@ -141,7 +141,7 @@ body {
   background: var(--bg-main);
   border: 1px solid var(--border-subtle);
   color: #FFFFFF;
-  padding: 10px 14px 10px 38px;
+  padding: 9px 14px 9px 38px;
   border-radius: var(--radius-sm);
   font-size: 0.9rem;
   outline: none;
@@ -172,7 +172,7 @@ body {
   padding: 8px 14px;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   transition: background 0.2s;
 }
 
@@ -191,10 +191,10 @@ body {
   color: var(--primary);
   border: 1px solid var(--secondary);
   font-weight: 600;
-  padding: 8px 12px;
+  padding: 7px 12px;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  font-size: 0.84rem;
+  font-size: 0.83rem;
 }
 
 .btn-secondary:hover {
@@ -205,10 +205,10 @@ body {
   background: transparent;
   color: var(--text-muted);
   border: 1px solid var(--border-subtle);
-  padding: 9px 12px;
+  padding: 8px 12px;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
 }
 
 .btn-ghost:hover {
@@ -220,7 +220,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 16px;
+  padding: 9px 16px;
 }
 
 .cart-icon {
@@ -240,15 +240,15 @@ body {
 
 .btn-full {
   width: 100%;
-  padding: 9px 12px;
-  font-size: 0.86rem;
+  padding: 8px 10px;
+  font-size: 0.84rem;
 }
 
 /* FILTRO DE CATEGORIAS */
 .filtros-bar {
   background: var(--bg-card);
   border-bottom: 1px solid var(--border-subtle);
-  padding: 10px 0;
+  padding: 8px 0;
 }
 
 .filtros-inner {
@@ -262,9 +262,9 @@ body {
   background: var(--bg-main);
   color: #FFFFFF;
   border: 1px solid var(--border-subtle);
-  padding: 7px 14px;
+  padding: 6px 12px;
   border-radius: var(--radius-sm);
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   font-weight: 600;
   outline: none;
   cursor: pointer;
@@ -275,26 +275,26 @@ body {
   border-color: var(--primary);
 }
 
-/* VITRINE & CARDS COMPACTOS */
+/* VITRINE & CARDS COMPACTOS NA VERTICAL */
 .vitrine-main {
-  padding: 18px 16px 40px;
+  padding: 14px 16px 36px;
 }
 
 .vitrine-header {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .vitrine-header h1 {
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   font-weight: 700;
   color: #FFFFFF;
 }
 
 .contador-texto {
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   color: var(--text-muted);
 }
 
@@ -321,8 +321,8 @@ body {
 
 .card-thumb {
   position: relative;
-  aspect-ratio: 4 / 3;
-  background: #12151C;
+  aspect-ratio: 16 / 10;
+  background: #FFFFFF;
   overflow: hidden;
   cursor: pointer;
 }
@@ -330,39 +330,40 @@ body {
 .card-thumb img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  padding: 4px;
 }
 
 .badge-origem {
   position: absolute;
-  top: 8px;
-  left: 8px;
-  font-size: 0.66rem;
+  top: 6px;
+  left: 6px;
+  font-size: 0.64rem;
   font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 5px;
+  padding: 2px 6px;
+  border-radius: 4px;
   text-transform: uppercase;
 }
 
 .badge-dtf {
-  background: rgba(245, 158, 11, 0.92);
+  background: rgba(245, 158, 11, 0.94);
   color: var(--text-dark);
 }
 
 .badge-proprio {
-  background: rgba(16, 185, 129, 0.9);
+  background: rgba(16, 185, 129, 0.94);
   color: var(--text-dark);
 }
 
 .badge-afiliado {
-  background: rgba(100, 116, 139, 0.92);
+  background: rgba(100, 116, 139, 0.94);
   color: #FFFFFF;
 }
 
 .badge-esgotado {
   position: absolute;
   inset: 0;
-  background: rgba(15, 17, 21, 0.72);
+  background: rgba(15, 17, 21, 0.74);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -373,22 +374,22 @@ body {
 }
 
 .card-body {
-  padding: 10px 12px;
+  padding: 9px 11px 10px;
   display: flex;
   flex-direction: column;
   flex: 1;
-  gap: 5px;
+  gap: 4px;
 }
 
 .card-meta {
   display: flex;
   justify-content: space-between;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   color: var(--text-muted);
 }
 
 .card-title {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 700;
   color: #FFFFFF;
   cursor: pointer;
@@ -396,7 +397,7 @@ body {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  line-height: 1.3;
+  line-height: 1.25;
 }
 
 .card-title:hover {
@@ -404,7 +405,7 @@ body {
 }
 
 .card-compat {
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -414,14 +415,14 @@ body {
 .card-variacoes {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 2px;
+  gap: 4px;
+  margin-top: 1px;
 }
 
 .var-pill {
-  font-size: 0.72rem;
-  padding: 2px 7px;
-  border-radius: 5px;
+  font-size: 0.7rem;
+  padding: 1px 6px;
+  border-radius: 4px;
   border: 1px solid var(--border-subtle);
   background: var(--bg-main);
   color: #FFFFFF;
@@ -444,37 +445,37 @@ body {
   background: var(--bg-main);
   border: 1px solid var(--secondary);
   color: #FFFFFF;
-  padding: 5px 8px;
-  border-radius: 6px;
-  font-size: 0.78rem;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 0.76rem;
 }
 
 .card-footer {
   margin-top: auto;
-  padding-top: 8px;
+  padding-top: 6px;
   border-top: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .card-price {
-  font-size: 1.02rem;
+  font-size: 0.98rem;
   font-weight: 800;
   color: #FFFFFF;
 }
 
 .card-price.consulta {
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   color: var(--primary);
 }
 
 .aviso-afiliado {
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   color: var(--text-muted);
-  line-height: 1.25;
+  line-height: 1.2;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
