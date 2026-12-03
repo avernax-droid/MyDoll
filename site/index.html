@@ -5,12 +5,15 @@ PROJETO: Cantinho da Boneca (MyDoll)
 AUTOR: Antonio Verna Neto
 DATA CRIAÇÃO: 03/12/2026
 DESCRIÇÃO: Vitrine principal estática (Cloudflare Pages) com paleta Dark-Contrast,
-           filtros por origem/categoria, modal de detalhes, carrinho e checkout.
+           filtro por categoria, modal de detalhes, carrinho e checkout.
 HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/2026: Criação inicial da estrutura HTML5 da vitrine definitiva.
   - 03/12/2026: Ajuste visual do cabeçalho (logo em destaque + título branco +
                 e-mail cantinhodabonecacdb@gmail.com), ícone lupa na busca e
                 substituição de "Sacola" por "Carrinho".
+  - 03/12/2026: Ícone de carrinho adicionado ao botão Carrinho, remoção dos chips
+                de filtro de origem, opção padrão alterada para "Categorias" e
+                ampliação do logo no canto superior esquerdo.
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -51,6 +54,11 @@ HISTÓRICO DE MODIFICAÇÕES:
           Meus Pedidos
         </button>
         <button type="button" id="btnAbrirCarrinho" class="btn-primary btn-carrinho" aria-label="Abrir carrinho">
+          <svg class="cart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="21" r="1"></circle>
+            <circle cx="20" cy="21" r="1"></circle>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+          </svg>
           <span>Carrinho</span>
           <span id="badgeCarrinho" class="badge-count">0</span>
         </button>
@@ -58,19 +66,12 @@ HISTÓRICO DE MODIFICAÇÕES:
     </div>
   </header>
 
-  <!-- BARRA DE FILTROS -->
+  <!-- BARRA DE FILTRO POR CATEGORIA -->
   <section class="filtros-bar">
     <div class="container filtros-inner">
-      <div class="filtro-grupo" role="group" aria-label="Filtrar por tipo">
-        <button type="button" class="chip-filtro active" data-origem="TODOS">Todos</button>
-        <button type="button" class="chip-filtro" data-origem="MYDOLL_DTF">Personalizáveis (MyDoll)</button>
-        <button type="button" class="chip-filtro" data-origem="ESTOQUE_PROPRIO">Pronta Entrega</button>
-        <button type="button" class="chip-filtro" data-origem="AFILIADO">Achadinhos & Parceiros</button>
-      </div>
-
       <div class="filtro-categoria">
         <select id="selectCategoria" aria-label="Filtrar por categoria">
-          <option value="TODAS">Todas as Categorias</option>
+          <option value="TODAS">Categorias</option>
           <option value="Camisetas Interativas">Camisetas Interativas</option>
           <option value="Kits - Roupinhas">Kits - Roupinhas</option>
           <option value="Acessórios">Acessórios</option>
@@ -79,6 +80,7 @@ HISTÓRICO DE MODIFICAÇÕES:
           <option value="Kits - Maternidade">Kits - Maternidade</option>
         </select>
       </div>
+      <span id="contadorProdutos" class="contador-texto">0 itens</span>
     </div>
   </section>
 
@@ -86,7 +88,6 @@ HISTÓRICO DE MODIFICAÇÕES:
   <main class="container vitrine-main">
     <div class="vitrine-header">
       <h1 id="tituloSecao">Catálogo de Produtos</h1>
-      <span id="contadorProdutos" class="contador-texto">0 itens</span>
     </div>
 
     <div id="gridProdutos" class="grid-produtos">

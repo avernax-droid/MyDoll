@@ -9,8 +9,9 @@ DESCRIÇÃO: Lógica da vitrine estática conectada ao arquivo data/produtos.jso
 HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/2026: Criação inicial com suporte ao schema do banco MyDoll.
   - 03/12/2026: Conectado ao formato real de site/data/produtos.json.
-  - 03/12/2026: Substituição de "Sacola" por "Carrinho" nos textos, botões,
-                IDs de elementos e chave do localStorage (mydoll_carrinho).
+  - 03/12/2026: Substituição de "Sacola" por "Carrinho".
+  - 03/12/2026: Remoção do filtro de origem (chips) e correção definitiva do
+                campo de busca (normalização sem acentos + eventos input/search/keyup).
 ================================================================================
 */
 
@@ -21,13 +22,20 @@ const WHATSAPP_LOJA = '5513999999999'; // Substituir pelo número oficial do ate
 const estado = {
   produtos: [],
   geradoEm: null,
-  filtroOrigem: 'TODOS',
   filtroCategoria: 'TODAS',
   termoBusca: '',
   carrinho: JSON.parse(localStorage.getItem('mydoll_carrinho') || '[]'),
   freteSelecionado: null,
   variacoesEscolhidas: {} // chave: produto.id -> valor: tamanho ("P", "M", "G")
 };
+
+function normalizarTexto(texto) {
+  return String(texto || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
   bindEventos();
@@ -36,24 +44,24 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 function bindEventos() {
-  document.querySelectorAll('.chip-filtro').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.chip-filtro').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      estado.filtroOrigem = btn.dataset.origem;
+  const selectCat = document.getElementById('selectCategoria');
+  if (selectCat) {
+    selectCat.addEventListener('change', (e) => {
+      estado.filtroCategoria = e.target.value;
       renderizarVitrine();
     });
-  });
+  }
 
-  document.getElementById('selectCategoria').addEventListener('change', (e) => {
-    estado.filtroCategoria = e.target.value;
-    renderizarVitrine();
-  });
-
-  document.getElementById('campoBusca').addEventListener('input', (e) => {
-    estado.termoBusca = e.target.value.trim().toLowerCase();
-    renderizarVitrine();
-  });
+  const campoBusca = document.getElementById('campoBusca');
+  if (campoBusca) {
+    const atualizarBusca = () => {
+      estado.termoBusca = normalizarTexto(campoBusca.value);
+      renderizarVitrine();
+    };
+    campoBusca.addEventListener('input', atualizarBusca);
+    campoBusca.addEventListener('search', atualizarBusca);
+    campoBusca.addEventListener('keyup', atualizarBusca);
+  }
 
   document.getElementById('btnAbrirCarrinho').addEventListener('click', abrirCarrinho);
   document.getElementById('btnFecharCarrinho').addEventListener('click', fecharCarrinho);
@@ -83,8 +91,10 @@ async function carregarProdutos() {
     const lista = Array.isArray(payload) ? payload : (payload.produtos || []);
     estado.geradoEm = payload.gerado_em || null;
 
-    // Ordena mantendo itens com destaque=true primeiro
-    estado.produtos = lista.sort((a, b) => Number(Boolean(b.destaque)) - Number(Boolean(a.destaque)));
+    // Cria cópia ordenada mantendo itens com destaque=true primeiro
+    estado.produtos = [...lista].sort(
+      (a, b) => Number(Boolean(b.destaque)) - Number(Boolean(a.destaque))
+    );
     renderizarVitrine();
   } catch (err) {
     console.error('Erro ao carregar data/produtos.json:', err);
@@ -99,22 +109,24 @@ function formatarMoeda(valor) {
 
 function renderizarVitrine() {
   const grid = document.getElementById('gridProdutos');
+  const termo = estado.termoBusca;
+
   const filtrados = estado.produtos.filter(p => {
-    const matchOrigem = estado.filtroOrigem === 'TODOS' || p.origem_tipo === estado.filtroOrigem;
     const matchCat = estado.filtroCategoria === 'TODAS' || p.categoria === estado.filtroCategoria;
-    const matchBusca = !estado.termoBusca ||
-      (p.titulo && p.titulo.toLowerCase().includes(estado.termoBusca)) ||
-      (p.sku && p.sku.toLowerCase().includes(estado.termoBusca)) ||
-      (p.tamanho_boneca && p.tamanho_boneca.toLowerCase().includes(estado.termoBusca)) ||
-      (p.categoria && p.categoria.toLowerCase().includes(estado.termoBusca));
-    return matchOrigem && matchCat && matchBusca;
+    if (!matchCat) return false;
+    if (!termo) return true;
+
+    const textoIndexado = normalizarTexto(
+      `${p.titulo || ''} ${p.sku || ''} ${p.categoria || ''} ${p.tamanho_boneca || ''} ${p.material || ''}`
+    );
+    return textoIndexado.includes(termo);
   });
 
   document.getElementById('contadorProdutos').textContent =
     `${filtrados.length} ${filtrados.length === 1 ? 'item' : 'itens'}`;
 
   if (filtrados.length === 0) {
-    grid.innerHTML = `<p style="color: var(--text-muted); grid-column: 1 / -1;">Nenhum produto encontrado para o filtro selecionado.</p>`;
+    grid.innerHTML = `<p style="color: var(--text-muted); grid-column: 1 / -1;">Nenhum produto encontrado para a pesquisa realizada.</p>`;
     return;
   }
 
