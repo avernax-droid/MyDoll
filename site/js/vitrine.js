@@ -16,8 +16,10 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/2026: Remoção dos botões de ação dos cards; itens sem preço exibem
                 apenas "Preço em definição".
   - 03/12/2026: Implementada função voltarPaginaInicial() ligada à marca no topo,
-                ao botão "Início" na barra de filtros e ao botão "Voltar para a
-                Vitrine" dentro do carrinho, além de título dinâmico da seção.
+                ao botão "Início" e ao carrinho.
+  - 03/12/2026: Adicionado botão "Voltar para a Página Inicial" dentro do modal
+                de produto e botão contextual (#btnVoltarFiltro) sempre que uma
+                categoria ou pesquisa estiver ativa.
 ================================================================================
 */
 
@@ -48,7 +50,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   atualizarBadgeCarrinho();
 });
 
-function voltarPaginaInicial(e) {
+window.voltarPaginaInicial = function (e) {
   if (e) e.preventDefault();
   estado.filtroCategoria = 'TODAS';
   estado.termoBusca = '';
@@ -63,17 +65,17 @@ function voltarPaginaInicial(e) {
   fecharCarrinho();
   renderizarVitrine();
   window.scrollTo({ top: 0, behavior: 'smooth' });
-}
+};
 
 function bindEventos() {
   const brandHome = document.getElementById('brandHome');
-  if (brandHome) brandHome.addEventListener('click', voltarPaginaInicial);
+  if (brandHome) brandHome.addEventListener('click', window.voltarPaginaInicial);
 
   const btnPaginaInicial = document.getElementById('btnPaginaInicial');
-  if (btnPaginaInicial) btnPaginaInicial.addEventListener('click', voltarPaginaInicial);
+  if (btnPaginaInicial) btnPaginaInicial.addEventListener('click', window.voltarPaginaInicial);
 
   const btnContinuarComprando = document.getElementById('btnContinuarComprando');
-  if (btnContinuarComprando) btnContinuarComprando.addEventListener('click', voltarPaginaInicial);
+  if (btnContinuarComprando) btnContinuarComprando.addEventListener('click', window.voltarPaginaInicial);
 
   const selectCat = document.getElementById('selectCategoria');
   if (selectCat) {
@@ -160,12 +162,22 @@ function obterEstadoCompraProduto(prod) {
 function renderizarVitrine() {
   const grid = document.getElementById('gridProdutos');
   const tituloSecao = document.getElementById('tituloSecao');
+  const btnVoltarFiltro = document.getElementById('btnVoltarFiltro');
   const termo = estado.termoBusca;
+  const filtroAtivo = estado.filtroCategoria !== 'TODAS' || Boolean(termo);
 
   if (tituloSecao) {
-    tituloSecao.textContent = estado.filtroCategoria === 'TODAS'
-      ? 'Catálogo de Produtos'
-      : `Categoria: ${estado.filtroCategoria}`;
+    if (estado.filtroCategoria !== 'TODAS') {
+      tituloSecao.textContent = `Categoria: ${estado.filtroCategoria}`;
+    } else if (termo) {
+      tituloSecao.textContent = `Resultado da busca: "${termo}"`;
+    } else {
+      tituloSecao.textContent = 'Catálogo de Produtos';
+    }
+  }
+
+  if (btnVoltarFiltro) {
+    btnVoltarFiltro.classList.toggle('hidden', !filtroAtivo);
   }
 
   const filtrados = estado.produtos.filter(p => {
@@ -480,6 +492,7 @@ window.abrirDetalhes = function (produtoId) {
         ${personalizacaoModalHtml}
         <div style="margin-top:6px; padding-top:12px; border-top:1px solid var(--border-subtle); display:flex; flex-direction:column; gap:8px;">
           ${acaoModalHtml}
+          <button type="button" class="btn-ghost btn-full" onclick="voltarPaginaInicial()">← Voltar para a Página Inicial</button>
         </div>
         ${prod.aviso_legal ? `<p style="font-size:0.76rem; color:var(--text-muted);">${prod.aviso_legal}</p>` : ''}
       </div>
