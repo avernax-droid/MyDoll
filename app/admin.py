@@ -46,6 +46,7 @@ from dotenv import load_dotenv
 from flask import Flask, render_template, request, redirect, url_for, flash, session
 import mysql.connector
 from werkzeug.utils import secure_filename
+from app.loja_api import loja_bp
 
 load_dotenv()
 
@@ -141,6 +142,7 @@ def create_app() -> Flask:
     )
     app.secret_key = os.getenv("FLASK_SECRET_KEY", "mydoll_admin_local_2026")
     app.config["UPLOAD_FOLDER"] = upload_folder
+    app.register_blueprint(loja_bp)
 
     def render_cadastro_com_dados_form(
         origem_tipo: str,
@@ -181,6 +183,10 @@ def create_app() -> Flask:
     @app.before_request
     def verificar_seguranca_e_sessao():
         user_agent = request.headers.get("User-Agent", "")
+
+        if request.path.startswith("/api/"):
+            return None
+
         if is_mobile_request(user_agent):
             html_bloqueio = """
             <!DOCTYPE html>

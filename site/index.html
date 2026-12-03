@@ -5,7 +5,8 @@ PROJETO: Cantinho da Boneca (MyDoll)
 AUTOR: Antonio Verna Neto
 DATA CRIAÇÃO: 03/12/2026
 DESCRIÇÃO: Vitrine principal estática (Cloudflare Pages) com paleta Dark-Contrast,
-           filtro por categoria, modal de detalhes, carrinho e checkout.
+           filtro por categoria, modal de detalhes, carrinho, checkout e
+           consulta de Meus Pedidos.
 HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/2026: Criação inicial da estrutura HTML5 da vitrine definitiva.
   - 03/12/2026: Ajuste visual do cabeçalho (logo em destaque + título branco +
@@ -30,6 +31,9 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/2026: Removida a opção visível "Todas as Categorias (Início)" do menu
                 suspenso, mantendo "Categorias" apenas como placeholder oculto
                 (selected disabled hidden) e atualizando para (?v=20261203-9).
+  - 03/12/2026: Adicionados Modal de Checkout (#modalCheckout) com ViaCEP,
+                pagamento Pix/PagSeguro e Modal Meus Pedidos (#modalMeusPedidos)
+                com versionamento (?v=20261203-10).
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -42,7 +46,7 @@ HISTÓRICO DE MODIFICAÇÕES:
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261203-9">
+  <link rel="stylesheet" href="css/style.css?v=20261203-10">
 </head>
 <body>
 
@@ -137,6 +141,153 @@ HISTÓRICO DE MODIFICAÇÕES:
     </div>
   </div>
 
+  <!-- MODAL DE CHECKOUT (FINALIZAR PEDIDO) -->
+  <div id="modalCheckout" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tituloCheckout">
+    <div class="modal-card modal-checkout-card">
+      <button type="button" id="btnFecharCheckout" class="btn-close-modal" aria-label="Fechar checkout">✕</button>
+      <div id="checkoutConteudo">
+        <span class="checkout-eyebrow">Finalização de Compra</span>
+        <h2 id="tituloCheckout" style="font-size:1.25rem; margin-bottom:14px;">Dados para Entrega e Pagamento</h2>
+
+        <form id="formCheckout" class="checkout-grid" novalidate>
+          <!-- COLUNA 1: CLIENTE + ENDEREÇO -->
+          <div class="checkout-col">
+            <h3 class="checkout-section-title">1. Seus Dados</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="chkNome">Nome Completo *</label>
+                <input type="text" id="chkNome" class="enter-next" required placeholder="Ex.: Maria Oliveira">
+              </div>
+            </div>
+            <div class="form-row two-cols">
+              <div class="form-group">
+                <label for="chkWhatsapp">WhatsApp com DDD *</label>
+                <input type="tel" id="chkWhatsapp" class="enter-next" maxlength="15" required placeholder="(11) 99999-9999">
+              </div>
+              <div class="form-group">
+                <label for="chkEmail">E-mail *</label>
+                <input type="email" id="chkEmail" class="enter-next" required placeholder="seuemail@exemplo.com">
+              </div>
+            </div>
+
+            <h3 class="checkout-section-title" style="margin-top:10px;">2. Endereço de Entrega</h3>
+            <div class="form-row two-cols">
+              <div class="form-group">
+                <label for="chkCep">CEP (8 dígitos) *</label>
+                <input type="text" id="chkCep" class="enter-next" maxlength="8" inputmode="numeric" required placeholder="00000000">
+              </div>
+              <div class="form-group">
+                <label for="chkUf">Estado (UF) *</label>
+                <input type="text" id="chkUf" class="enter-next" maxlength="2" required placeholder="SP">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="chkLogradouro">Rua / Avenida *</label>
+                <input type="text" id="chkLogradouro" class="enter-next" required placeholder="Nome da rua">
+              </div>
+            </div>
+            <div class="form-row two-cols">
+              <div class="form-group">
+                <label for="chkNumero">Número *</label>
+                <input type="text" id="chkNumero" class="enter-next" required placeholder="123">
+              </div>
+              <div class="form-group">
+                <label for="chkComplemento">Complemento</label>
+                <input type="text" id="chkComplemento" class="enter-next" placeholder="Apto, bloco...">
+              </div>
+            </div>
+            <div class="form-row two-cols">
+              <div class="form-group">
+                <label for="chkBairro">Bairro *</label>
+                <input type="text" id="chkBairro" class="enter-next" required placeholder="Bairro">
+              </div>
+              <div class="form-group">
+                <label for="chkCidade">Cidade *</label>
+                <input type="text" id="chkCidade" class="enter-next" required placeholder="Cidade">
+              </div>
+            </div>
+          </div>
+
+          <!-- COLUNA 2: PAGAMENTO + RESUMO -->
+          <div class="checkout-col checkout-summary-box">
+            <h3 class="checkout-section-title">3. Forma de Pagamento</h3>
+            <div class="pagamento-opcoes">
+              <label class="pagamento-card">
+                <input type="radio" name="formaPagamento" value="PIX" checked>
+                <div>
+                  <strong>Pix (Aprovação Imediata)</strong>
+                  <span>Chave Pix exibida logo após confirmar o pedido</span>
+                </div>
+              </label>
+              <label class="pagamento-card">
+                <input type="radio" name="formaPagamento" value="PAGSEGURO">
+                <div>
+                  <strong>Cartão / Boleto via PagSeguro</strong>
+                  <span>Pagamento seguro em ambiente PagSeguro</span>
+                </div>
+              </label>
+            </div>
+
+            <h3 class="checkout-section-title" style="margin-top:12px;">4. Resumo do Pedido</h3>
+            <div id="checkoutResumoItens" class="checkout-itens-lista"></div>
+
+            <div class="checkout-totais">
+              <div class="resumo-linha">
+                <span>Subtotal</span>
+                <strong id="chkSubtotal">R$ 0,00</strong>
+              </div>
+              <div class="resumo-linha">
+                <span id="chkFreteLabel">Frete</span>
+                <strong id="chkFreteValor">Informe o CEP</strong>
+              </div>
+              <div class="resumo-linha total">
+                <span>Total a Pagar</span>
+                <strong id="chkTotal">R$ 0,00</strong>
+              </div>
+            </div>
+
+            <div id="checkoutErroBox" class="alerta-erro hidden"></div>
+
+            <button type="submit" id="btnConfirmarPedido" class="btn-primary btn-full" style="padding:11px; font-size:0.92rem;">
+              Confirmar Pedido
+            </button>
+            <button type="button" class="btn-ghost btn-full" onclick="voltarPaginaInicial()">
+              ← Voltar para a Página Inicial
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL MEUS PEDIDOS -->
+  <div id="modalMeusPedidos" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tituloMeusPedidos">
+    <div class="modal-card modal-pedidos-card">
+      <button type="button" id="btnFecharMeusPedidos" class="btn-close-modal" aria-label="Fechar Meus Pedidos">✕</button>
+      <span class="checkout-eyebrow">Acompanhamento de Compra</span>
+      <h2 id="tituloMeusPedidos" style="font-size:1.25rem; margin-bottom:12px;">Meus Pedidos</h2>
+
+      <form id="formConsultarPedidos" class="pedidos-busca-row" novalidate>
+        <input type="text" id="buscaPedidoIdentificador" class="enter-next" placeholder="Seu WhatsApp com DDD ou E-mail *" required>
+        <input type="text" id="buscaPedidoCodigo" class="enter-next" placeholder="Nº do Pedido (opcional, ex.: CDB-...)">
+        <button type="submit" class="btn-primary">Consultar</button>
+      </form>
+
+      <div id="listaPedidosResultado" class="pedidos-lista-container">
+        <p style="color:var(--text-muted); font-size:0.86rem;">
+          Informe o WhatsApp ou e-mail utilizado na compra para visualizar o status e o código de rastreio dos seus pedidos.
+        </p>
+      </div>
+
+      <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border-subtle);">
+        <button type="button" class="btn-ghost btn-full" onclick="voltarPaginaInicial()">
+          ← Voltar para a Página Inicial
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- GAVETA LATERAL DO CARRINHO -->
   <aside id="drawerCarrinho" class="drawer-backdrop hidden" aria-label="Carrinho de compras">
     <div class="drawer-panel">
@@ -187,6 +338,6 @@ HISTÓRICO DE MODIFICAÇÕES:
     </div>
   </footer>
 
-  <script src="js/vitrine.js?v=20261203-9"></script>
+  <script src="js/vitrine.js?v=20261203-10"></script>
 </body>
 </html>

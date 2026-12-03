@@ -5,7 +5,7 @@ PROJETO: Cantinho da Boneca (MyDoll)
 AUTOR: Antonio Verna Neto
 DATA CRIAÇÃO: 03/12/2026
 DESCRIÇÃO: Lógica da vitrine estática conectada ao arquivo data/produtos.json
-           gerado pelo backoffice (app/admin.py -> /exportar e /atualizar-vitrine).
+           e aos endpoints de frete, checkout e Meus Pedidos (/api/...).
 HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/2026: Criação inicial com suporte ao schema do banco MyDoll.
   - 03/12/2026: Conectado ao formato real de site/data/produtos.json.
@@ -22,11 +22,14 @@ HISTÓRICO DE MODIFICAÇÕES:
                 categoria ou pesquisa estiver ativa.
   - 03/12/2026: Aplicado fundo gradiente escuro e object-fit contain tanto na
                 foto principal quanto nas miniaturas do modal de detalhes.
+  - 03/12/2026: Implementados fluxo completo de Checkout (ViaCEP, frete, Pix/
+                PagSeguro, navegação com Enter) e consulta de Meus Pedidos.
 ================================================================================
 */
 
-const API_BASE_URL = ''; // URL opcional do backend Flask para frete/pedidos/cliques
+const API_BASE_URL = ''; // Ex.: 'https://api.cantinhodaboneca.com.br' quando o túnel Flask estiver ativo
 const DATA_JSON_URL = 'data/produtos.json';
+const CHAVE_PIX_PADRAO = 'cantinhodabonecacdb@gmail.com';
 
 const estado = {
   produtos: [],
@@ -34,8 +37,10 @@ const estado = {
   filtroCategoria: 'TODAS',
   termoBusca: '',
   carrinho: JSON.parse(localStorage.getItem('mydoll_carrinho') || '[]'),
+  pedidosLocais: JSON.parse(localStorage.getItem('mydoll_pedidos_locais') || '[]'),
   freteSelecionado: null,
-  variacoesEscolhidas: {} // chave: produto.id -> valor: tamanho ("P", "M", "G")
+  cepCotado: '',
+  variacoesEscolhidas: {}
 };
 
 function normalizarTexto(texto) {
@@ -46,11 +51,37 @@ function normalizarTexto(texto) {
     .trim();
 }
 
+function somenteDigitos(valor) {
+  return String(valor || '').replace(/\D/g, '');
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   bindEventos();
+  habilitarEnterComoTab();
   await carregarProdutos();
   atualizarBadgeCarrinho();
 });
+
+function habilitarEnterComoTab() {
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const alvo = e.target;
+    if (!alvo || !alvo.classList || !alvo.classList.contains('enter-next')) return;
+
+    const form = alvo.closest('form');
+    if (!form) return;
+    e.preventDefault();
+
+    const campos = Array.from(form.querySelectorAll('input.enter-next:not([disabled])'));
+    const idx = campos.indexOf(alvo);
+    if (idx >= 0 && idx < campos.length - 1) {
+      campos[idx + 1].focus();
+    } else {
+      const btnSubmit = form.querySelector('button[type="submit"]');
+      if (btnSubmit) btnSubmit.focus();
+    }
+  });
+}
 
 window.voltarPaginaInicial = function (e) {
   if (e) e.preventDefault();
@@ -64,6 +95,8 @@ window.voltarPaginaInicial = function (e) {
   if (campoBusca) campoBusca.value = '';
 
   fecharModal();
+  fecharCheckout();
+  fecharMeusPedidos();
   fecharCarrinho();
   renderizarVitrine();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -102,9 +135,21 @@ function bindEventos() {
   document.getElementById('btnFecharCarrinho').addEventListener('click', fecharCarrinho);
   document.getElementById('btnFecharModal').addEventListener('click', fecharModal);
 
+  const btnIrCheckout = document.getElementById('btnIrCheckout');
+  if (btnIrCheckout) btnIrCheckout.addEventListener('click', abrirCheckout);
+
+  const btnFecharCheckout = document.getElementById('btnFecharCheckout');
+  if (btnFecharCheckout) btnFecharCheckout.addEventListener('click', fecharCheckout);
+
+  const btnMeusPedidos = document.getElementById('btnMeusPedidos');
+  if (btnMeusPedidos) btnMeusPedidos.addEventListener('click', abrirMeusPedidos);
+
+  const btnFecharMeusPedidos = document.getElementById('btnFecharMeusPedidos');
+  if (btnFecharMeusPedidos) btnFecharMeusPedidos.addEventListener('click', fecharMeusPedidos);
+
   const inputCep = document.getElementById('inputCepFrete');
   inputCep.addEventListener('input', () => {
-    inputCep.value = inputCep.value.replace(/\D/g, '');
+    inputCep.value = somenteDigitos(inputCep.value);
   });
   inputCep.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
@@ -113,7 +158,31 @@ function bindEventos() {
     }
   });
 
-  document.getElementById('btnCalcularFrete').addEventListener('click', simularCalculoFrete);
+  document.getElementById('btnCalcularFrete').addEventListener('click', () => {
+    cotarFretePorCep(inputCep.value);
+  });
+
+  const chkCep = document.getElementById('chkCep');
+  if (chkCep) {
+    chkCep.addEventListener('input', async () => {
+      chkCep.value = somenteDigitos(chkCep.value);
+      if (chkCep.value.length === 8) {
+        await buscarEnderecoViaCep(chkCep.value);
+        await cotarFretePorCep(chkCep.value);
+        atualizarResumoCheckout();
+      }
+    });
+  }
+
+  const formCheckout = document.getElementById('formCheckout');
+  if (formCheckout) {
+    formCheckout.addEventListener('submit', submeterPedidoCheckout);
+  }
+
+  const formConsultarPedidos = document.getElementById('formConsultarPedidos');
+  if (formConsultarPedidos) {
+    formConsultarPedidos.addEventListener('submit', consultarPedidosCliente);
+  }
 }
 
 async function carregarProdutos() {
@@ -327,7 +396,7 @@ window.adicionarCarrinho = function (produtoId) {
       titulo: prod.titulo,
       variacao_nome: tamanhoEscolhido || '',
       personalizacao_texto: personalizacao,
-      peso_gramas: prod.peso_gramas || 200,
+      peso_gramas: prod.peso_gramas || 250,
       preco_unitario: precoUnit,
       quantidade: 1
     });
@@ -359,12 +428,17 @@ function fecharCarrinho() {
 
 function renderizarCarrinho() {
   const container = document.getElementById('listaItensCarrinho');
+  const btnIrCheckout = document.getElementById('btnIrCheckout');
+
   if (estado.carrinho.length === 0) {
     container.innerHTML = `<p style="color: var(--text-muted); text-align:center; margin-top: 24px;">Seu carrinho está vazio.</p>`;
     document.getElementById('valorSubtotal').textContent = 'R$ 0,00';
     document.getElementById('valorTotalCarrinho').textContent = 'R$ 0,00';
+    if (btnIrCheckout) btnIrCheckout.disabled = true;
     return;
   }
+
+  if (btnIrCheckout) btnIrCheckout.disabled = false;
 
   container.innerHTML = estado.carrinho.map((item, idx) => `
     <div class="carrinho-item">
@@ -391,24 +465,400 @@ window.removerItemCarrinho = function (index) {
   renderizarCarrinho();
 };
 
+function calcularPesoTotalCarrinho() {
+  return estado.carrinho.reduce((acc, i) => acc + ((Number(i.peso_gramas) || 250) * i.quantidade), 0);
+}
+
+function calcularSubtotalCarrinho() {
+  return estado.carrinho.reduce((acc, i) => acc + (i.preco_unitario * i.quantidade), 0);
+}
+
 function atualizarTotaisCarrinho() {
-  const subtotal = estado.carrinho.reduce((acc, i) => acc + (i.preco_unitario * i.quantidade), 0);
+  const subtotal = calcularSubtotalCarrinho();
   const frete = estado.freteSelecionado ? Number(estado.freteSelecionado.valor) : 0;
   document.getElementById('valorSubtotal').textContent = formatarMoeda(subtotal);
   document.getElementById('valorFreteResumo').textContent = estado.freteSelecionado ? formatarMoeda(frete) : 'A calcular';
   document.getElementById('valorTotalCarrinho').textContent = formatarMoeda(subtotal + frete);
 }
 
-function simularCalculoFrete() {
-  const cep = document.getElementById('inputCepFrete').value;
+function calcularFreteLocalFallback(cepLimpo, pesoGramas) {
+  const prefixo = parseInt(cepLimpo.slice(0, 2), 10);
+  const pesoKg = Math.max(0.2, pesoGramas / 1000);
+  let base = 24.90;
+  let prazo = 7;
+  let servico = 'PAC (Centro-Oeste)';
+
+  if (prefixo >= 1 && prefixo <= 19) {
+    base = 14.90;
+    prazo = 3;
+    servico = 'Envio Expresso Estadual (SP)';
+  } else if ((prefixo >= 20 && prefixo <= 39) || (prefixo >= 80 && prefixo <= 99)) {
+    base = 19.90;
+    prazo = 5;
+    servico = 'PAC / Envio Regional (Sul/Sudeste)';
+  } else if (prefixo >= 40 && prefixo <= 69) {
+    base = 29.90;
+    prazo = 9;
+    servico = 'PAC (Norte/Nordeste)';
+  }
+
+  const adicional = Math.max(0, Math.floor((pesoKg - 0.5) * 4)) * 1.50;
+  return {
+    servico,
+    prazo_dias: prazo,
+    valor: Number((base + adicional).toFixed(2))
+  };
+}
+
+async function cotarFretePorCep(cepBruto) {
+  const cep = somenteDigitos(cepBruto);
   const box = document.getElementById('resultadoFrete');
   if (cep.length !== 8) {
-    box.textContent = 'Informe um CEP válido com 8 dígitos.';
+    if (box) box.textContent = 'Informe um CEP válido com 8 dígitos.';
+    return null;
+  }
+
+  const pesoTotal = calcularPesoTotalCarrinho() || 300;
+  let cotacao = null;
+
+  if (API_BASE_URL) {
+    try {
+      const resp = await fetch(`${API_BASE_URL}/api/frete/cotar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cep, peso_gramas: pesoTotal })
+      });
+      const json = await resp.json();
+      if (resp.ok && json.ok) {
+        cotacao = json.cotacao;
+      }
+    } catch (_) {
+      // fallback local abaixo
+    }
+  }
+
+  if (!cotacao) {
+    cotacao = calcularFreteLocalFallback(cep, pesoTotal);
+  }
+
+  estado.freteSelecionado = cotacao;
+  estado.cepCotado = cep;
+
+  const inputDrawer = document.getElementById('inputCepFrete');
+  if (inputDrawer) inputDrawer.value = cep;
+
+  if (box) {
+    box.textContent = `${cotacao.servico} — ${formatarMoeda(cotacao.valor)} (até ${cotacao.prazo_dias} dias úteis)`;
+  }
+  atualizarTotaisCarrinho();
+  return cotacao;
+}
+
+async function buscarEnderecoViaCep(cep) {
+  try {
+    const resp = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+    if (!resp.ok) return;
+    const data = await resp.json();
+    if (data.erro) return;
+
+    const setVal = (id, val) => {
+      const el = document.getElementById(id);
+      if (el && val) el.value = val;
+    };
+    setVal('chkLogradouro', data.logradouro);
+    setVal('chkBairro', data.bairro);
+    setVal('chkCidade', data.localidade);
+    setVal('chkUf', data.uf);
+
+    const numEl = document.getElementById('chkNumero');
+    if (numEl) numEl.focus();
+  } catch (_) {
+    // Usuário pode preencher manualmente caso ViaCEP falhe
+  }
+}
+
+function abrirCheckout() {
+  if (estado.carrinho.length === 0) return;
+
+  fecharCarrinho();
+  const modal = document.getElementById('modalCheckout');
+  if (!modal) return;
+
+  const erroBox = document.getElementById('checkoutErroBox');
+  if (erroBox) {
+    erroBox.textContent = '';
+    erroBox.classList.add('hidden');
+  }
+
+  const chkCep = document.getElementById('chkCep');
+  if (chkCep && estado.cepCotado && !chkCep.value) {
+    chkCep.value = estado.cepCotado;
+    buscarEnderecoViaCep(estado.cepCotado);
+  }
+
+  atualizarResumoCheckout();
+  modal.classList.remove('hidden');
+
+  const chkNome = document.getElementById('chkNome');
+  if (chkNome) chkNome.focus();
+}
+
+function fecharCheckout() {
+  const modal = document.getElementById('modalCheckout');
+  if (modal) modal.classList.add('hidden');
+}
+
+function atualizarResumoCheckout() {
+  const listaBox = document.getElementById('checkoutResumoItens');
+  if (listaBox) {
+    listaBox.innerHTML = estado.carrinho.map(item => `
+      <div class="checkout-item-linha">
+        <span>${item.quantidade}x ${item.titulo}${item.variacao_nome ? ` (${item.variacao_nome})` : ''}</span>
+        <strong>${formatarMoeda(item.preco_unitario * item.quantidade)}</strong>
+      </div>
+    `).join('');
+  }
+
+  const subtotal = calcularSubtotalCarrinho();
+  const frete = estado.freteSelecionado ? Number(estado.freteSelecionado.valor) : 0;
+  const total = subtotal + frete;
+
+  document.getElementById('chkSubtotal').textContent = formatarMoeda(subtotal);
+  document.getElementById('chkFreteLabel').textContent = estado.freteSelecionado
+    ? `Frete (${estado.freteSelecionado.servico})`
+    : 'Frete';
+  document.getElementById('chkFreteValor').textContent = estado.freteSelecionado
+    ? formatarMoeda(frete)
+    : 'Informe o CEP';
+  document.getElementById('chkTotal').textContent = formatarMoeda(total);
+}
+
+async function submeterPedidoCheckout(e) {
+  e.preventDefault();
+  const erroBox = document.getElementById('checkoutErroBox');
+  const btnConfirmar = document.getElementById('btnConfirmarPedido');
+
+  const mostrarErro = (msg) => {
+    erroBox.textContent = msg;
+    erroBox.classList.remove('hidden');
+  };
+
+  erroBox.classList.add('hidden');
+
+  const nome = document.getElementById('chkNome').value.trim();
+  const whatsapp = somenteDigitos(document.getElementById('chkWhatsapp').value);
+  const email = document.getElementById('chkEmail').value.trim().toLowerCase();
+  const cep = somenteDigitos(document.getElementById('chkCep').value);
+  const uf = document.getElementById('chkUf').value.trim().toUpperCase();
+  const logradouro = document.getElementById('chkLogradouro').value.trim();
+  const numero = document.getElementById('chkNumero').value.trim();
+  const complemento = document.getElementById('chkComplemento').value.trim();
+  const bairro = document.getElementById('chkBairro').value.trim();
+  const cidade = document.getElementById('chkCidade').value.trim();
+  const formaPagamento = document.querySelector('input[name="formaPagamento"]:checked')?.value || 'PIX';
+
+  if (!nome || whatsapp.length < 10 || !email.includes('@')) {
+    mostrarErro('Preencha seu nome completo, WhatsApp com DDD e um e-mail válido.');
     return;
   }
-  estado.freteSelecionado = { servico: 'PAC / Mini Envios', prazo_dias: 5, valor: 18.90 };
-  box.textContent = `${estado.freteSelecionado.servico} — ${formatarMoeda(estado.freteSelecionado.valor)} (até ${estado.freteSelecionado.prazo_dias} dias úteis)`;
-  atualizarTotaisCarrinho();
+
+  if (cep.length !== 8 || !logradouro || !numero || !bairro || !cidade || uf.length !== 2) {
+    mostrarErro('Preencha o endereço completo de entrega (CEP, rua, número, bairro, cidade e UF).');
+    return;
+  }
+
+  if (!estado.freteSelecionado || estado.cepCotado !== cep) {
+    await cotarFretePorCep(cep);
+    atualizarResumoCheckout();
+  }
+
+  btnConfirmar.disabled = true;
+  btnConfirmar.textContent = 'Registrando pedido...';
+
+  const payload = {
+    cliente: { nome, whatsapp, email },
+    endereco: { cep, logradouro, numero, complemento, bairro, cidade, uf },
+    forma_pagamento: formaPagamento,
+    itens: estado.carrinho
+  };
+
+  let pedidoConfirmado = null;
+
+  if (API_BASE_URL) {
+    try {
+      const resp = await fetch(`${API_BASE_URL}/api/pedidos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const json = await resp.json();
+      if (!resp.ok || !json.ok) {
+        btnConfirmar.disabled = false;
+        btnConfirmar.textContent = 'Confirmar Pedido';
+        mostrarErro(json.erro || 'Não foi possível concluir o pedido.');
+        return;
+      }
+      pedidoConfirmado = json.pedido;
+    } catch (_) {
+      // Fallback local caso a API ainda não esteja exposta publicamente
+    }
+  }
+
+  if (!pedidoConfirmado) {
+    const subtotal = calcularSubtotalCarrinho();
+    const freteVal = estado.freteSelecionado ? Number(estado.freteSelecionado.valor) : 0;
+    const agora = new Date();
+    const dataFmt = agora.toLocaleDateString('pt-BR') + ' ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const randHex = Math.random().toString(16).substring(2, 6).toUpperCase();
+
+    pedidoConfirmado = {
+      codigo_pedido: `CDB-${agora.getFullYear()}${String(agora.getMonth() + 1).padStart(2, '0')}${String(agora.getDate()).padStart(2, '0')}-${randHex}`,
+      cliente_nome: nome,
+      cliente_whatsapp: whatsapp,
+      cliente_email: email,
+      status: 'AGUARDANDO_PAGAMENTO',
+      status_label: 'Aguardando Pagamento',
+      forma_pagamento: formaPagamento,
+      valor_subtotal: subtotal,
+      valor_frete: freteVal,
+      valor_total: Number((subtotal + freteVal).toFixed(2)),
+      frete_servico: estado.freteSelecionado ? estado.freteSelecionado.servico : 'PAC',
+      codigo_rastreio: '',
+      cidade_uf: `${cidade}/${uf}`,
+      chave_pix: CHAVE_PIX_PADRAO,
+      criado_em: dataFmt,
+      itens: estado.carrinho.map(i => ({ ...i }))
+    };
+
+    estado.pedidosLocais.unshift(pedidoConfirmado);
+    localStorage.setItem('mydoll_pedidos_locais', JSON.stringify(estado.pedidosLocais));
+  }
+
+  estado.carrinho = [];
+  estado.freteSelecionado = null;
+  salvarCarrinho();
+
+  renderizarConfirmacaoPedido(pedidoConfirmado);
+}
+
+function renderizarConfirmacaoPedido(pedido) {
+  const container = document.getElementById('checkoutConteudo');
+  const chavePix = pedido.chave_pix || CHAVE_PIX_PADRAO;
+
+  const blocoPagamento = pedido.forma_pagamento === 'PIX'
+    ? `
+      <div class="pix-box-confirmacao">
+        <strong style="color:var(--primary); font-size:0.92rem;">Pagamento via Pix — ${formatarMoeda(pedido.valor_total)}</strong>
+        <span style="font-size:0.82rem; color:var(--text-muted);">Copie a chave Pix abaixo para concluir o pagamento e envie o comprovante para nosso WhatsApp/e-mail informando o número do pedido:</span>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <code id="textoChavePix" style="background:var(--bg-card); padding:6px 10px; border-radius:6px; border:1px solid var(--border-subtle); color:#FFFFFF; font-size:0.86rem;">${chavePix}</code>
+          <button type="button" class="btn-secondary" onclick="copiarChavePix()">Copiar Chave Pix</button>
+        </div>
+      </div>
+    `
+    : `
+      <div class="pix-box-confirmacao">
+        <strong style="color:var(--primary); font-size:0.92rem;">Pagamento via PagSeguro — ${formatarMoeda(pedido.valor_total)}</strong>
+        <span style="font-size:0.82rem; color:var(--text-muted);">Seu pedido foi registrado. Você receberá o link de pagamento PagSeguro no e-mail e WhatsApp informados.</span>
+      </div>
+    `;
+
+  container.innerHTML = `
+    <span class="checkout-eyebrow">Pedido Registrado com Sucesso</span>
+    <h2 style="font-size:1.3rem; margin-bottom:6px;">Pedido ${pedido.codigo_pedido}</h2>
+    <p style="color:var(--text-muted); font-size:0.86rem;">
+      Guarde o número do seu pedido. Você pode acompanhar o andamento a qualquer momento clicando em <strong>Meus Pedidos</strong> no topo da página.
+    </p>
+    ${blocoPagamento}
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
+      <button type="button" class="btn-secondary" onclick="fecharCheckout(); abrirMeusPedidos();">Acompanhar em Meus Pedidos</button>
+      <button type="button" class="btn-primary" onclick="voltarPaginaInicial()">← Voltar para a Página Inicial</button>
+    </div>
+  `;
+}
+
+window.copiarChavePix = function () {
+  const el = document.getElementById('textoChavePix');
+  if (!el) return;
+  navigator.clipboard?.writeText(el.textContent.trim()).catch(() => {});
+};
+
+function abrirMeusPedidos() {
+  const modal = document.getElementById('modalMeusPedidos');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  const input = document.getElementById('buscaPedidoIdentificador');
+  if (input) input.focus();
+}
+
+function fecharMeusPedidos() {
+  const modal = document.getElementById('modalMeusPedidos');
+  if (modal) modal.classList.add('hidden');
+}
+
+async function consultarPedidosCliente(e) {
+  e.preventDefault();
+  const identificador = document.getElementById('buscaPedidoIdentificador').value.trim();
+  const codigoPedido = document.getElementById('buscaPedidoCodigo').value.trim().toUpperCase();
+  const box = document.getElementById('listaPedidosResultado');
+
+  if (!identificador) {
+    box.innerHTML = `<p style="color:#FCA5A5; font-size:0.85rem;">Informe o WhatsApp com DDD ou o e-mail usado na compra.</p>`;
+    return;
+  }
+
+  box.innerHTML = `<p style="color:var(--text-muted); font-size:0.85rem;">Buscando pedidos...</p>`;
+
+  let pedidosEncontrados = null;
+
+  if (API_BASE_URL) {
+    try {
+      const resp = await fetch(`${API_BASE_URL}/api/pedidos/consultar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identificador, codigo_pedido: codigoPedido })
+      });
+      const json = await resp.json();
+      if (resp.ok && json.ok) {
+        pedidosEncontrados = json.pedidos;
+      }
+    } catch (_) {
+      // fallback local abaixo
+    }
+  }
+
+  if (!pedidosEncontrados) {
+    const idNorm = identificador.includes('@') ? identificador.toLowerCase() : somenteDigitos(identificador);
+    pedidosEncontrados = estado.pedidosLocais.filter(p => {
+      const matchCliente = identificador.includes('@')
+        ? (p.cliente_email || '').toLowerCase() === idNorm
+        : somenteDigitos(p.cliente_whatsapp) === idNorm;
+      const matchCod = !codigoPedido || (p.codigo_pedido || '').toUpperCase() === codigoPedido;
+      return matchCliente && matchCod;
+    });
+  }
+
+  if (!pedidosEncontrados || pedidosEncontrados.length === 0) {
+    box.innerHTML = `<p style="color:var(--text-muted); font-size:0.86rem;">Nenhum pedido encontrado para os dados informados.</p>`;
+    return;
+  }
+
+  box.innerHTML = pedidosEncontrados.map(p => `
+    <div class="pedido-card-item">
+      <div class="pedido-card-topo">
+        <strong>${p.codigo_pedido} <span style="color:var(--text-muted); font-weight:400; font-size:0.78rem;">• ${p.criado_em}</span></strong>
+        <span class="status-pill">${p.status_label || p.status}</span>
+      </div>
+      <div style="font-size:0.8rem; color:var(--text-muted);">
+        Pagamento: <strong style="color:#FFFFFF;">${p.forma_pagamento}</strong> •
+        Total: <strong style="color:var(--primary);">${formatarMoeda(p.valor_total)}</strong>
+        ${p.codigo_rastreio ? ` • Rastreio: <strong style="color:#10B981;">${p.codigo_rastreio}</strong>` : ''}
+      </div>
+      <div style="font-size:0.78rem; color:#CBD5E1; border-top:1px solid var(--border-subtle); padding-top:6px;">
+        ${(p.itens || []).map(it => `${it.quantidade}x ${it.titulo}${it.variacao_nome ? ` (${it.variacao_nome})` : ''}`).join(' • ')}
+      </div>
+    </div>
+  `).join('');
 }
 
 window.abrirDetalhes = function (produtoId) {

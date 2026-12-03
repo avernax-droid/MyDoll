@@ -1,0 +1,398 @@
+# ==============================================================================
+# PROJETO: Cantinho da Boneca (MyDoll)
+# MÓDULO: app/loja_api.py
+# DATA DE CRIAÇÃO: 03/12/2026
+# TÍTULO: API Pública da Vitrine (Frete, Checkout de Pedidos e Meus Pedidos)
+# FUNÇÃO: Disponibiliza endpoints JSON com suporte a CORS para a vitrine
+#         estática (cantinhodaboneca.com.br): cotação de frete por CEP/peso,
+#         gravação de pedidos com validação de estoque/preço no MySQL e
+#         consulta de pedidos pelo cliente.
+#
+# HISTÓRICO DE ALTERAÇÕES:
+# 03/12/2026: Criação inicial do Blueprint loja_bp (/api/frete/cotar,
+#             /api/pedidos, /api/pedidos/consultar e /api/afiliados/clique).
+# ==============================================================================
+
+import os
+import re
+import uuid
+from datetime import datetime
+from decimal import Decimal
+import mysql.connector
+from flask import Blueprint, jsonify, request
+
+loja_bp = Blueprint("loja_api", __name__, url_prefix="/api")
+
+STATUS_LABELS = {
+    "AGUARDANDO_PAGAMENTO": "Aguardando Pagamento",
+    "PAGO": "Pagamento Confirmado",
+    "EM_PREPARACAO": "Em Preparação",
+    "ENVIADO": "Enviado",
+    "ENTREGUE": "Entregue",
+    "CANCELADO": "Cancelado",
+}
+
+
+def get_db_connection():
+    return mysql.connector.connect(
+        host=os.getenv("DB_HOST", "127.0.0.1"),
+        port=int(os.getenv("DB_PORT", 3307)),
+        user=os.getenv("DB_USER", "root"),
+        password=os.getenv("DB_PASSWORD", ""),
+        database=os.getenv("DB_NAME", "mydoll_db"),
+    )
+
+
+def somente_digitos(valor: str) -> str:
+    return re.sub(r"\D", "", str(valor or ""))
+
+
+def calcular_frete_por_cep_peso(cep_limpo: str, peso_total_gramas: int) -> dict:
+    """Calcula frete estimado por faixa de CEP (origem SP) e peso do carrinho."""
+    prefixo = int(cep_limpo[:2])
+    peso_kg = max(0.2, peso_total_gramas / 1000.0)
+
+    # Faixas regionais a partir de SP (01..19)
+    if 1 <= prefixo <= 19:
+        base = Decimal("14.90")
+        prazo = 3
+        servico = "Envio Expresso Estadual (SP)"
+    elif 20 <= prefixo <= 39 or 80 <= prefixo <= 99:
+        base = Decimal("19.90")
+        prazo = 5
+        servico = "PAC / Envio Regional (Sul/Sudeste)"
+    elif 70 <= prefixo <= 79:
+        base = Decimal("24.90")
+        prazo = 7
+        servico = "PAC (Centro-Oeste)"
+    else:
+        base = Decimal("29.90")
+        prazo = 9
+        servico = "PAC (Norte/Nordeste)"
+
+    adicional_peso = Decimal(str(max(0, int((peso_kg - 0.5) * 4)))) * Decimal("1.50")
+    valor_final = (base + adicional_peso).quantize(Decimal("0.01"))
+
+    return {
+        "servico": servico,
+        "prazo_dias": prazo,
+        "valor": float(valor_final),
+    }
+
+
+@loja_bp.after_request
+def aplicar_cors(response):
+    origem = request.headers.get("Origin", "")
+    origens_permitidas = {
+        "https://cantinhodaboneca.com.br",
+        "https://www.cantinhodaboneca.com.br",
+        "http://localhost:5000",
+        "http://127.0.0.1:5000",
+        "http://localhost:5500",
+        "http://127.0.0.1:5500",
+    }
+    if origem in origens_permitidas or origem.endswith(".pages.dev"):
+        response.headers["Access-Control-Allow-Origin"] = origem
+    else:
+        response.headers["Access-Control-Allow-Origin"] = "https://cantinhodaboneca.com.br"
+
+    response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+    return response
+
+
+@loja_bp.route("/frete/cotar", methods=["POST", "OPTIONS"])
+def cotar_frete():
+    if request.method == "OPTIONS":
+        return ("", 204)
+
+    dados = request.get_json(silent=True) or {}
+    cep = somente_digitos(dados.get("cep", ""))
+    peso_gramas = int(dados.get("peso_gramas") or 300)
+
+    if len(cep) != 8:
+        return jsonify({"ok": False, "erro": "Informe um CEP válido com 8 dígitos."}), 400
+
+    cotacao = calcular_frete_por_cep_peso(cep, peso_gramas)
+    return jsonify({"ok": True, "cotacao": cotacao})
+
+
+@loja_bp.route("/pedidos", methods=["POST", "OPTIONS"])
+def criar_pedido():
+    if request.method == "OPTIONS":
+        return ("", 204)
+
+    dados = request.get_json(silent=True) or {}
+    cliente = dados.get("cliente") or {}
+    endereco = dados.get("endereco") or {}
+    itens_req = dados.get("itens") or []
+    forma_pagamento = str(dados.get("forma_pagamento") or "PIX").upper().strip()
+
+    if forma_pagamento not in {"PIX", "PAGSEGURO"}:
+        forma_pagamento = "PIX"
+
+    nome = str(cliente.get("nome") or "").strip()
+    whatsapp = somente_digitos(cliente.get("whatsapp") or "")
+    email = str(cliente.get("email") or "").strip().lower()
+    cpf = somente_digitos(cliente.get("cpf") or "") or None
+
+    cep = somente_digitos(endereco.get("cep") or "")
+    logradouro = str(endereco.get("logradouro") or "").strip()
+    numero = str(endereco.get("numero") or "").strip()
+    complemento = str(endereco.get("complemento") or "").strip() or None
+    bairro = str(endereco.get("bairro") or "").strip()
+    cidade = str(endereco.get("cidade") or "").strip()
+    uf = str(endereco.get("uf") or "").strip().upper()[:2]
+
+    if not nome or len(whatsapp) < 10 or "@" not in email:
+        return jsonify({"ok": False, "erro": "Preencha nome completo, WhatsApp com DDD e e-mail válido."}), 400
+
+    if len(cep) != 8 or not logradouro or not numero or not bairro or not cidade or len(uf) != 2:
+        return jsonify({"ok": False, "erro": "Preencha o endereço completo de entrega (CEP, rua, número, bairro, cidade e UF)."}), 400
+
+    if not itens_req:
+        return jsonify({"ok": False, "erro": "O carrinho está vazio."}), 400
+
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    try:
+        subtotal = Decimal("0.00")
+        peso_total = 0
+        itens_validados = []
+
+        for item in itens_req:
+            prod_id = int(item.get("produto_id") or 0)
+            qtd = max(1, int(item.get("quantidade") or 1))
+            variacao_nome = str(item.get("variacao_nome") or "").strip() or None
+            personalizacao = str(item.get("personalizacao_texto") or "").strip()[:120] or None
+
+            cursor.execute(
+                "SELECT id, sku, titulo, preco, estoque_qtd, peso_gramas, ativo FROM produtos WHERE id = %s FOR UPDATE",
+                (prod_id,),
+            )
+            prod_db = cursor.fetchone()
+            if not prod_db or not prod_db["ativo"]:
+                conn.rollback()
+                return jsonify({"ok": False, "erro": f"Produto ID {prod_id} indisponível no momento."}), 400
+
+            if prod_db["preco"] is None or Decimal(str(prod_db["preco"])) <= 0:
+                conn.rollback()
+                return jsonify({"ok": False, "erro": f"O produto '{prod_db['titulo']}' ainda está com preço em definição."}), 400
+
+            preco_unit = Decimal(str(prod_db["preco"]))
+
+            if variacao_nome:
+                cursor.execute(
+                    """
+                    SELECT id, estoque_qtd, preco_override
+                    FROM produto_variacoes
+                    WHERE produto_id = %s AND tamanho = %s
+                    FOR UPDATE
+                    """,
+                    (prod_id, variacao_nome),
+                )
+                var_db = cursor.fetchone()
+                if not var_db or int(var_db["estoque_qtd"]) < qtd:
+                    conn.rollback()
+                    return jsonify({
+                        "ok": False,
+                        "erro": f"Estoque insuficiente para '{prod_db['titulo']}' tamanho {variacao_nome}.",
+                    }), 400
+                if var_db["preco_override"] is not None:
+                    preco_unit = Decimal(str(var_db["preco_override"]))
+
+                cursor.execute(
+                    "UPDATE produto_variacoes SET estoque_qtd = estoque_qtd - %s WHERE id = %s",
+                    (qtd, var_db["id"]),
+                )
+            else:
+                if int(prod_db["estoque_qtd"]) < qtd:
+                    conn.rollback()
+                    return jsonify({
+                        "ok": False,
+                        "erro": f"Estoque insuficiente para '{prod_db['titulo']}'.",
+                    }), 400
+
+            cursor.execute(
+                "UPDATE produtos SET estoque_qtd = GREATEST(0, estoque_qtd - %s) WHERE id = %s",
+                (qtd, prod_id),
+            )
+
+            sub_item = (preco_unit * qtd).quantize(Decimal("0.01"))
+            subtotal += sub_item
+            peso_total += int(prod_db["peso_gramas"] or 250) * qtd
+
+            itens_validados.append({
+                "produto_id": prod_id,
+                "sku": prod_db["sku"],
+                "titulo": prod_db["titulo"],
+                "variacao_nome": variacao_nome,
+                "personalizacao_texto": personalizacao,
+                "quantidade": qtd,
+                "preco_unitario": preco_unit,
+                "subtotal_item": sub_item,
+            })
+
+        cotacao = calcular_frete_por_cep_peso(cep, peso_total)
+        valor_frete = Decimal(str(cotacao["valor"])).quantize(Decimal("0.01"))
+        valor_total = (subtotal + valor_frete).quantize(Decimal("0.01"))
+
+        codigo_pedido = f"CDB-{datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:4].upper()}"
+
+        cursor.execute(
+            """
+            INSERT INTO pedidos (
+                codigo_pedido, cliente_nome, cliente_whatsapp, cliente_email, cliente_cpf,
+                cep, logradouro, numero, complemento, bairro, cidade, uf,
+                forma_pagamento, status_pedido, frete_servico, frete_prazo_dias,
+                valor_subtotal, valor_frete, valor_total
+            ) VALUES (
+                %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                %s, 'AGUARDANDO_PAGAMENTO', %s, %s, %s, %s, %s
+            )
+            """,
+            (
+                codigo_pedido, nome, whatsapp, email, cpf,
+                cep, logradouro, numero, complemento, bairro, cidade, uf,
+                forma_pagamento, cotacao["servico"], cotacao["prazo_dias"],
+                subtotal, valor_frete, valor_total,
+            ),
+        )
+        pedido_id = cursor.lastrowid
+
+        for it in itens_validados:
+            cursor.execute(
+                """
+                INSERT INTO pedido_itens (
+                    pedido_id, produto_id, sku, titulo, variacao_nome,
+                    personalizacao_texto, quantidade, preco_unitario, subtotal_item
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    pedido_id, it["produto_id"], it["sku"], it["titulo"],
+                    it["variacao_nome"], it["personalizacao_texto"],
+                    it["quantidade"], it["preco_unitario"], it["subtotal_item"],
+                ),
+            )
+
+        conn.commit()
+
+        chave_pix = os.getenv("LOJA_CHAVE_PIX", "cantinhodabonecacdb@gmail.com")
+        link_pagseguro = os.getenv("LOJA_LINK_PAGSEGURO", "")
+
+        return jsonify({
+            "ok": True,
+            "pedido": {
+                "codigo_pedido": codigo_pedido,
+                "status": "AGUARDANDO_PAGAMENTO",
+                "status_label": STATUS_LABELS["AGUARDANDO_PAGAMENTO"],
+                "forma_pagamento": forma_pagamento,
+                "valor_subtotal": float(subtotal),
+                "valor_frete": float(valor_frete),
+                "valor_total": float(valor_total),
+                "frete_servico": cotacao["servico"],
+                "frete_prazo_dias": cotacao["prazo_dias"],
+                "chave_pix": chave_pix,
+                "link_pagseguro": link_pagseguro,
+                "criado_em": datetime.now().strftime("%d/%m/%Y %H:%M"),
+            },
+        }), 201
+
+    except Exception as exc:
+        conn.rollback()
+        return jsonify({"ok": False, "erro": f"Falha ao registrar pedido: {exc}"}), 500
+    finally:
+        cursor.close()
+        conn.close()
+
+
+@loja_bp.route("/pedidos/consultar", methods=["POST", "OPTIONS"])
+def consultar_pedidos():
+    if request.method == "OPTIONS":
+        return ("", 204)
+
+    dados = request.get_json(silent=True) or {}
+    identificador = str(dados.get("identificador") or "").strip()
+    codigo_filtro = str(dados.get("codigo_pedido") or "").strip().upper()
+
+    if not identificador:
+        return jsonify({"ok": False, "erro": "Informe o WhatsApp com DDD ou o e-mail usado na compra."}), 400
+
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    try:
+        if "@" in identificador:
+            cond_cliente = "cliente_email = %s"
+            val_cliente = identificador.lower()
+        else:
+            cond_cliente = "cliente_whatsapp = %s"
+            val_cliente = somente_digitos(identificador)
+
+        if codigo_filtro:
+            cursor.execute(
+                f"""
+                SELECT * FROM pedidos
+                WHERE {cond_cliente} AND codigo_pedido = %s
+                ORDER BY id DESC
+                """,
+                (val_cliente, codigo_filtro),
+            )
+        else:
+            cursor.execute(
+                f"""
+                SELECT * FROM pedidos
+                WHERE {cond_cliente}
+                ORDER BY id DESC
+                LIMIT 10
+                """,
+                (val_cliente,),
+            )
+
+        pedidos_rows = cursor.fetchall()
+        resultado = []
+
+        for p in pedidos_rows:
+            cursor.execute(
+                """
+                SELECT sku, titulo, variacao_nome, personalizacao_texto,
+                       quantidade, preco_unitario, subtotal_item
+                FROM pedido_itens
+                WHERE pedido_id = %s
+                ORDER BY id ASC
+                """,
+                (p["id"],),
+            )
+            itens = cursor.fetchall()
+            for it in itens:
+                it["preco_unitario"] = float(it["preco_unitario"])
+                it["subtotal_item"] = float(it["subtotal_item"])
+
+            resultado.append({
+                "codigo_pedido": p["codigo_pedido"],
+                "cliente_nome": p["cliente_nome"],
+                "forma_pagamento": p["forma_pagamento"],
+                "status": p["status_pedido"],
+                "status_label": STATUS_LABELS.get(p["status_pedido"], p["status_pedido"]),
+                "valor_subtotal": float(p["valor_subtotal"]),
+                "valor_frete": float(p["valor_frete"]),
+                "valor_total": float(p["valor_total"]),
+                "frete_servico": p["frete_servico"],
+                "codigo_rastreio": p["codigo_rastreio"] or "",
+                "cidade_uf": f"{p['cidade']}/{p['uf']}",
+                "criado_em": p["criado_em"].strftime("%d/%m/%Y %H:%M") if p["criado_em"] else "",
+                "itens": itens,
+            })
+
+        return jsonify({"ok": True, "pedidos": resultado})
+    finally:
+        cursor.close()
+        conn.close()
+
+
+@loja_bp.route("/afiliados/clique", methods=["POST", "OPTIONS"])
+def registrar_clique_afiliado():
+    if request.method == "OPTIONS":
+        return ("", 204)
+    return jsonify({"ok": True})
