@@ -12,6 +12,9 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/2026: Substituição de "Sacola" por "Carrinho".
   - 03/12/2026: Remoção do filtro de origem (chips) e correção definitiva do
                 campo de busca (normalização sem acentos + eventos input/search/keyup).
+  - 03/12/2026: Inclusão de seletor de variação, personalização, preço e botão
+                "Adicionar ao Carrinho" (ou WhatsApp/Afiliado) dentro do modal de
+                detalhes do produto.
 ================================================================================
 */
 
@@ -67,7 +70,6 @@ function bindEventos() {
   document.getElementById('btnFecharCarrinho').addEventListener('click', fecharCarrinho);
   document.getElementById('btnFecharModal').addEventListener('click', fecharModal);
 
-  // Avançar com Enter no campo de CEP (somente dígitos, sem máscara)
   const inputCep = document.getElementById('inputCepFrete');
   inputCep.addEventListener('input', () => {
     inputCep.value = inputCep.value.replace(/\D/g, '');
@@ -91,7 +93,6 @@ async function carregarProdutos() {
     const lista = Array.isArray(payload) ? payload : (payload.produtos || []);
     estado.geradoEm = payload.gerado_em || null;
 
-    // Cria cópia ordenada mantendo itens com destaque=true primeiro
     estado.produtos = [...lista].sort(
       (a, b) => Number(Boolean(b.destaque)) - Number(Boolean(a.destaque))
     );
@@ -105,6 +106,27 @@ async function carregarProdutos() {
 
 function formatarMoeda(valor) {
   return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function obterEstadoCompraProduto(prod) {
+  const esgotado = prod.origem_tipo !== 'AFILIADO' && Number(prod.estoque_qtd) <= 0;
+  const sobConsulta = prod.origem_tipo === 'ESTOQUE_PROPRIO' && (prod.preco === null || prod.preco === undefined);
+
+  let varAtivaObj = null;
+  let varEscolhida = null;
+
+  if (prod.variacoes && prod.variacoes.length > 0) {
+    varEscolhida = estado.variacoesEscolhidas[prod.id] ||
+      (prod.variacoes.find(v => Number(v.estoque_qtd) > 0) || prod.variacoes[0]).tamanho;
+    estado.variacoesEscolhidas[prod.id] = varEscolhida;
+    varAtivaObj = prod.variacoes.find(v => v.tamanho === varEscolhida) || null;
+  }
+
+  const precoEfetivo = (varAtivaObj && varAtivaObj.preco_override !== null && varAtivaObj.preco_override !== undefined)
+    ? varAtivaObj.preco_override
+    : prod.preco;
+
+  return { esgotado, sobConsulta, varEscolhida, varAtivaObj, precoEfetivo };
 }
 
 function renderizarVitrine() {
@@ -134,8 +156,7 @@ function renderizarVitrine() {
 }
 
 function montarCardProduto(prod) {
-  const esgotado = prod.origem_tipo !== 'AFILIADO' && Number(prod.estoque_qtd) <= 0;
-  const sobConsulta = prod.origem_tipo === 'ESTOQUE_PROPRIO' && (prod.preco === null || prod.preco === undefined);
+  const { esgotado, sobConsulta, varEscolhida, precoEfetivo } = obterEstadoCompraProduto(prod);
   const imgPrincipal = prod.imagem || (prod.imagens && prod.imagens[0]) || 'assets/logo/logo_android.png';
 
   let badgeHtml = '';
@@ -148,13 +169,7 @@ function montarCardProduto(prod) {
   }
 
   let variacoesHtml = '';
-  let varAtivaObj = null;
   if (prod.variacoes && prod.variacoes.length > 0) {
-    const varEscolhida = estado.variacoesEscolhidas[prod.id] ||
-      (prod.variacoes.find(v => Number(v.estoque_qtd) > 0) || prod.variacoes[0]).tamanho;
-    estado.variacoesEscolhidas[prod.id] = varEscolhida;
-    varAtivaObj = prod.variacoes.find(v => v.tamanho === varEscolhida) || null;
-
     variacoesHtml = `
       <div class="card-variacoes">
         ${prod.variacoes.map(v => `
@@ -175,10 +190,6 @@ function montarCardProduto(prod) {
          <input type="text" id="pers-${prod.id}" maxlength="100" placeholder="Nome para estampa (opcional)">
        </div>`
     : '';
-
-  const precoEfetivo = (varAtivaObj && varAtivaObj.preco_override !== null && varAtivaObj.preco_override !== undefined)
-    ? varAtivaObj.preco_override
-    : prod.preco;
 
   let precoHtml = '';
   let botaoHtml = '';
@@ -206,7 +217,7 @@ function montarCardProduto(prod) {
       <div class="card-thumb" onclick="abrirDetalhes(${prod.id})">
         ${badgeHtml}
         <img src="${imgPrincipal}" alt="${prod.titulo}" loading="lazy">
-        ${qtdFotos > 1 ? `<span style="position:absolute; bottom:8px; right:8px; background:rgba(15,17,21,0.82); color:#FFFFFF; font-size:0.7rem; padding:2px 7px; border-radius:6px; border:1px solid var(--border-subtle);">+${qtdFotos - 1} fotos</span>` : ''}
+        ${qtdFotos > 1 ? `<span style="position:absolute; bottom:6px; right:6px; background:rgba(15,17,21,0.82); color:#FFFFFF; font-size:0.68rem; padding:2px 6px; border-radius:5px; border:1px solid var(--border-subtle);">+${qtdFotos - 1} fotos</span>` : ''}
         ${esgotado ? '<div class="badge-esgotado">ESGOTADO</div>' : ''}
       </div>
       <div class="card-body">
@@ -215,7 +226,7 @@ function montarCardProduto(prod) {
           <span>SKU: ${prod.sku}</span>
         </div>
         <h3 class="card-title" onclick="abrirDetalhes(${prod.id})">${prod.titulo}</h3>
-        <div class="card-compat">${prod.tamanho_boneca || ''}</div>
+        <div class="card-compat" title="${prod.tamanho_boneca || ''}">${prod.tamanho_boneca || ''}</div>
         ${variacoesHtml}
         ${personalizacaoHtml}
         <div class="card-footer">
@@ -228,9 +239,12 @@ function montarCardProduto(prod) {
   `;
 }
 
-window.selecionarVariacao = function (produtoId, tamanho) {
+window.selecionarVariacao = function (produtoId, tamanho, atualizarModal = false) {
   estado.variacoesEscolhidas[produtoId] = tamanho;
   renderizarVitrine();
+  if (atualizarModal) {
+    abrirDetalhes(produtoId);
+  }
 };
 
 window.consultarWhatsApp = function (produtoId) {
@@ -260,7 +274,7 @@ window.abrirAfiliado = async function (produtoId) {
   window.open(prod.link_afiliado, '_blank', 'noopener');
 };
 
-window.adicionarCarrinho = function (produtoId) {
+window.adicionarCarrinho = function (produtoId, origem = 'card') {
   const prod = estado.produtos.find(p => p.id === produtoId);
   if (!prod) return;
 
@@ -273,8 +287,11 @@ window.adicionarCarrinho = function (produtoId) {
     ? Number(variacaoObj.preco_override)
     : Number(prod.preco);
 
-  const inputPers = document.getElementById(`pers-${prod.id}`);
-  const personalizacao = inputPers ? inputPers.value.trim() : '';
+  const inputPersModal = document.getElementById(`modal-pers-${prod.id}`);
+  const inputPersCard = document.getElementById(`pers-${prod.id}`);
+  const personalizacao = (origem === 'modal' && inputPersModal)
+    ? inputPersModal.value.trim()
+    : (inputPersCard ? inputPersCard.value.trim() : '');
 
   const chaveItem = `${prod.id}-${tamanhoEscolhido || 'base'}-${personalizacao}`;
   const existente = estado.carrinho.find(i => i.chave === chaveItem);
@@ -296,6 +313,7 @@ window.adicionarCarrinho = function (produtoId) {
   }
 
   salvarCarrinho();
+  fecharModal();
   abrirCarrinho();
 };
 
@@ -376,6 +394,8 @@ window.abrirDetalhes = function (produtoId) {
   const prod = estado.produtos.find(p => p.id === produtoId);
   if (!prod) return;
 
+  const { esgotado, sobConsulta, varEscolhida, precoEfetivo } = obterEstadoCompraProduto(prod);
+
   const fotos = (prod.imagens && prod.imagens.length > 0)
     ? prod.imagens
     : [prod.imagem || 'assets/logo/logo_android.png'];
@@ -390,6 +410,52 @@ window.abrirDetalhes = function (produtoId) {
        </div>`
     : '';
 
+  const variacoesModalHtml = (prod.variacoes && prod.variacoes.length > 0)
+    ? `<div style="margin-top:4px;">
+         <span style="font-size:0.8rem; color:var(--text-muted); display:block; margin-bottom:6px;">Selecione o tamanho:</span>
+         <div class="card-variacoes">
+           ${prod.variacoes.map(v => `
+             <button type="button"
+               title="${v.medida_boneca || v.tamanho}"
+               class="var-pill ${v.tamanho === varEscolhida ? 'selected' : ''} ${Number(v.estoque_qtd) <= 0 ? 'sem-estoque' : ''}"
+               ${Number(v.estoque_qtd) <= 0 ? 'disabled' : ''}
+               onclick="selecionarVariacao(${prod.id}, '${v.tamanho}', true)">
+               ${v.tamanho}${v.medida_boneca ? ` (${v.medida_boneca})` : ''}
+             </button>
+           `).join('')}
+         </div>
+       </div>`
+    : '';
+
+  const personalizacaoModalHtml = prod.origem_tipo === 'MYDOLL_DTF'
+    ? `<div class="card-personalizacao" style="margin-top:4px;">
+         <input type="text" id="modal-pers-${prod.id}" maxlength="100" placeholder="Nome para estampa (opcional)">
+       </div>`
+    : '';
+
+  let acaoModalHtml = '';
+  if (prod.origem_tipo === 'AFILIADO') {
+    acaoModalHtml = `
+      ${precoEfetivo ? `<div style="font-size:1.35rem; font-weight:800;">${formatarMoeda(precoEfetivo)}</div>` : ''}
+      <button type="button" class="btn-secondary btn-full" onclick="abrirAfiliado(${prod.id})">Ver na ${prod.plataforma_afiliado || 'Loja Parceira'} ↗</button>
+    `;
+  } else if (esgotado) {
+    acaoModalHtml = `
+      <div style="font-size:1.1rem; font-weight:700; color:var(--text-muted);">Produto Esgotado</div>
+      <button type="button" class="btn-primary btn-full" disabled>Esgotado</button>
+    `;
+  } else if (sobConsulta) {
+    acaoModalHtml = `
+      <div style="font-size:1.1rem; font-weight:700; color:var(--primary);">Valor sob consulta</div>
+      <button type="button" class="btn-secondary btn-full" onclick="consultarWhatsApp(${prod.id})">Consultar no WhatsApp</button>
+    `;
+  } else {
+    acaoModalHtml = `
+      <div style="font-size:1.4rem; font-weight:800; color:#FFFFFF;">${formatarMoeda(precoEfetivo)}</div>
+      <button type="button" class="btn-primary btn-full" onclick="adicionarCarrinho(${prod.id}, 'modal')">Adicionar ao Carrinho</button>
+    `;
+  }
+
   const box = document.getElementById('modalProdutoConteudo');
   box.innerHTML = `
     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; align-items:start;">
@@ -399,12 +465,17 @@ window.abrirDetalhes = function (produtoId) {
       </div>
       <div style="display:flex; flex-direction:column; gap:10px;">
         <span style="font-size:0.78rem; color:var(--primary); font-weight:700;">${prod.categoria} • SKU ${prod.sku}</span>
-        <h2 style="font-size:1.3rem;">${prod.titulo}</h2>
-        <p style="color:var(--text-muted); font-size:0.9rem;">${prod.descricao || ''}</p>
-        ${prod.material ? `<p style="font-size:0.85rem;"><strong>Material:</strong> ${prod.material}</p>` : ''}
-        ${prod.conteudo_embalagem ? `<p style="font-size:0.85rem;"><strong>Conteúdo:</strong> ${prod.conteudo_embalagem}</p>` : ''}
-        ${prod.tamanho_boneca ? `<p style="font-size:0.85rem;"><strong>Compatibilidade:</strong> ${prod.tamanho_boneca}</p>` : ''}
-        ${prod.aviso_legal ? `<p style="font-size:0.78rem; color:var(--text-muted); border-top:1px solid var(--border-subtle); padding-top:8px;">${prod.aviso_legal}</p>` : ''}
+        <h2 style="font-size:1.25rem; line-height:1.3;">${prod.titulo}</h2>
+        <p style="color:var(--text-muted); font-size:0.88rem;">${prod.descricao || ''}</p>
+        ${prod.material ? `<p style="font-size:0.84rem;"><strong>Material:</strong> ${prod.material}</p>` : ''}
+        ${prod.conteudo_embalagem ? `<p style="font-size:0.84rem;"><strong>Conteúdo:</strong> ${prod.conteudo_embalagem}</p>` : ''}
+        ${prod.tamanho_boneca ? `<p style="font-size:0.84rem;"><strong>Compatibilidade:</strong> ${prod.tamanho_boneca}</p>` : ''}
+        ${variacoesModalHtml}
+        ${personalizacaoModalHtml}
+        <div style="margin-top:6px; padding-top:12px; border-top:1px solid var(--border-subtle); display:flex; flex-direction:column; gap:8px;">
+          ${acaoModalHtml}
+        </div>
+        ${prod.aviso_legal ? `<p style="font-size:0.76rem; color:var(--text-muted);">${prod.aviso_legal}</p>` : ''}
       </div>
     </div>
   `;
