@@ -8,6 +8,9 @@ DESCRIÇÃO: Folha de estilos Dark-Contrast baseada na identidade logo_android.p
            (#0F1115 grafite, #FBBF24 amarelo solar, #D97706 âmbar queimado).
 HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/2026: Criação inicial dos tokens de cor, layout responsivo e modais.
+  - 03/12/2026: Limpeza visual (remoção do banner redundante), destaque da
+                barra superior (logo + título branco + e-mail), ícone lupa na
+                busca e ajuste de classes para Carrinho.
 ================================================================================
 */
 
@@ -22,7 +25,7 @@ HISTÓRICO DE MODIFICAÇÕES:
   --secondary: #D97706;
   --metal-blue: #64748B;
 
-  --text-main: #F8FAFC;
+  --text-main: #FFFFFF;
   --text-muted: #94A3B8;
   --text-dark: #0F1115;
 
@@ -56,73 +59,86 @@ body {
   padding: 0 16px;
 }
 
-.accent-amber {
-  color: var(--primary);
-}
-
-/* TOPBAR */
+/* BARRA SUPERIOR */
 .topbar {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(15, 17, 21, 0.94);
-  backdrop-filter: blur(10px);
+  background: #13161D;
   border-bottom: 1px solid var(--border-subtle);
+  padding: 10px 0;
 }
 
 .topbar-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  min-height: 70px;
+  gap: 18px;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   text-decoration: none;
-  color: var(--text-main);
+  color: #FFFFFF;
+  flex-shrink: 0;
 }
 
 .brand-logo {
-  width: 48px;
-  height: 48px;
+  width: 60px;
+  height: 60px;
   object-fit: contain;
   border-radius: 50%;
   background: radial-gradient(circle, #252A36 0%, #14171F 100%);
-  border: 1.5px solid var(--secondary);
+  border: 2px solid var(--primary);
 }
 
 .brand-text {
   display: flex;
   flex-direction: column;
+  justify-content: center;
 }
 
 .brand-title {
+  color: #FFFFFF;
   font-weight: 800;
-  font-size: 1.1rem;
+  font-size: 1.25rem;
   letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
-.brand-sub {
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
+.brand-email {
   color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  margin-top: 2px;
 }
 
+/* CAMPO DE BUSCA COM ÍCONE LUPA */
 .search-box {
+  position: relative;
   flex: 1;
-  max-width: 420px;
+  max-width: 440px;
+}
+
+.search-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 17px;
+  height: 17px;
+  color: var(--text-muted);
+  pointer-events: none;
 }
 
 .search-box input {
   width: 100%;
-  background: var(--bg-card);
+  background: var(--bg-main);
   border: 1px solid var(--border-subtle);
-  color: var(--text-main);
-  padding: 9px 14px;
+  color: #FFFFFF;
+  padding: 10px 14px 10px 38px;
   border-radius: var(--radius-sm);
   font-size: 0.9rem;
   outline: none;
@@ -133,10 +149,16 @@ body {
   border-color: var(--primary);
 }
 
+.search-box input:focus + .search-icon,
+.search-box:focus-within .search-icon {
+  color: var(--primary);
+}
+
 .topbar-actions {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
 }
 
 /* BOTÕES */
@@ -145,11 +167,11 @@ body {
   color: var(--text-dark);
   border: none;
   font-weight: 700;
-  padding: 9px 16px;
+  padding: 10px 16px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: 0.9rem;
-  transition: background 0.2s, transform 0.1s;
+  transition: background 0.2s;
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -167,7 +189,7 @@ body {
   color: var(--primary);
   border: 1px solid var(--secondary);
   font-weight: 600;
-  padding: 8px 14px;
+  padding: 9px 14px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: 0.85rem;
@@ -181,18 +203,18 @@ body {
   background: transparent;
   color: var(--text-muted);
   border: 1px solid var(--border-subtle);
-  padding: 8px 12px;
+  padding: 9px 12px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: 0.85rem;
 }
 
 .btn-ghost:hover {
-  color: var(--text-main);
+  color: #FFFFFF;
   border-color: var(--metal-blue);
 }
 
-.btn-sacola {
+.btn-carrinho {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -209,74 +231,8 @@ body {
 
 .btn-full {
   width: 100%;
-  padding: 12px;
-  font-size: 0.95rem;
-}
-
-/* HERO */
-.hero {
-  border-bottom: 1px solid var(--border-subtle);
-  background: linear-gradient(135deg, #141821 0%, #0F1115 65%, #1E1912 100%);
-  padding: 24px 0;
-}
-
-.hero-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-}
-
-.hero-copy {
-  max-width: 680px;
-}
-
-.pill-tag {
-  display: inline-block;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--primary);
-  background: rgba(251, 191, 36, 0.12);
-  border: 1px solid rgba(251, 191, 36, 0.35);
-  padding: 4px 10px;
-  border-radius: 999px;
-  margin-bottom: 10px;
-}
-
-.hero-copy h1 {
-  font-size: clamp(1.45rem, 2.6vw, 2rem);
-  font-weight: 800;
-  line-height: 1.2;
-  margin-bottom: 8px;
-}
-
-.hero-copy p {
-  color: var(--text-muted);
-  font-size: 0.95rem;
-  margin-bottom: 14px;
-}
-
-.hero-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.feature-pill {
-  font-size: 0.8rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  padding: 5px 11px;
-  border-radius: var(--radius-sm);
-  color: var(--text-main);
-}
-
-.hero-art img {
-  width: 155px;
-  height: 155px;
-  object-fit: contain;
-  filter: drop-shadow(0 8px 20px rgba(217, 119, 6, 0.25));
+  padding: 11px;
+  font-size: 0.92rem;
 }
 
 /* FILTROS */
@@ -313,7 +269,7 @@ body {
 }
 
 .chip-filtro:hover {
-  color: var(--text-main);
+  color: #FFFFFF;
   border-color: var(--secondary);
 }
 
@@ -325,7 +281,7 @@ body {
 
 .filtro-categoria select {
   background: var(--bg-main);
-  color: var(--text-main);
+  color: #FFFFFF;
   border: 1px solid var(--border-subtle);
   padding: 7px 12px;
   border-radius: var(--radius-sm);
@@ -335,19 +291,20 @@ body {
 
 /* VITRINE & CARDS */
 .vitrine-main {
-  padding: 24px 16px 48px;
+  padding: 22px 16px 48px;
 }
 
 .vitrine-header {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 
-.vitrine-header h2 {
-  font-size: 1.25rem;
+.vitrine-header h1 {
+  font-size: 1.2rem;
   font-weight: 700;
+  color: #FFFFFF;
 }
 
 .contador-texto {
@@ -372,7 +329,7 @@ body {
 }
 
 .card-produto:hover {
-  transform: translateY(-3px);
+  transform: translateY(-2px);
   border-color: var(--secondary);
 }
 
@@ -413,7 +370,7 @@ body {
 
 .badge-afiliado {
   background: rgba(100, 116, 139, 0.92);
-  color: var(--text-main);
+  color: #FFFFFF;
 }
 
 .badge-esgotado {
@@ -444,9 +401,9 @@ body {
 }
 
 .card-title {
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   font-weight: 700;
-  color: var(--text-main);
+  color: #FFFFFF;
   cursor: pointer;
 }
 
@@ -472,7 +429,7 @@ body {
   border-radius: 6px;
   border: 1px solid var(--border-subtle);
   background: var(--bg-main);
-  color: var(--text-main);
+  color: #FFFFFF;
   cursor: pointer;
 }
 
@@ -491,7 +448,7 @@ body {
   width: 100%;
   background: var(--bg-main);
   border: 1px solid var(--secondary);
-  color: var(--text-main);
+  color: #FFFFFF;
   padding: 6px 10px;
   border-radius: 6px;
   font-size: 0.82rem;
@@ -507,9 +464,9 @@ body {
 }
 
 .card-price {
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   font-weight: 800;
-  color: var(--text-main);
+  color: #FFFFFF;
 }
 
 .card-price.consulta {
@@ -570,7 +527,7 @@ body {
 
 .btn-close-modal {
   background: var(--bg-elevated);
-  color: var(--text-main);
+  color: #FFFFFF;
   border: 1px solid var(--border-subtle);
   width: 32px;
   height: 32px;
@@ -601,7 +558,7 @@ body {
   gap: 10px;
 }
 
-.sacola-item {
+.carrinho-item {
   background: var(--bg-main);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
@@ -633,7 +590,7 @@ body {
   flex: 1;
   background: var(--bg-main);
   border: 1px solid var(--border-subtle);
-  color: var(--text-main);
+  color: #FFFFFF;
   padding: 8px 10px;
   border-radius: var(--radius-sm);
 }
@@ -661,7 +618,7 @@ body {
 
 .resumo-linha.total {
   font-size: 1.08rem;
-  color: var(--text-main);
+  color: #FFFFFF;
   padding-top: 4px;
 }
 
@@ -680,17 +637,13 @@ body {
   gap: 10px;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .topbar-inner {
     flex-wrap: wrap;
-    padding: 10px 0;
   }
   .search-box {
     order: 3;
     max-width: 100%;
     flex-basis: 100%;
-  }
-  .hero-art {
-    display: none;
   }
 }

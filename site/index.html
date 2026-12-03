@@ -5,9 +5,12 @@ PROJETO: Cantinho da Boneca (MyDoll)
 AUTOR: Antonio Verna Neto
 DATA CRIAÇÃO: 03/12/2026
 DESCRIÇÃO: Vitrine principal estática (Cloudflare Pages) com paleta Dark-Contrast,
-           filtros por origem/categoria, modal de detalhes, sacola e checkout.
+           filtros por origem/categoria, modal de detalhes, carrinho e checkout.
 HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/2026: Criação inicial da estrutura HTML5 da vitrine definitiva.
+  - 03/12/2026: Ajuste visual do cabeçalho (logo em destaque + título branco +
+                e-mail cantinhodabonecacdb@gmail.com), ícone lupa na busca e
+                substituição de "Sacola" por "Carrinho".
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -24,51 +27,36 @@ HISTÓRICO DE MODIFICAÇÕES:
 </head>
 <body>
 
-  <!-- CABEÇALHO FIXO COMPACTO -->
+  <!-- BARRA SUPERIOR EM DESTAQUE -->
   <header class="topbar">
     <div class="container topbar-inner">
       <a href="#" class="brand" aria-label="Cantinho da Boneca">
-        <img src="assets/logo/logo_android.png" alt="Avatar Cantinho da Boneca" class="brand-logo">
+        <img src="assets/logo/logo_android.png" alt="Logo Cantinho da Boneca" class="brand-logo">
         <div class="brand-text">
-          <span class="brand-title">Cantinho da <span class="accent-amber">Boneca</span></span>
-          <span class="brand-sub">ATELIÊ INTERATIVO & ACESSÓRIOS</span>
+          <span class="brand-title">Cantinho da Boneca</span>
+          <span class="brand-email">cantinhodabonecacdb@gmail.com</span>
         </div>
       </a>
 
       <div class="search-box">
-        <input type="search" id="campoBusca" placeholder="Buscar camiseta DTF, roupinha, kit ou SKU..." autocomplete="off">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="search" id="campoBusca" placeholder="Buscar produto, tamanho ou SKU..." autocomplete="off">
       </div>
 
       <div class="topbar-actions">
         <button type="button" id="btnMeusPedidos" class="btn-ghost" title="Consultar pedidos">
           Meus Pedidos
         </button>
-        <button type="button" id="btnAbrirSacola" class="btn-primary btn-sacola" aria-label="Abrir sacola">
-          <span>Sacola</span>
-          <span id="badgeSacola" class="badge-count">0</span>
+        <button type="button" id="btnAbrirCarrinho" class="btn-primary btn-carrinho" aria-label="Abrir carrinho">
+          <span>Carrinho</span>
+          <span id="badgeCarrinho" class="badge-count">0</span>
         </button>
       </div>
     </div>
   </header>
-
-  <!-- BANNER HERO ENXUTO -->
-  <section class="hero">
-    <div class="container hero-inner">
-      <div class="hero-copy">
-        <span class="pill-tag">NOVA COLEÇÃO & PERSONALIZAÇÃO</span>
-        <h1>Moda interativa, kits exclusivos e criatividade para bonecas.</h1>
-        <p>Camisetas com aplicação em velcro para trocar o visual na hora, conjuntos a pronta entrega e curadoria especial.</p>
-        <div class="hero-pills">
-          <span class="feature-pill">Camisetas Interativas DTF</span>
-          <span class="feature-pill">Roupinhas & Kits Pronta Entrega</span>
-          <span class="feature-pill">Curadoria Especial</span>
-        </div>
-      </div>
-      <div class="hero-art">
-        <img src="assets/logo/logo_android.png" alt="Mascote Cantinho da Boneca">
-      </div>
-    </div>
-  </section>
 
   <!-- BARRA DE FILTROS -->
   <section class="filtros-bar">
@@ -97,7 +85,7 @@ HISTÓRICO DE MODIFICAÇÕES:
   <!-- GRADE DE PRODUTOS -->
   <main class="container vitrine-main">
     <div class="vitrine-header">
-      <h2 id="tituloSecao">Catálogo Completo</h2>
+      <h1 id="tituloSecao">Catálogo de Produtos</h1>
       <span id="contadorProdutos" class="contador-texto">0 itens</span>
     </div>
 
@@ -116,16 +104,16 @@ HISTÓRICO DE MODIFICAÇÕES:
     </div>
   </div>
 
-  <!-- GAVETA LATERAL DA SACOLA E CHECKOUT COMPACTO -->
-  <aside id="drawerSacola" class="drawer-backdrop hidden" aria-label="Sacola de compras">
+  <!-- GAVETA LATERAL DO CARRINHO -->
+  <aside id="drawerCarrinho" class="drawer-backdrop hidden" aria-label="Carrinho de compras">
     <div class="drawer-panel">
       <div class="drawer-header">
-        <h3>Sua Sacola</h3>
-        <button type="button" id="btnFecharSacola" class="btn-close-modal" aria-label="Fechar sacola">✕</button>
+        <h3>Seu Carrinho</h3>
+        <button type="button" id="btnFecharCarrinho" class="btn-close-modal" aria-label="Fechar carrinho">✕</button>
       </div>
 
-      <div id="listaItensSacola" class="drawer-items">
-        <!-- Itens da sacola -->
+      <div id="listaItensCarrinho" class="drawer-items">
+        <!-- Itens do carrinho -->
       </div>
 
       <!-- COTAÇÃO DE FRETE POR CEP -->
@@ -150,7 +138,7 @@ HISTÓRICO DE MODIFICAÇÕES:
         </div>
         <div class="resumo-linha total">
           <span>Total</span>
-          <strong id="valorTotalSacola">R$ 0,00</strong>
+          <strong id="valorTotalCarrinho">R$ 0,00</strong>
         </div>
         <button type="button" id="btnIrCheckout" class="btn-primary btn-full">Finalizar Pedido</button>
       </div>
@@ -160,7 +148,7 @@ HISTÓRICO DE MODIFICAÇÕES:
   <!-- RODAPÉ -->
   <footer class="footer">
     <div class="container footer-inner">
-      <span>Cantinho da Boneca — cantinhodaboneca.com.br</span>
+      <span>Cantinho da Boneca — cantinhodabonecacdb@gmail.com</span>
       <span>Pagamentos seguros via Pix e PagSeguro</span>
     </div>
   </footer>

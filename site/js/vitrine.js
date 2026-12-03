@@ -8,8 +8,9 @@ DESCRIÇÃO: Lógica da vitrine estática conectada ao arquivo data/produtos.jso
            gerado pelo backoffice (app/admin.py -> /exportar e /atualizar-vitrine).
 HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/2026: Criação inicial com suporte ao schema do banco MyDoll.
-  - 03/12/2026: Conectado ao formato real de site/data/produtos.json (chaves
-                produtos, imagem, imagens, tamanho, medida_boneca e destaque).
+  - 03/12/2026: Conectado ao formato real de site/data/produtos.json.
+  - 03/12/2026: Substituição de "Sacola" por "Carrinho" nos textos, botões,
+                IDs de elementos e chave do localStorage (mydoll_carrinho).
 ================================================================================
 */
 
@@ -23,7 +24,7 @@ const estado = {
   filtroOrigem: 'TODOS',
   filtroCategoria: 'TODAS',
   termoBusca: '',
-  sacola: JSON.parse(localStorage.getItem('mydoll_sacola') || '[]'),
+  carrinho: JSON.parse(localStorage.getItem('mydoll_carrinho') || '[]'),
   freteSelecionado: null,
   variacoesEscolhidas: {} // chave: produto.id -> valor: tamanho ("P", "M", "G")
 };
@@ -31,7 +32,7 @@ const estado = {
 document.addEventListener('DOMContentLoaded', async () => {
   bindEventos();
   await carregarProdutos();
-  atualizarBadgeSacola();
+  atualizarBadgeCarrinho();
 });
 
 function bindEventos() {
@@ -54,8 +55,8 @@ function bindEventos() {
     renderizarVitrine();
   });
 
-  document.getElementById('btnAbrirSacola').addEventListener('click', abrirSacola);
-  document.getElementById('btnFecharSacola').addEventListener('click', fecharSacola);
+  document.getElementById('btnAbrirCarrinho').addEventListener('click', abrirCarrinho);
+  document.getElementById('btnFecharCarrinho').addEventListener('click', fecharCarrinho);
   document.getElementById('btnFecharModal').addEventListener('click', fecharModal);
 
   // Avançar com Enter no campo de CEP (somente dígitos, sem máscara)
@@ -134,7 +135,6 @@ function montarCardProduto(prod) {
     badgeHtml = `<span class="badge-origem badge-proprio">${prod.destaque ? '★ Destaque' : 'Pronta Entrega'}</span>`;
   }
 
-  // Variações (formato real: tamanho, medida_boneca, estoque_qtd, preco_override)
   let variacoesHtml = '';
   let varAtivaObj = null;
   if (prod.variacoes && prod.variacoes.length > 0) {
@@ -158,14 +158,12 @@ function montarCardProduto(prod) {
     `;
   }
 
-  // Campo de personalização para MYDOLL_DTF
   const personalizacaoHtml = prod.origem_tipo === 'MYDOLL_DTF'
     ? `<div class="card-personalizacao">
          <input type="text" id="pers-${prod.id}" maxlength="100" placeholder="Nome para estampa (opcional)">
        </div>`
     : '';
 
-  // Preço efetivo (considera preco_override da variação quando existir)
   const precoEfetivo = (varAtivaObj && varAtivaObj.preco_override !== null && varAtivaObj.preco_override !== undefined)
     ? varAtivaObj.preco_override
     : prod.preco;
@@ -186,7 +184,7 @@ function montarCardProduto(prod) {
     botaoHtml = `<button type="button" class="btn-secondary btn-full" onclick="consultarWhatsApp(${prod.id})">Consultar no WhatsApp</button>`;
   } else {
     precoHtml = `<div class="card-price">${formatarMoeda(precoEfetivo)}</div>`;
-    botaoHtml = `<button type="button" class="btn-primary btn-full" onclick="adicionarSacola(${prod.id})">Adicionar à Sacola</button>`;
+    botaoHtml = `<button type="button" class="btn-primary btn-full" onclick="adicionarCarrinho(${prod.id})">Adicionar ao Carrinho</button>`;
   }
 
   const qtdFotos = prod.imagens ? prod.imagens.length : 0;
@@ -196,7 +194,7 @@ function montarCardProduto(prod) {
       <div class="card-thumb" onclick="abrirDetalhes(${prod.id})">
         ${badgeHtml}
         <img src="${imgPrincipal}" alt="${prod.titulo}" loading="lazy">
-        ${qtdFotos > 1 ? `<span style="position:absolute; bottom:8px; right:8px; background:rgba(15,17,21,0.82); color:var(--text-main); font-size:0.7rem; padding:2px 7px; border-radius:6px; border:1px solid var(--border-subtle);">+${qtdFotos - 1} fotos</span>` : ''}
+        ${qtdFotos > 1 ? `<span style="position:absolute; bottom:8px; right:8px; background:rgba(15,17,21,0.82); color:#FFFFFF; font-size:0.7rem; padding:2px 7px; border-radius:6px; border:1px solid var(--border-subtle);">+${qtdFotos - 1} fotos</span>` : ''}
         ${esgotado ? '<div class="badge-esgotado">ESGOTADO</div>' : ''}
       </div>
       <div class="card-body">
@@ -250,7 +248,7 @@ window.abrirAfiliado = async function (produtoId) {
   window.open(prod.link_afiliado, '_blank', 'noopener');
 };
 
-window.adicionarSacola = function (produtoId) {
+window.adicionarCarrinho = function (produtoId) {
   const prod = estado.produtos.find(p => p.id === produtoId);
   if (!prod) return;
 
@@ -267,12 +265,12 @@ window.adicionarSacola = function (produtoId) {
   const personalizacao = inputPers ? inputPers.value.trim() : '';
 
   const chaveItem = `${prod.id}-${tamanhoEscolhido || 'base'}-${personalizacao}`;
-  const existente = estado.sacola.find(i => i.chave === chaveItem);
+  const existente = estado.carrinho.find(i => i.chave === chaveItem);
 
   if (existente) {
     existente.quantidade += 1;
   } else {
-    estado.sacola.push({
+    estado.carrinho.push({
       chave: chaveItem,
       produto_id: prod.id,
       sku: prod.sku,
@@ -285,40 +283,40 @@ window.adicionarSacola = function (produtoId) {
     });
   }
 
-  salvarSacola();
-  abrirSacola();
+  salvarCarrinho();
+  abrirCarrinho();
 };
 
-function salvarSacola() {
-  localStorage.setItem('mydoll_sacola', JSON.stringify(estado.sacola));
-  atualizarBadgeSacola();
+function salvarCarrinho() {
+  localStorage.setItem('mydoll_carrinho', JSON.stringify(estado.carrinho));
+  atualizarBadgeCarrinho();
 }
 
-function atualizarBadgeSacola() {
-  const totalQtd = estado.sacola.reduce((acc, item) => acc + item.quantidade, 0);
-  document.getElementById('badgeSacola').textContent = totalQtd;
+function atualizarBadgeCarrinho() {
+  const totalQtd = estado.carrinho.reduce((acc, item) => acc + item.quantidade, 0);
+  document.getElementById('badgeCarrinho').textContent = totalQtd;
 }
 
-function abrirSacola() {
-  renderizarSacola();
-  document.getElementById('drawerSacola').classList.remove('hidden');
+function abrirCarrinho() {
+  renderizarCarrinho();
+  document.getElementById('drawerCarrinho').classList.remove('hidden');
 }
 
-function fecharSacola() {
-  document.getElementById('drawerSacola').classList.add('hidden');
+function fecharCarrinho() {
+  document.getElementById('drawerCarrinho').classList.add('hidden');
 }
 
-function renderizarSacola() {
-  const container = document.getElementById('listaItensSacola');
-  if (estado.sacola.length === 0) {
-    container.innerHTML = `<p style="color: var(--text-muted); text-align:center; margin-top: 24px;">Sua sacola está vazia.</p>`;
+function renderizarCarrinho() {
+  const container = document.getElementById('listaItensCarrinho');
+  if (estado.carrinho.length === 0) {
+    container.innerHTML = `<p style="color: var(--text-muted); text-align:center; margin-top: 24px;">Seu carrinho está vazio.</p>`;
     document.getElementById('valorSubtotal').textContent = 'R$ 0,00';
-    document.getElementById('valorTotalSacola').textContent = 'R$ 0,00';
+    document.getElementById('valorTotalCarrinho').textContent = 'R$ 0,00';
     return;
   }
 
-  container.innerHTML = estado.sacola.map((item, idx) => `
-    <div class="sacola-item">
+  container.innerHTML = estado.carrinho.map((item, idx) => `
+    <div class="carrinho-item">
       <div>
         <strong style="font-size:0.88rem; display:block;">${item.titulo}</strong>
         <span style="font-size:0.78rem; color:var(--text-muted);">
@@ -328,26 +326,26 @@ function renderizarSacola() {
       </div>
       <div style="text-align:right;">
         <strong style="color:var(--primary); display:block;">${formatarMoeda(item.preco_unitario * item.quantidade)}</strong>
-        <button type="button" class="btn-ghost" style="padding:2px 7px; font-size:0.75rem; margin-top:4px;" onclick="removerItemSacola(${idx})">Remover</button>
+        <button type="button" class="btn-ghost" style="padding:2px 7px; font-size:0.75rem; margin-top:4px;" onclick="removerItemCarrinho(${idx})">Remover</button>
       </div>
     </div>
   `).join('');
 
-  atualizarTotaisSacola();
+  atualizarTotaisCarrinho();
 }
 
-window.removerItemSacola = function (index) {
-  estado.sacola.splice(index, 1);
-  salvarSacola();
-  renderizarSacola();
+window.removerItemCarrinho = function (index) {
+  estado.carrinho.splice(index, 1);
+  salvarCarrinho();
+  renderizarCarrinho();
 };
 
-function atualizarTotaisSacola() {
-  const subtotal = estado.sacola.reduce((acc, i) => acc + (i.preco_unitario * i.quantidade), 0);
+function atualizarTotaisCarrinho() {
+  const subtotal = estado.carrinho.reduce((acc, i) => acc + (i.preco_unitario * i.quantidade), 0);
   const frete = estado.freteSelecionado ? Number(estado.freteSelecionado.valor) : 0;
   document.getElementById('valorSubtotal').textContent = formatarMoeda(subtotal);
   document.getElementById('valorFreteResumo').textContent = estado.freteSelecionado ? formatarMoeda(frete) : 'A calcular';
-  document.getElementById('valorTotalSacola').textContent = formatarMoeda(subtotal + frete);
+  document.getElementById('valorTotalCarrinho').textContent = formatarMoeda(subtotal + frete);
 }
 
 function simularCalculoFrete() {
@@ -359,7 +357,7 @@ function simularCalculoFrete() {
   }
   estado.freteSelecionado = { servico: 'PAC / Mini Envios', prazo_dias: 5, valor: 18.90 };
   box.textContent = `${estado.freteSelecionado.servico} — ${formatarMoeda(estado.freteSelecionado.valor)} (até ${estado.freteSelecionado.prazo_dias} dias úteis)`;
-  atualizarTotaisSacola();
+  atualizarTotaisCarrinho();
 }
 
 window.abrirDetalhes = function (produtoId) {
