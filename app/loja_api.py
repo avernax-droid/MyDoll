@@ -5,12 +5,14 @@
 # TÍTULO: API Pública da Vitrine (Frete, Checkout de Pedidos e Meus Pedidos)
 # FUNÇÃO: Disponibiliza endpoints JSON com suporte a CORS para a vitrine
 #         estática (cantinhodaboneca.com.br): cotação de frete por CEP/peso,
-#         gravação de pedidos com validação de estoque/preço no MySQL e
-#         consulta de pedidos pelo cliente.
+#         gravação de pedidos com validação de estoque/preço/CPF/e-mail no
+#         MySQL e consulta de pedidos pelo cliente.
 #
 # HISTÓRICO DE ALTERAÇÕES:
 # 03/12/2026: Criação inicial do Blueprint loja_bp (/api/frete/cotar,
 #             /api/pedidos, /api/pedidos/consultar e /api/afiliados/clique).
+# 03/12/2026: Adicionadas validações de dígitos verificadores do CPF e formato
+#             completo de e-mail no endpoint /api/pedidos.
 # ==============================================================================
 
 import os
@@ -32,6 +34,8 @@ STATUS_LABELS = {
     "CANCELADO": "Cancelado",
 }
 
+EMAIL_REGEX = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$")
+
 
 def get_db_connection():
     return mysql.connector.connect(
@@ -47,12 +51,30 @@ def somente_digitos(valor: str) -> str:
     return re.sub(r"\D", "", str(valor or ""))
 
 
+def validar_cpf(cpf_bruto: str) -> bool:
+    cpf = somente_digitos(cpf_bruto)
+    if len(cpf) != 11 or cpf == cpf[0] * 11:
+        return False
+
+    soma = sum(int(cpf[i]) * (10 - i) for i in range(9))
+    resto = (soma * 10) % 11
+    if resto == 10:
+        resto = 0
+    if resto != int(cpf[9]):
+        return False
+
+    soma = sum(int(cpf[i]) * (11 - i) for i in range(10))
+    resto = (soma * 10) % 11
+    if resto == 10:
+        resto = 0
+    return resto == int(cpf[10])
+
+
 def calcular_frete_por_cep_peso(cep_limpo: str, peso_total_gramas: int) -> dict:
     """Calcula frete estimado por faixa de CEP (origem SP) e peso do carrinho."""
     prefixo = int(cep_limpo[:2])
     peso_kg = max(0.2, peso_total_gramas / 1000.0)
 
-    # Faixas regionais a partir de SP (01..19)
     if 1 <= prefixo <= 19:
         base = Decimal("14.90")
         prazo = 3
@@ -132,9 +154,9 @@ def criar_pedido():
         forma_pagamento = "PIX"
 
     nome = str(cliente.get("nome") or "").strip()
+    cpf = somente_digitos(cliente.get("cpf") or "")
     whatsapp = somente_digitos(cliente.get("whatsapp") or "")
     email = str(cliente.get("email") or "").strip().lower()
-    cpf = somente_digitos(cliente.get("cpf") or "") or None
 
     cep = somente_digitos(endereco.get("cep") or "")
     logradouro = str(endereco.get("logradouro") or "").strip()
@@ -144,8 +166,17 @@ def criar_pedido():
     cidade = str(endereco.get("cidade") or "").strip()
     uf = str(endereco.get("uf") or "").strip().upper()[:2]
 
-    if not nome or len(whatsapp) < 10 or "@" not in email:
-        return jsonify({"ok": False, "erro": "Preencha nome completo, WhatsApp com DDD e e-mail válido."}), 400
+    if len(nome) < 3 or " " not in nome:
+        return jsonify({"ok": False, "erro": "Informe seu nome e sobrenome completos."}), 400
+
+    if not validar_cpf(cpf):
+        return jsonify({"ok": False, "erro": "CPF inválido. Verifique os 11 dígitos digitados."}), 400
+
+    if len(whatsapp) not in {10, 11}:
+        return jsonify({"ok": False, "erro": "WhatsApp inválido. Informe DDD + número com 10 ou 11 dígitos."}), 400
+
+    if not EMAIL_REGEX.match(email):
+        return jsonify({"ok": False, "erro": "E-mail inválido. Informe no formato nome@dominio.com."}), 400
 
     if len(cep) != 8 or not logradouro or not numero or not bairro or not cidade or len(uf) != 2:
         return jsonify({"ok": False, "erro": "Preencha o endereço completo de entrega (CEP, rua, número, bairro, cidade e UF)."}), 400

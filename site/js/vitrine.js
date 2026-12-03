@@ -26,6 +26,10 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/2026: Adicionados controles de alterar quantidade (- / +) e excluir
                 item tanto no Carrinho quanto no Resumo do Checkout, além do
                 campo CPF obrigatório em "1. Seus Dados".
+  - 03/12/2026: Adicionadas máscaras visuais para CPF (000.000.000-00),
+                WhatsApp ((00) 00000-0000) e CEP (00000-000), validação dos
+                dígitos verificadores do CPF, validação de formato de e-mail e
+                mensagens de erro específicas apontando o campo exato.
 ================================================================================
 */
 
@@ -55,6 +59,55 @@ function normalizarTexto(texto) {
 
 function somenteDigitos(valor) {
   return String(valor || '').replace(/\D/g, '');
+}
+
+function formatarCpf(valor) {
+  const d = somenteDigitos(valor).slice(0, 11);
+  if (d.length <= 3) return d;
+  if (d.length <= 6) return `${d.slice(0, 3)}.${d.slice(3)}`;
+  if (d.length <= 9) return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)}`;
+  return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9, 11)}`;
+}
+
+function formatarWhatsapp(valor) {
+  const d = somenteDigitos(valor).slice(0, 11);
+  if (d.length === 0) return '';
+  if (d.length <= 2) return `(${d}`;
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7, 11)}`;
+}
+
+function formatarCep(valor) {
+  const d = somenteDigitos(valor).slice(0, 8);
+  if (d.length <= 5) return d;
+  return `${d.slice(0, 5)}-${d.slice(5, 8)}`;
+}
+
+function validarCpf(cpfBruto) {
+  const cpf = somenteDigitos(cpfBruto);
+  if (cpf.length !== 11) return false;
+  if (/^(\d)\1{10}$/.test(cpf)) return false;
+
+  let soma = 0;
+  for (let i = 0; i < 9; i++) {
+    soma += parseInt(cpf.charAt(i), 10) * (10 - i);
+  }
+  let resto = (soma * 10) % 11;
+  if (resto === 10) resto = 0;
+  if (resto !== parseInt(cpf.charAt(9), 10)) return false;
+
+  soma = 0;
+  for (let i = 0; i < 10; i++) {
+    soma += parseInt(cpf.charAt(i), 10) * (11 - i);
+  }
+  resto = (soma * 10) % 11;
+  if (resto === 10) resto = 0;
+  return resto === parseInt(cpf.charAt(10), 10);
+}
+
+function validarEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(email || '').trim());
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -151,7 +204,7 @@ function bindEventos() {
 
   const inputCep = document.getElementById('inputCepFrete');
   inputCep.addEventListener('input', () => {
-    inputCep.value = somenteDigitos(inputCep.value);
+    inputCep.value = formatarCep(inputCep.value);
   });
   inputCep.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
@@ -167,19 +220,34 @@ function bindEventos() {
   const chkCpf = document.getElementById('chkCpf');
   if (chkCpf) {
     chkCpf.addEventListener('input', () => {
-      chkCpf.value = somenteDigitos(chkCpf.value);
+      chkCpf.value = formatarCpf(chkCpf.value);
+    });
+  }
+
+  const chkWhatsapp = document.getElementById('chkWhatsapp');
+  if (chkWhatsapp) {
+    chkWhatsapp.addEventListener('input', () => {
+      chkWhatsapp.value = formatarWhatsapp(chkWhatsapp.value);
     });
   }
 
   const chkCep = document.getElementById('chkCep');
   if (chkCep) {
     chkCep.addEventListener('input', async () => {
-      chkCep.value = somenteDigitos(chkCep.value);
-      if (chkCep.value.length === 8) {
-        await buscarEnderecoViaCep(chkCep.value);
-        await cotarFretePorCep(chkCep.value);
+      chkCep.value = formatarCep(chkCep.value);
+      const cepLimpo = somenteDigitos(chkCep.value);
+      if (cepLimpo.length === 8) {
+        await buscarEnderecoViaCep(cepLimpo);
+        await cotarFretePorCep(cepLimpo);
         atualizarResumoCheckout();
       }
+    });
+  }
+
+  const chkUf = document.getElementById('chkUf');
+  if (chkUf) {
+    chkUf.addEventListener('input', () => {
+      chkUf.value = chkUf.value.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 2);
     });
   }
 
@@ -442,7 +510,6 @@ function renderizarCarrinho() {
   if (estado.carrinho.length === 0) {
     container.innerHTML = `<p style="color: var(--text-muted); text-align:center; margin-top: 24px;">Seu carrinho está vazio.</p>`;
     document.getElementById('valorSubtotal').textContent = 'R$ 0,00';
-    document.getElementById('valorFreteResumo').textContent = 'A calcular';
     document.getElementById('valorTotalCarrinho').textContent = 'R$ 0,00';
     if (btnIrCheckout) btnIrCheckout.disabled = true;
     return;
@@ -609,7 +676,7 @@ async function cotarFretePorCep(cepBruto) {
   estado.cepCotado = cep;
 
   const inputDrawer = document.getElementById('inputCepFrete');
-  if (inputDrawer) inputDrawer.value = cep;
+  if (inputDrawer) inputDrawer.value = formatarCep(cep);
 
   if (box) {
     box.textContent = `${cotacao.servico} — ${formatarMoeda(cotacao.valor)} (até ${cotacao.prazo_dias} dias úteis)`;
@@ -641,6 +708,12 @@ async function buscarEnderecoViaCep(cep) {
   }
 }
 
+function limparDestaquesErroCheckout() {
+  document.querySelectorAll('#formCheckout input').forEach((inp) => {
+    inp.style.borderColor = '';
+  });
+}
+
 function abrirCheckout() {
   if (estado.carrinho.length === 0) return;
 
@@ -648,6 +721,7 @@ function abrirCheckout() {
   const modal = document.getElementById('modalCheckout');
   if (!modal) return;
 
+  limparDestaquesErroCheckout();
   const erroBox = document.getElementById('checkoutErroBox');
   if (erroBox) {
     erroBox.textContent = '';
@@ -656,7 +730,7 @@ function abrirCheckout() {
 
   const chkCep = document.getElementById('chkCep');
   if (chkCep && estado.cepCotado && !chkCep.value) {
-    chkCep.value = estado.cepCotado;
+    chkCep.value = formatarCep(estado.cepCotado);
     buscarEnderecoViaCep(estado.cepCotado);
   }
 
@@ -712,15 +786,23 @@ async function submeterPedidoCheckout(e) {
   const erroBox = document.getElementById('checkoutErroBox');
   const btnConfirmar = document.getElementById('btnConfirmarPedido');
 
-  const mostrarErro = (msg) => {
-    erroBox.textContent = msg;
-    erroBox.classList.remove('hidden');
-  };
-
+  limparDestaquesErroCheckout();
   erroBox.classList.add('hidden');
 
+  const apontarErroCampo = (campoId, mensagem) => {
+    erroBox.textContent = mensagem;
+    erroBox.classList.remove('hidden');
+    if (campoId) {
+      const el = document.getElementById(campoId);
+      if (el) {
+        el.style.borderColor = '#EF4444';
+        el.focus();
+      }
+    }
+  };
+
   if (estado.carrinho.length === 0) {
-    mostrarErro('Seu carrinho está vazio.');
+    apontarErroCampo(null, 'Seu carrinho está vazio.');
     return;
   }
 
@@ -737,13 +819,53 @@ async function submeterPedidoCheckout(e) {
   const cidade = document.getElementById('chkCidade').value.trim();
   const formaPagamento = document.querySelector('input[name="formaPagamento"]:checked')?.value || 'PIX';
 
-  if (!nome || cpf.length !== 11 || whatsapp.length < 10 || !email.includes('@')) {
-    mostrarErro('Preencha seu nome completo, CPF (11 dígitos), WhatsApp com DDD e um e-mail válido.');
+  if (nome.length < 3 || !nome.includes(' ')) {
+    apontarErroCampo('chkNome', 'Informe seu nome e sobrenome completos.');
     return;
   }
 
-  if (cep.length !== 8 || !logradouro || !numero || !bairro || !cidade || uf.length !== 2) {
-    mostrarErro('Preencha o endereço completo de entrega (CEP, rua, número, bairro, cidade e UF).');
+  if (!validarCpf(cpf)) {
+    apontarErroCampo('chkCpf', 'CPF inválido. Verifique os 11 dígitos digitados.');
+    return;
+  }
+
+  if (whatsapp.length < 10 || whatsapp.length > 11) {
+    apontarErroCampo('chkWhatsapp', 'WhatsApp inválido. Informe o DDD + número com 10 ou 11 dígitos.');
+    return;
+  }
+
+  if (!validarEmail(email)) {
+    apontarErroCampo('chkEmail', 'E-mail inválido. Informe no formato nome@dominio.com.');
+    return;
+  }
+
+  if (cep.length !== 8) {
+    apontarErroCampo('chkCep', 'CEP inválido. Informe os 8 dígitos do CEP de entrega.');
+    return;
+  }
+
+  if (uf.length !== 2) {
+    apontarErroCampo('chkUf', 'Informe a sigla do Estado (UF) com 2 letras.');
+    return;
+  }
+
+  if (!logradouro) {
+    apontarErroCampo('chkLogradouro', 'Informe o nome da rua ou avenida.');
+    return;
+  }
+
+  if (!numero) {
+    apontarErroCampo('chkNumero', 'Informe o número do endereço de entrega.');
+    return;
+  }
+
+  if (!bairro) {
+    apontarErroCampo('chkBairro', 'Informe o bairro de entrega.');
+    return;
+  }
+
+  if (!cidade) {
+    apontarErroCampo('chkCidade', 'Informe a cidade de entrega.');
     return;
   }
 
@@ -775,7 +897,7 @@ async function submeterPedidoCheckout(e) {
       if (!resp.ok || !json.ok) {
         btnConfirmar.disabled = false;
         btnConfirmar.textContent = 'Confirmar Pedido';
-        mostrarErro(json.erro || 'Não foi possível concluir o pedido.');
+        apontarErroCampo(null, json.erro || 'Não foi possível concluir o pedido.');
         return;
       }
       pedidoConfirmado = json.pedido;
