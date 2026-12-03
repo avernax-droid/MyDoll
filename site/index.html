@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<!--
+================================================================================
+PROJETO: MyDoll - Cantinho da Boneca (cantinhodaboneca.com.br)
+ARQUIVO: site/index.html
+AUTOR: Antonio Verna Neto
+DATA: 03/12/2026
+DESCRIÇÃO: Página inicial provisória (em construção) da vitrine Cantinho da Boneca.
+HISTÓRICO DE MODIFICAÇÕES:
+- 03/12/2026: Criação da versão inicial provisória para publicação no Cloudflare Pages.
+================================================================================
+-->
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cantinho da Boneca — Em Breve</title>
+  <style>
+    :root {
+      --bg-primary: #0f1117;
+      --bg-card: #181b24;
+      --border-subtle: #2a2f3d;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent: #f472b6;
+      --accent-soft: rgba(244, 114, 182, 0.14);
+      --accent-gold: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top, #1b1e2b 0%, var(--bg-primary) 65%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 680px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 2.25rem 2rem;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(244, 114, 182, 0.35);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      margin-bottom: 1.25rem;
+    }
+
+    h1 {
+      font-size: clamp(1.75rem, 4vw, 2.35rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+      color: #ffffff;
+    }
+
+    h1 span {
+      color: var(--accent);
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1rem;
+      line-height: 1.55;
+      max-width: 520px;
+      margin: 0 auto 1.75rem auto;
+    }
+
+    .features {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.75rem;
+      text-align: left;
+    }
+
+    .feature-item {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 0.9rem;
+    }
+
+    .feature-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent-gold);
+      margin-bottom: 0.3rem;
+    }
+
+    .feature-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .footer {
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 1.1rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .domain {
+      color: var(--text-main);
+      font-weight: 500;
+    }
+
+    @media (max-width: 600px) {
+      .features {
+        grid-template-columns: 1fr;
+      }
+      .footer {
+        justify-content: center;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="badge">Vitrine em Preparação</div>
+    <h1>Cantinho da <span>Boneca</span></h1>
+    <p class="subtitle">
+      Camisetas infantis interativas com boneca personalizada e roupinhas trocáveis com velcro.
+      Estamos preparando a nossa vitrine digital com muito carinho.
+    </p>
+
+    <section class="features">
+      <div class="feature-item">
+        <div class="feature-title">Boneca Interativa</div>
+        <div class="feature-desc">Estampa exclusiva para brincar e vestir diretamente na camiseta.</div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-title">Troca com Velcro</div>
+        <div class="feature-desc">Vestidos e acessórios removíveis para combinar diferentes estilos.</div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-title">Personalização</div>
+        <div class="feature-desc">Monte o visual da sua boneca antes de finalizar o pedido.</div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span class="domain">cantinhodaboneca.com.br</span>
+      <span>Em breve no ar</span>
+    </footer>
+  </main>
+</body>
+</html>
