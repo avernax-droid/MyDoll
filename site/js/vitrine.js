@@ -10,17 +10,17 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/2026: Criação inicial com suporte ao schema do banco MyDoll.
   - 03/12/2026: Conectado ao formato real de site/data/produtos.json.
   - 03/12/2026: Substituição de "Sacola" por "Carrinho".
-  - 03/12/2026: Remoção do filtro de origem (chips) e correção definitiva do
-                campo de busca (normalização sem acentos + eventos input/search/keyup).
-  - 03/12/2026: Inclusão de seletor de variação, personalização, preço e botão
-                "Adicionar ao Carrinho" (ou WhatsApp/Afiliado) dentro do modal de
-                detalhes do produto.
+  - 03/12/2026: Remoção dos chips de origem e correção da busca sem acentos.
+  - 03/12/2026: Inclusão de variação, personalização e botão Adicionar ao
+                Carrinho dentro do modal de detalhes.
+  - 03/12/2026: Remoção dos botões de ação ("Adicionar ao Carrinho" e "Consultar
+                no WhatsApp") dos cards do catálogo; itens sem preço exibem
+                apenas "Preço em atualização" até conclusão do cadastro.
 ================================================================================
 */
 
 const API_BASE_URL = ''; // URL opcional do backend Flask para frete/pedidos/cliques
 const DATA_JSON_URL = 'data/produtos.json';
-const WHATSAPP_LOJA = '5513999999999'; // Substituir pelo número oficial do ateliê
 
 const estado = {
   produtos: [],
@@ -110,7 +110,7 @@ function formatarMoeda(valor) {
 
 function obterEstadoCompraProduto(prod) {
   const esgotado = prod.origem_tipo !== 'AFILIADO' && Number(prod.estoque_qtd) <= 0;
-  const sobConsulta = prod.origem_tipo === 'ESTOQUE_PROPRIO' && (prod.preco === null || prod.preco === undefined);
+  const semPreco = prod.preco === null || prod.preco === undefined || Number(prod.preco) <= 0;
 
   let varAtivaObj = null;
   let varEscolhida = null;
@@ -126,7 +126,7 @@ function obterEstadoCompraProduto(prod) {
     ? varAtivaObj.preco_override
     : prod.preco;
 
-  return { esgotado, sobConsulta, varEscolhida, varAtivaObj, precoEfetivo };
+  return { esgotado, semPreco, varEscolhida, varAtivaObj, precoEfetivo };
 }
 
 function renderizarVitrine() {
@@ -156,7 +156,7 @@ function renderizarVitrine() {
 }
 
 function montarCardProduto(prod) {
-  const { esgotado, sobConsulta, varEscolhida, precoEfetivo } = obterEstadoCompraProduto(prod);
+  const { esgotado, semPreco, varEscolhida, precoEfetivo } = obterEstadoCompraProduto(prod);
   const imgPrincipal = prod.imagem || (prod.imagens && prod.imagens[0]) || 'assets/logo/logo_android.png';
 
   let badgeHtml = '';
@@ -185,29 +185,13 @@ function montarCardProduto(prod) {
     `;
   }
 
-  const personalizacaoHtml = prod.origem_tipo === 'MYDOLL_DTF'
-    ? `<div class="card-personalizacao">
-         <input type="text" id="pers-${prod.id}" maxlength="100" placeholder="Nome para estampa (opcional)">
-       </div>`
-    : '';
-
   let precoHtml = '';
-  let botaoHtml = '';
-  let avisoHtml = '';
-
-  if (prod.origem_tipo === 'AFILIADO') {
-    precoHtml = precoEfetivo ? `<div class="card-price">${formatarMoeda(precoEfetivo)}</div>` : '';
-    botaoHtml = `<button type="button" class="btn-secondary btn-full" onclick="abrirAfiliado(${prod.id})">Ver na ${prod.plataforma_afiliado || 'Loja Parceira'} ↗</button>`;
-    avisoHtml = `<div class="aviso-afiliado">${prod.aviso_legal || ''}</div>`;
-  } else if (esgotado) {
-    precoHtml = `<div class="card-price">${precoEfetivo ? formatarMoeda(precoEfetivo) : 'Indisponível'}</div>`;
-    botaoHtml = `<button type="button" class="btn-primary btn-full" disabled>Esgotado</button>`;
-  } else if (sobConsulta) {
-    precoHtml = `<div class="card-price consulta">Valor sob consulta</div>`;
-    botaoHtml = `<button type="button" class="btn-secondary btn-full" onclick="consultarWhatsApp(${prod.id})">Consultar no WhatsApp</button>`;
+  if (esgotado) {
+    precoHtml = `<div class="card-price" style="color:var(--text-muted); font-size:0.86rem;">Esgotado</div>`;
+  } else if (semPreco) {
+    precoHtml = `<div class="card-price consulta">Preço em definição</div>`;
   } else {
     precoHtml = `<div class="card-price">${formatarMoeda(precoEfetivo)}</div>`;
-    botaoHtml = `<button type="button" class="btn-primary btn-full" onclick="adicionarCarrinho(${prod.id})">Adicionar ao Carrinho</button>`;
   }
 
   const qtdFotos = prod.imagens ? prod.imagens.length : 0;
@@ -228,11 +212,8 @@ function montarCardProduto(prod) {
         <h3 class="card-title" onclick="abrirDetalhes(${prod.id})">${prod.titulo}</h3>
         <div class="card-compat" title="${prod.tamanho_boneca || ''}">${prod.tamanho_boneca || ''}</div>
         ${variacoesHtml}
-        ${personalizacaoHtml}
         <div class="card-footer">
           ${precoHtml}
-          ${botaoHtml}
-          ${avisoHtml}
         </div>
       </div>
     </article>
@@ -245,15 +226,6 @@ window.selecionarVariacao = function (produtoId, tamanho, atualizarModal = false
   if (atualizarModal) {
     abrirDetalhes(produtoId);
   }
-};
-
-window.consultarWhatsApp = function (produtoId) {
-  const prod = estado.produtos.find(p => p.id === produtoId);
-  if (!prod) return;
-  const tam = estado.variacoesEscolhidas[prod.id];
-  const detalheTam = tam ? ` - Tamanho ${tam}` : '';
-  const msg = encodeURIComponent(`Olá! Gostaria de consultar o valor e disponibilidade do item: ${prod.titulo}${detalheTam} (SKU: ${prod.sku}).`);
-  window.open(`https://wa.me/${WHATSAPP_LOJA}?text=${msg}`, '_blank', 'noopener');
 };
 
 window.abrirAfiliado = async function (produtoId) {
@@ -274,9 +246,12 @@ window.abrirAfiliado = async function (produtoId) {
   window.open(prod.link_afiliado, '_blank', 'noopener');
 };
 
-window.adicionarCarrinho = function (produtoId, origem = 'card') {
+window.adicionarCarrinho = function (produtoId) {
   const prod = estado.produtos.find(p => p.id === produtoId);
   if (!prod) return;
+
+  const { semPreco } = obterEstadoCompraProduto(prod);
+  if (semPreco) return;
 
   const tamanhoEscolhido = estado.variacoesEscolhidas[prod.id] || null;
   const variacaoObj = (prod.variacoes && tamanhoEscolhido)
@@ -288,10 +263,7 @@ window.adicionarCarrinho = function (produtoId, origem = 'card') {
     : Number(prod.preco);
 
   const inputPersModal = document.getElementById(`modal-pers-${prod.id}`);
-  const inputPersCard = document.getElementById(`pers-${prod.id}`);
-  const personalizacao = (origem === 'modal' && inputPersModal)
-    ? inputPersModal.value.trim()
-    : (inputPersCard ? inputPersCard.value.trim() : '');
+  const personalizacao = inputPersModal ? inputPersModal.value.trim() : '';
 
   const chaveItem = `${prod.id}-${tamanhoEscolhido || 'base'}-${personalizacao}`;
   const existente = estado.carrinho.find(i => i.chave === chaveItem);
@@ -394,7 +366,7 @@ window.abrirDetalhes = function (produtoId) {
   const prod = estado.produtos.find(p => p.id === produtoId);
   if (!prod) return;
 
-  const { esgotado, sobConsulta, varEscolhida, precoEfetivo } = obterEstadoCompraProduto(prod);
+  const { esgotado, semPreco, varEscolhida, precoEfetivo } = obterEstadoCompraProduto(prod);
 
   const fotos = (prod.imagens && prod.imagens.length > 0)
     ? prod.imagens
@@ -436,23 +408,22 @@ window.abrirDetalhes = function (produtoId) {
   let acaoModalHtml = '';
   if (prod.origem_tipo === 'AFILIADO') {
     acaoModalHtml = `
-      ${precoEfetivo ? `<div style="font-size:1.35rem; font-weight:800;">${formatarMoeda(precoEfetivo)}</div>` : ''}
+      ${!semPreco ? `<div style="font-size:1.35rem; font-weight:800;">${formatarMoeda(precoEfetivo)}</div>` : ''}
       <button type="button" class="btn-secondary btn-full" onclick="abrirAfiliado(${prod.id})">Ver na ${prod.plataforma_afiliado || 'Loja Parceira'} ↗</button>
     `;
   } else if (esgotado) {
     acaoModalHtml = `
-      <div style="font-size:1.1rem; font-weight:700; color:var(--text-muted);">Produto Esgotado</div>
+      <div style="font-size:1.05rem; font-weight:700; color:var(--text-muted);">Produto Esgotado</div>
       <button type="button" class="btn-primary btn-full" disabled>Esgotado</button>
     `;
-  } else if (sobConsulta) {
+  } else if (semPreco) {
     acaoModalHtml = `
-      <div style="font-size:1.1rem; font-weight:700; color:var(--primary);">Valor sob consulta</div>
-      <button type="button" class="btn-secondary btn-full" onclick="consultarWhatsApp(${prod.id})">Consultar no WhatsApp</button>
+      <div style="font-size:1rem; font-weight:700; color:var(--primary);">Preço em definição (cadastro em atualização)</div>
     `;
   } else {
     acaoModalHtml = `
       <div style="font-size:1.4rem; font-weight:800; color:#FFFFFF;">${formatarMoeda(precoEfetivo)}</div>
-      <button type="button" class="btn-primary btn-full" onclick="adicionarCarrinho(${prod.id}, 'modal')">Adicionar ao Carrinho</button>
+      <button type="button" class="btn-primary btn-full" onclick="adicionarCarrinho(${prod.id})">Adicionar ao Carrinho</button>
     `;
   }
 
@@ -460,7 +431,7 @@ window.abrirDetalhes = function (produtoId) {
   box.innerHTML = `
     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; align-items:start;">
       <div>
-        <img id="modalFotoPrincipal" src="${fotos[0]}" alt="${prod.titulo}" style="width:100%; border-radius:12px; background:#12151C;">
+        <img id="modalFotoPrincipal" src="${fotos[0]}" alt="${prod.titulo}" style="width:100%; border-radius:12px; background:#FFFFFF;">
         ${miniaturasHtml}
       </div>
       <div style="display:flex; flex-direction:column; gap:10px;">
