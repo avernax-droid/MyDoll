@@ -30,12 +30,17 @@ HISTÓRICO DE MODIFICAÇÕES:
                 WhatsApp ((00) 00000-0000) e CEP (00000-000), validação dos
                 dígitos verificadores do CPF, validação de formato de e-mail e
                 mensagens de erro específicas apontando o campo exato.
+  - 03/12/2026: Implementado gerador de Pix Copia e Cola (BR Code EMV + CRC16)
+                e QR Code visual para cantinhodabonecacdb@gmail.com com valor
+                do pedido e feedback visual no botão Copiar.
 ================================================================================
 */
 
 const API_BASE_URL = ''; // Ex.: 'https://api.cantinhodaboneca.com.br' quando o túnel Flask estiver ativo
 const DATA_JSON_URL = 'data/produtos.json';
 const CHAVE_PIX_PADRAO = 'cantinhodabonecacdb@gmail.com';
+const PIX_RECEBEDOR_NOME = 'CANTINHO DA BONECA';
+const PIX_RECEBEDOR_CIDADE = 'GUARUJA';
 
 const estado = {
   produtos: [],
@@ -108,6 +113,73 @@ function validarCpf(cpfBruto) {
 
 function validarEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(email || '').trim());
+}
+
+/* GERADOR DE PIX COPIA E COLA (BR CODE EMV / BANCO CENTRAL) */
+function emvCampo(id, valor) {
+  const str = String(valor);
+  const tam = String(str.length).padStart(2, '0');
+  return `${id}${tam}${str}`;
+}
+
+function calcularCrc16Pix(payload) {
+  let crc = 0xFFFF;
+  for (let i = 0; i < payload.length; i++) {
+    crc ^= payload.charCodeAt(i) << 8;
+    for (let j = 0; j < 8; j++) {
+      if ((crc & 0x8000) !== 0) {
+        crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
+      } else {
+        crc = (crc << 1) & 0xFFFF;
+      }
+    }
+  }
+  return crc.toString(16).toUpperCase().padStart(4, '0');
+}
+
+function gerarPayloadPixBrCode({ chave, valor, txid, nomeRecebedor, cidadeRecebedor }) {
+  const gui = emvCampo('00', 'br.gov.bcb.pix');
+  const chaveEmv = emvCampo('01', String(chave || CHAVE_PIX_PADRAO).trim());
+  const merchantAccount = emvCampo('26', `${gui}${chaveEmv}`);
+
+  const nomeLimpo = String(nomeRecebedor || PIX_RECEBEDOR_NOME)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9 ]/g, '')
+    .toUpperCase()
+    .trim()
+    .slice(0, 25) || 'CANTINHO DA BONECA';
+
+  const cidadeLimpa = String(cidadeRecebedor || PIX_RECEBEDOR_CIDADE)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9 ]/g, '')
+    .toUpperCase()
+    .trim()
+    .slice(0, 15) || 'GUARUJA';
+
+  const txidLimpo = String(txid || '***')
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .toUpperCase()
+    .slice(0, 25) || '***';
+
+  const valorFormatado = Number(valor || 0).toFixed(2);
+  const additionalData = emvCampo('62', emvCampo('05', txidLimpo));
+
+  const semCrc = [
+    emvCampo('00', '01'),
+    merchantAccount,
+    emvCampo('52', '0000'),
+    emvCampo('53', '986'),
+    Number(valor) > 0 ? emvCampo('54', valorFormatado) : '',
+    emvCampo('58', 'BR'),
+    emvCampo('59', nomeLimpo),
+    emvCampo('60', cidadeLimpa),
+    additionalData,
+    '6304'
+  ].join('');
+
+  return `${semCrc}${calcularCrc16Pix(semCrc)}`;
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -947,15 +1019,36 @@ async function submeterPedidoCheckout(e) {
 function renderizarConfirmacaoPedido(pedido) {
   const container = document.getElementById('checkoutConteudo');
   const chavePix = pedido.chave_pix || CHAVE_PIX_PADRAO;
+  const pixCopiaECola = gerarPayloadPixBrCode({
+    chave: chavePix,
+    valor: pedido.valor_total,
+    txid: pedido.codigo_pedido,
+    nomeRecebedor: PIX_RECEBEDOR_NOME,
+    cidadeRecebedor: PIX_RECEBEDOR_CIDADE
+  });
 
   const blocoPagamento = pedido.forma_pagamento === 'PIX'
     ? `
       <div class="pix-box-confirmacao">
-        <strong style="color:var(--primary); font-size:0.92rem;">Pagamento via Pix — ${formatarMoeda(pedido.valor_total)}</strong>
-        <span style="font-size:0.82rem; color:var(--text-muted);">Copie a chave Pix abaixo para concluir o pagamento e envie o comprovante para nosso WhatsApp/e-mail informando o número do pedido:</span>
-        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <code id="textoChavePix" style="background:var(--bg-card); padding:6px 10px; border-radius:6px; border:1px solid var(--border-subtle); color:#FFFFFF; font-size:0.86rem;">${chavePix}</code>
-          <button type="button" class="btn-secondary" onclick="copiarChavePix()">Copiar Chave Pix</button>
+        <strong style="color:var(--primary); font-size:0.95rem;">Pagamento via Pix — ${formatarMoeda(pedido.valor_total)}</strong>
+        <span style="font-size:0.82rem; color:var(--text-muted);">
+          Escaneie o QR Code abaixo pelo aplicativo do seu banco ou copie o código <strong>Pix Copia e Cola</strong> (o valor e o número do pedido já vão preenchidos):
+        </span>
+
+        <div style="display:flex; gap:16px; align-items:center; flex-wrap:wrap; margin-top:4px;">
+          <div id="qrCodePixContainer" style="background:#FFFFFF; padding:10px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;"></div>
+
+          <div style="flex:1; min-width:220px; display:flex; flex-direction:column; gap:8px;">
+            <div style="font-size:0.8rem; color:#E2E8F0;">
+              <strong>Chave Pix (E-mail):</strong> ${chavePix}
+            </div>
+            <label for="textoPixCopiaCola" style="font-size:0.75rem; color:var(--text-muted);">Código Pix Copia e Cola:</label>
+            <textarea id="textoPixCopiaCola" readonly rows="3" style="width:100%; background:var(--bg-card); color:#FFFFFF; border:1px solid var(--border-subtle); border-radius:6px; padding:7px 9px; font-size:0.75rem; font-family:monospace; resize:none;">${pixCopiaECola}</textarea>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" id="btnCopiarPix" class="btn-primary" onclick="copiarChavePix()">Copiar Código Pix</button>
+              <button type="button" id="btnCopiarEmailPix" class="btn-secondary" onclick="copiarEmailChavePix('${chavePix}')">Copiar Chave E-mail</button>
+            </div>
+          </div>
         </div>
       </div>
     `
@@ -978,12 +1071,74 @@ function renderizarConfirmacaoPedido(pedido) {
       <button type="button" class="btn-primary" onclick="voltarPaginaInicial()">← Voltar para a Página Inicial</button>
     </div>
   `;
+
+  if (pedido.forma_pagamento === 'PIX') {
+    const qrBox = document.getElementById('qrCodePixContainer');
+    if (qrBox && typeof QRCode !== 'undefined') {
+      qrBox.innerHTML = '';
+      new QRCode(qrBox, {
+        text: pixCopiaECola,
+        width: 156,
+        height: 156,
+        colorDark: '#0F1115',
+        colorLight: '#FFFFFF',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+  }
+}
+
+function copiarTextoComFallback(texto, botaoId, textoConfirmacao) {
+  const finalizarFeedback = () => {
+    const btn = document.getElementById(botaoId);
+    if (!btn) return;
+    const original = btn.textContent;
+    btn.textContent = textoConfirmacao;
+    btn.style.background = '#10B981';
+    btn.style.color = '#0F1115';
+    btn.style.borderColor = '#10B981';
+    setTimeout(() => {
+      btn.textContent = original;
+      btn.style.background = '';
+      btn.style.color = '';
+      btn.style.borderColor = '';
+    }, 3000);
+  };
+
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(texto).then(finalizarFeedback).catch(() => {
+      copiarViaTextareaTemporario(texto, finalizarFeedback);
+    });
+  } else {
+    copiarViaTextareaTemporario(texto, finalizarFeedback);
+  }
+}
+
+function copiarViaTextareaTemporario(texto, callback) {
+  const aux = document.createElement('textarea');
+  aux.value = texto;
+  aux.style.position = 'fixed';
+  aux.style.opacity = '0';
+  document.body.appendChild(aux);
+  aux.focus();
+  aux.select();
+  try {
+    document.execCommand('copy');
+    if (callback) callback();
+  } catch (_) {
+    // ignore
+  }
+  document.body.removeChild(aux);
 }
 
 window.copiarChavePix = function () {
-  const el = document.getElementById('textoChavePix');
+  const el = document.getElementById('textoPixCopiaCola');
   if (!el) return;
-  navigator.clipboard?.writeText(el.textContent.trim()).catch(() => {});
+  copiarTextoComFallback(el.value.trim(), 'btnCopiarPix', '✓ Código Pix Copiado!');
+};
+
+window.copiarEmailChavePix = function (emailChave) {
+  copiarTextoComFallback(String(emailChave || CHAVE_PIX_PADRAO).trim(), 'btnCopiarEmailPix', '✓ E-mail Copiado!');
 };
 
 function abrirMeusPedidos() {
