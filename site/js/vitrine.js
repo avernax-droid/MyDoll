@@ -20,6 +20,8 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/2026: Adicionado botão "Voltar para a Página Inicial" dentro do modal
                 de produto e botão contextual (#btnVoltarFiltro) sempre que uma
                 categoria ou pesquisa estiver ativa.
+  - 03/12/2026: Aplicado fundo gradiente escuro e object-fit contain tanto na
+                foto principal quanto nas miniaturas do modal de detalhes.
 ================================================================================
 */
 
@@ -424,7 +426,7 @@ window.abrirDetalhes = function (produtoId) {
          ${fotos.map((src, idx) => `
            <img src="${src}" alt="Foto ${idx + 1}"
              onclick="document.getElementById('modalFotoPrincipal').src='${src}'"
-             style="width:54px; height:54px; object-fit:cover; border-radius:8px; cursor:pointer; border:1px solid var(--border-subtle);">
+             style="width:54px; height:54px; object-fit:contain; padding:3px; background:radial-gradient(circle, #252A36 0%, #14171F 100%); border-radius:8px; cursor:pointer; border:1px solid var(--border-subtle);">
          `).join('')}
        </div>`
     : '';
@@ -478,7 +480,7 @@ window.abrirDetalhes = function (produtoId) {
   box.innerHTML = `
     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; align-items:start;">
       <div>
-        <img id="modalFotoPrincipal" src="${fotos[0]}" alt="${prod.titulo}" style="width:100%; border-radius:12px; background:radial-gradient(circle, #252A36 0%, #14171F 100%);">
+        <img id="modalFotoPrincipal" src="${fotos[0]}" alt="${prod.titulo}" style="width:100%; border-radius:12px; padding:8px; object-fit:contain; background:radial-gradient(circle, #252A36 0%, #14171F 100%);">
         ${miniaturasHtml}
       </div>
       <div style="display:flex; flex-direction:column; gap:10px;">
