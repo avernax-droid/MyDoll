@@ -25,6 +25,11 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/2026: Atualizado versionamento para (?v=20261203-7) em style.css e
                 vitrine.js para forçar atualização imediata do modal sem fundo
                 branco no Cloudflare Pages e navegador.
+  - 03/12/2026: Atualizado versionamento para (?v=20261203-8) para aplicar a
+                ampliação do logo (92x92px) no canto superior esquerdo.
+  - 03/12/2026: Removida a opção visível "Todas as Categorias (Início)" do menu
+                suspenso, mantendo "Categorias" apenas como placeholder oculto
+                (selected disabled hidden) e atualizando para (?v=20261203-9).
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -37,7 +42,7 @@ HISTÓRICO DE MODIFICAÇÕES:
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261203-7">
+  <link rel="stylesheet" href="css/style.css?v=20261203-9">
 </head>
 <body>
 
@@ -91,7 +96,7 @@ HISTÓRICO DE MODIFICAÇÕES:
 
         <div class="filtro-categoria">
           <select id="selectCategoria" aria-label="Filtrar por categoria">
-            <option value="TODAS">Todas as Categorias (Início)</option>
+            <option value="TODAS" selected disabled hidden>Categorias</option>
             <option value="Camisetas Interativas">Camisetas Interativas</option>
             <option value="Kits - Roupinhas">Kits - Roupinhas</option>
             <option value="Acessórios">Acessórios</option>
@@ -182,6 +187,6 @@ HISTÓRICO DE MODIFICAÇÕES:
     </div>
   </footer>
 
-  <script src="js/vitrine.js?v=20261203-7"></script>
+  <script src="js/vitrine.js?v=20261203-9"></script>
 </body>
 </html>

@@ -18,6 +18,8 @@ HISTÓRICO DE MODIFICAÇÕES:
                 seletor de categorias para retorno rápido à página inicial.
   - 03/12/2026: Substituído fundo branco de .card-thumb por gradiente grafite
                 suave para destacar os produtos PNG com fundo transparente.
+  - 03/12/2026: Ampliado o logo no canto superior esquerdo (.brand-logo) para
+                92x92px no desktop (74x74px no mobile) para maior destaque.
 ================================================================================
 */
 
@@ -86,7 +88,7 @@ body {
 .brand {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   text-decoration: none;
   color: #FFFFFF;
   flex-shrink: 0;
@@ -94,8 +96,8 @@ body {
 }
 
 .brand-logo {
-  width: 72px;
-  height: 72px;
+  width: 92px;
+  height: 92px;
   object-fit: contain;
   border-radius: 50%;
   background: radial-gradient(circle, #252A36 0%, #14171F 100%);
@@ -111,16 +113,16 @@ body {
 .brand-title {
   color: #FFFFFF;
   font-weight: 800;
-  font-size: 1.3rem;
+  font-size: 1.38rem;
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
 
 .brand-email {
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 500;
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 /* CAMPO DE BUSCA COM ÍCONE LUPA */
@@ -667,6 +669,10 @@ body {
 @media (max-width: 760px) {
   .topbar-inner {
     flex-wrap: wrap;
+  }
+  .brand-logo {
+    width: 74px;
+    height: 74px;
   }
   .search-box {
     order: 3;
