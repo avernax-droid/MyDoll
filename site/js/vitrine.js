@@ -18,12 +18,14 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/2026: Implementada função voltarPaginaInicial() ligada à marca no topo,
                 ao botão "Início" e ao carrinho.
   - 03/12/2026: Adicionado botão "Voltar para a Página Inicial" dentro do modal
-                de produto e botão contextual (#btnVoltarFiltro) sempre que uma
-                categoria ou pesquisa estiver ativa.
+                de produto e botão contextual (#btnVoltarFiltro).
   - 03/12/2026: Aplicado fundo gradiente escuro e object-fit contain tanto na
                 foto principal quanto nas miniaturas do modal de detalhes.
   - 03/12/2026: Implementados fluxo completo de Checkout (ViaCEP, frete, Pix/
                 PagSeguro, navegação com Enter) e consulta de Meus Pedidos.
+  - 03/12/2026: Adicionados controles de alterar quantidade (- / +) e excluir
+                item tanto no Carrinho quanto no Resumo do Checkout, além do
+                campo CPF obrigatório em "1. Seus Dados".
 ================================================================================
 */
 
@@ -161,6 +163,13 @@ function bindEventos() {
   document.getElementById('btnCalcularFrete').addEventListener('click', () => {
     cotarFretePorCep(inputCep.value);
   });
+
+  const chkCpf = document.getElementById('chkCpf');
+  if (chkCpf) {
+    chkCpf.addEventListener('input', () => {
+      chkCpf.value = somenteDigitos(chkCpf.value);
+    });
+  }
 
   const chkCep = document.getElementById('chkCep');
   if (chkCep) {
@@ -433,6 +442,7 @@ function renderizarCarrinho() {
   if (estado.carrinho.length === 0) {
     container.innerHTML = `<p style="color: var(--text-muted); text-align:center; margin-top: 24px;">Seu carrinho está vazio.</p>`;
     document.getElementById('valorSubtotal').textContent = 'R$ 0,00';
+    document.getElementById('valorFreteResumo').textContent = 'A calcular';
     document.getElementById('valorTotalCarrinho').textContent = 'R$ 0,00';
     if (btnIrCheckout) btnIrCheckout.disabled = true;
     return;
@@ -442,16 +452,23 @@ function renderizarCarrinho() {
 
   container.innerHTML = estado.carrinho.map((item, idx) => `
     <div class="carrinho-item">
-      <div>
-        <strong style="font-size:0.88rem; display:block;">${item.titulo}</strong>
-        <span style="font-size:0.78rem; color:var(--text-muted);">
-          ${item.variacao_nome ? `Tam: ${item.variacao_nome} • ` : ''}Qtd: ${item.quantidade}
+      <div style="flex:1;">
+        <strong style="font-size:0.86rem; display:block;">${item.titulo}</strong>
+        <span style="font-size:0.76rem; color:var(--text-muted);">
+          ${item.variacao_nome ? `Tam: ${item.variacao_nome} • ` : ''}Unit.: ${formatarMoeda(item.preco_unitario)}
           ${item.personalizacao_texto ? `<br>Estampa: "${item.personalizacao_texto}"` : ''}
         </span>
+        <div class="carrinho-item-controles">
+          <div class="qtd-stepper">
+            <button type="button" class="qtd-btn" aria-label="Diminuir quantidade" onclick="alterarQuantidadeItem(${idx}, -1)">−</button>
+            <span class="qtd-valor">${item.quantidade}</span>
+            <button type="button" class="qtd-btn" aria-label="Aumentar quantidade" onclick="alterarQuantidadeItem(${idx}, 1)">+</button>
+          </div>
+          <button type="button" class="btn-danger-mini" onclick="removerItemCarrinho(${idx})">Excluir</button>
+        </div>
       </div>
-      <div style="text-align:right;">
-        <strong style="color:var(--primary); display:block;">${formatarMoeda(item.preco_unitario * item.quantidade)}</strong>
-        <button type="button" class="btn-ghost" style="padding:2px 7px; font-size:0.75rem; margin-top:4px;" onclick="removerItemCarrinho(${idx})">Remover</button>
+      <div style="text-align:right; flex-shrink:0;">
+        <strong style="color:var(--primary); font-size:0.9rem; display:block;">${formatarMoeda(item.preco_unitario * item.quantidade)}</strong>
       </div>
     </div>
   `).join('');
@@ -459,10 +476,57 @@ function renderizarCarrinho() {
   atualizarTotaisCarrinho();
 }
 
-window.removerItemCarrinho = function (index) {
+window.alterarQuantidadeItem = async function (index, delta) {
+  const item = estado.carrinho[index];
+  if (!item) return;
+
+  const novaQtd = Number(item.quantidade) + delta;
+  if (novaQtd <= 0) {
+    estado.carrinho.splice(index, 1);
+  } else {
+    item.quantidade = novaQtd;
+  }
+
+  salvarCarrinho();
+
+  if (estado.carrinho.length === 0) {
+    estado.freteSelecionado = null;
+    renderizarCarrinho();
+    fecharCheckout();
+    return;
+  }
+
+  if (estado.cepCotado && estado.cepCotado.length === 8) {
+    await cotarFretePorCep(estado.cepCotado);
+  }
+
+  renderizarCarrinho();
+  const modalChk = document.getElementById('modalCheckout');
+  if (modalChk && !modalChk.classList.contains('hidden')) {
+    atualizarResumoCheckout();
+  }
+};
+
+window.removerItemCarrinho = async function (index) {
   estado.carrinho.splice(index, 1);
   salvarCarrinho();
+
+  if (estado.carrinho.length === 0) {
+    estado.freteSelecionado = null;
+    renderizarCarrinho();
+    fecharCheckout();
+    return;
+  }
+
+  if (estado.cepCotado && estado.cepCotado.length === 8) {
+    await cotarFretePorCep(estado.cepCotado);
+  }
+
   renderizarCarrinho();
+  const modalChk = document.getElementById('modalCheckout');
+  if (modalChk && !modalChk.classList.contains('hidden')) {
+    atualizarResumoCheckout();
+  }
 };
 
 function calcularPesoTotalCarrinho() {
@@ -611,10 +675,20 @@ function fecharCheckout() {
 function atualizarResumoCheckout() {
   const listaBox = document.getElementById('checkoutResumoItens');
   if (listaBox) {
-    listaBox.innerHTML = estado.carrinho.map(item => `
-      <div class="checkout-item-linha">
-        <span>${item.quantidade}x ${item.titulo}${item.variacao_nome ? ` (${item.variacao_nome})` : ''}</span>
-        <strong>${formatarMoeda(item.preco_unitario * item.quantidade)}</strong>
+    listaBox.innerHTML = estado.carrinho.map((item, idx) => `
+      <div class="checkout-item-card">
+        <div class="checkout-item-linha">
+          <span>${item.titulo}${item.variacao_nome ? ` (${item.variacao_nome})` : ''}</span>
+          <strong style="color:var(--primary); flex-shrink:0;">${formatarMoeda(item.preco_unitario * item.quantidade)}</strong>
+        </div>
+        <div class="checkout-item-acoes">
+          <div class="qtd-stepper">
+            <button type="button" class="qtd-btn" aria-label="Diminuir quantidade" onclick="alterarQuantidadeItem(${idx}, -1)">−</button>
+            <span class="qtd-valor">${item.quantidade}</span>
+            <button type="button" class="qtd-btn" aria-label="Aumentar quantidade" onclick="alterarQuantidadeItem(${idx}, 1)">+</button>
+          </div>
+          <button type="button" class="btn-danger-mini" onclick="removerItemCarrinho(${idx})">Excluir</button>
+        </div>
       </div>
     `).join('');
   }
@@ -645,7 +719,13 @@ async function submeterPedidoCheckout(e) {
 
   erroBox.classList.add('hidden');
 
+  if (estado.carrinho.length === 0) {
+    mostrarErro('Seu carrinho está vazio.');
+    return;
+  }
+
   const nome = document.getElementById('chkNome').value.trim();
+  const cpf = somenteDigitos(document.getElementById('chkCpf').value);
   const whatsapp = somenteDigitos(document.getElementById('chkWhatsapp').value);
   const email = document.getElementById('chkEmail').value.trim().toLowerCase();
   const cep = somenteDigitos(document.getElementById('chkCep').value);
@@ -657,8 +737,8 @@ async function submeterPedidoCheckout(e) {
   const cidade = document.getElementById('chkCidade').value.trim();
   const formaPagamento = document.querySelector('input[name="formaPagamento"]:checked')?.value || 'PIX';
 
-  if (!nome || whatsapp.length < 10 || !email.includes('@')) {
-    mostrarErro('Preencha seu nome completo, WhatsApp com DDD e um e-mail válido.');
+  if (!nome || cpf.length !== 11 || whatsapp.length < 10 || !email.includes('@')) {
+    mostrarErro('Preencha seu nome completo, CPF (11 dígitos), WhatsApp com DDD e um e-mail válido.');
     return;
   }
 
@@ -676,7 +756,7 @@ async function submeterPedidoCheckout(e) {
   btnConfirmar.textContent = 'Registrando pedido...';
 
   const payload = {
-    cliente: { nome, whatsapp, email },
+    cliente: { nome, cpf, whatsapp, email },
     endereco: { cep, logradouro, numero, complemento, bairro, cidade, uf },
     forma_pagamento: formaPagamento,
     itens: estado.carrinho
@@ -714,6 +794,7 @@ async function submeterPedidoCheckout(e) {
     pedidoConfirmado = {
       codigo_pedido: `CDB-${agora.getFullYear()}${String(agora.getMonth() + 1).padStart(2, '0')}${String(agora.getDate()).padStart(2, '0')}-${randHex}`,
       cliente_nome: nome,
+      cliente_cpf: cpf,
       cliente_whatsapp: whatsapp,
       cliente_email: email,
       status: 'AGUARDANDO_PAGAMENTO',
