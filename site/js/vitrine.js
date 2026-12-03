@@ -478,7 +478,7 @@ window.abrirDetalhes = function (produtoId) {
   box.innerHTML = `
     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; align-items:start;">
       <div>
-        <img id="modalFotoPrincipal" src="${fotos[0]}" alt="${prod.titulo}" style="width:100%; border-radius:12px; background:#FFFFFF;">
+        <img id="modalFotoPrincipal" src="${fotos[0]}" alt="${prod.titulo}" style="width:100%; border-radius:12px; background:radial-gradient(circle, #252A36 0%, #14171F 100%);">
         ${miniaturasHtml}
       </div>
       <div style="display:flex; flex-direction:column; gap:10px;">
