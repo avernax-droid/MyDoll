@@ -4,101 +4,30 @@ ARQUIVO: site/js/vitrine.js
 PROJETO: Cantinho da Boneca (MyDoll)
 AUTOR: Antonio Verna Neto
 DATA CRIAÇÃO: 03/12/2026
-DESCRIÇÃO: Lógica da vitrine estática: filtros (origem/categoria/busca),
-           cards híbridos (MYDOLL_DTF, ESTOQUE_PROPRIO, AFILIADO),
-           sacola local e preparação de integração com API Flask.
+DESCRIÇÃO: Lógica da vitrine estática conectada ao arquivo data/produtos.json
+           gerado pelo backoffice (app/admin.py -> /exportar e /atualizar-vitrine).
 HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/2026: Criação inicial com suporte ao schema do banco MyDoll.
+  - 03/12/2026: Conectado ao formato real de site/data/produtos.json (chaves
+                produtos, imagem, imagens, tamanho, medida_boneca e destaque).
 ================================================================================
 */
 
-const API_BASE_URL = ''; // Será preenchido com a URL do backend Flask (Cloudflare Tunnel/VPS)
+const API_BASE_URL = ''; // URL opcional do backend Flask para frete/pedidos/cliques
+const DATA_JSON_URL = 'data/produtos.json';
 const WHATSAPP_LOJA = '5513999999999'; // Substituir pelo número oficial do ateliê
-
-// Catálogo inicial de demonstração alinhado às colunas das tabelas produtos e produto_variacoes
-// Quando API_BASE_URL estiver ativo, será substituído por GET /api/produtos
-const CATALOGO_FALLBACK = [
-  {
-    id: 1,
-    sku: 'MD-DTF-001',
-    titulo: 'Camiseta Interativa Boneca Tech + 3 Looks Velcro',
-    categoria: 'Camisetas Interativas',
-    origem_tipo: 'MYDOLL_DTF',
-    preco: 69.90,
-    estoque_qtd: 15,
-    tamanho_boneca: 'Boneca 22cm estampada',
-    material: 'Algodão 100% penteado + DTF alta durabilidade',
-    conteudo_embalagem: '1 Camiseta infantil + 3 roupinhas com velcro',
-    descricao: 'Camiseta interativa exclusiva Cantinho da Boneca para vestir e trocar os looks diretamente na estampa.',
-    imagem_principal: 'assets/logo/logo_android.png',
-    variacoes: [
-      { id: 101, nome_variacao: 'Tam 4', estoque_qtd: 5, preco_override: null },
-      { id: 102, nome_variacao: 'Tam 6', estoque_qtd: 6, preco_override: null },
-      { id: 103, nome_variacao: 'Tam 8', estoque_qtd: 4, preco_override: null }
-    ]
-  },
-  {
-    id: 2,
-    sku: 'CB-KIT-014',
-    titulo: 'Kit Passeio Completo Vestido Floral + Sapatinho',
-    categoria: 'Kits - Roupinhas',
-    origem_tipo: 'ESTOQUE_PROPRIO',
-    preco: 44.90,
-    estoque_qtd: 8,
-    tamanho_boneca: 'Baby Alive / 30 a 35cm',
-    material: 'Tricoline 100% algodão',
-    conteudo_embalagem: '1 Vestido, 1 tiara e 1 par de sapatinhos',
-    descricao: 'Acabamento artesanal com fechamento prático em velcro nas costas.',
-    imagem_principal: 'assets/logo/logo_android.png',
-    variacoes: [
-      { id: 201, nome_variacao: 'P (30cm)', estoque_qtd: 3, preco_override: null },
-      { id: 202, nome_variacao: 'M (35cm)', estoque_qtd: 5, preco_override: null },
-      { id: 203, nome_variacao: 'G (42cm)', estoque_qtd: 0, preco_override: null }
-    ]
-  },
-  {
-    id: 3,
-    sku: 'CB-MAT-009',
-    titulo: 'Enxoval Maternidade Sob Medida Reborn',
-    categoria: 'Kits - Maternidade',
-    origem_tipo: 'ESTOQUE_PROPRIO',
-    preco: null, // Valor sob consulta -> redireciona para WhatsApp
-    estoque_qtd: 3,
-    tamanho_boneca: 'Bebê Reborn 45 a 52cm',
-    material: 'Malha suedine hipoalergênica',
-    conteudo_embalagem: 'Body, manta, touca e certidão personalizada',
-    descricao: 'Confeccionado sob encomenda conforme as medidas da boneca.',
-    imagem_principal: 'assets/logo/logo_android.png',
-    variacoes: []
-  },
-  {
-    id: 4,
-    sku: 'AF-SHP-102',
-    titulo: 'Carrinho de Boneca Dobrável Passeio Luxo',
-    categoria: 'Acessórios',
-    origem_tipo: 'AFILIADO',
-    plataforma_afiliado: 'SHOPEE',
-    link_afiliado: 'https://shopee.com.br',
-    aviso_legal: 'Produto vendido e entregue por loja parceira (Shopee). Preço e estoque sujeitos a alteração no site oficial.',
-    preco: 119.90,
-    estoque_qtd: 1,
-    tamanho_boneca: 'Bonecas até 45cm',
-    imagem_principal: 'assets/logo/logo_android.png',
-    variacoes: []
-  }
-];
 
 const estado = {
   produtos: [],
+  geradoEm: null,
   filtroOrigem: 'TODOS',
   filtroCategoria: 'TODAS',
   termoBusca: '',
   sacola: JSON.parse(localStorage.getItem('mydoll_sacola') || '[]'),
   freteSelecionado: null,
-  variacoesEscolhidas: {}
+  variacoesEscolhidas: {} // chave: produto.id -> valor: tamanho ("P", "M", "G")
 };
 
-// Inicialização
 document.addEventListener('DOMContentLoaded', async () => {
   bindEventos();
   await carregarProdutos();
@@ -129,7 +58,7 @@ function bindEventos() {
   document.getElementById('btnFecharSacola').addEventListener('click', fecharSacola);
   document.getElementById('btnFecharModal').addEventListener('click', fecharModal);
 
-  // Avançar com Enter no campo de CEP (ergonomia padrão do projeto)
+  // Avançar com Enter no campo de CEP (somente dígitos, sem máscara)
   const inputCep = document.getElementById('inputCepFrete');
   inputCep.addEventListener('input', () => {
     inputCep.value = inputCep.value.replace(/\D/g, '');
@@ -145,20 +74,22 @@ function bindEventos() {
 }
 
 async function carregarProdutos() {
-  if (API_BASE_URL) {
-    try {
-      const resp = await fetch(`${API_BASE_URL}/api/produtos`);
-      if (resp.ok) {
-        estado.produtos = await resp.json();
-        renderizarVitrine();
-        return;
-      }
-    } catch (err) {
-      console.warn('API Flask offline, carregando catálogo local:', err);
-    }
+  try {
+    const resp = await fetch(`${DATA_JSON_URL}?t=${Date.now()}`);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const payload = await resp.json();
+
+    const lista = Array.isArray(payload) ? payload : (payload.produtos || []);
+    estado.geradoEm = payload.gerado_em || null;
+
+    // Ordena mantendo itens com destaque=true primeiro
+    estado.produtos = lista.sort((a, b) => Number(Boolean(b.destaque)) - Number(Boolean(a.destaque)));
+    renderizarVitrine();
+  } catch (err) {
+    console.error('Erro ao carregar data/produtos.json:', err);
+    document.getElementById('gridProdutos').innerHTML =
+      `<p style="color: var(--text-muted); grid-column: 1 / -1;">Catálogo em atualização. Tente novamente em instantes.</p>`;
   }
-  estado.produtos = CATALOGO_FALLBACK;
-  renderizarVitrine();
 }
 
 function formatarMoeda(valor) {
@@ -171,13 +102,15 @@ function renderizarVitrine() {
     const matchOrigem = estado.filtroOrigem === 'TODOS' || p.origem_tipo === estado.filtroOrigem;
     const matchCat = estado.filtroCategoria === 'TODAS' || p.categoria === estado.filtroCategoria;
     const matchBusca = !estado.termoBusca ||
-      p.titulo.toLowerCase().includes(estado.termoBusca) ||
-      p.sku.toLowerCase().includes(estado.termoBusca) ||
-      (p.tamanho_boneca && p.tamanho_boneca.toLowerCase().includes(estado.termoBusca));
+      (p.titulo && p.titulo.toLowerCase().includes(estado.termoBusca)) ||
+      (p.sku && p.sku.toLowerCase().includes(estado.termoBusca)) ||
+      (p.tamanho_boneca && p.tamanho_boneca.toLowerCase().includes(estado.termoBusca)) ||
+      (p.categoria && p.categoria.toLowerCase().includes(estado.termoBusca));
     return matchOrigem && matchCat && matchBusca;
   });
 
-  document.getElementById('contadorProdutos').textContent = `${filtrados.length} ${filtrados.length === 1 ? 'item' : 'itens'}`;
+  document.getElementById('contadorProdutos').textContent =
+    `${filtrados.length} ${filtrados.length === 1 ? 'item' : 'itens'}`;
 
   if (filtrados.length === 0) {
     grid.innerHTML = `<p style="color: var(--text-muted); grid-column: 1 / -1;">Nenhum produto encontrado para o filtro selecionado.</p>`;
@@ -190,6 +123,7 @@ function renderizarVitrine() {
 function montarCardProduto(prod) {
   const esgotado = prod.origem_tipo !== 'AFILIADO' && Number(prod.estoque_qtd) <= 0;
   const sobConsulta = prod.origem_tipo === 'ESTOQUE_PROPRIO' && (prod.preco === null || prod.preco === undefined);
+  const imgPrincipal = prod.imagem || (prod.imagens && prod.imagens[0]) || 'assets/logo/logo_android.png';
 
   let badgeHtml = '';
   if (prod.origem_tipo === 'MYDOLL_DTF') {
@@ -197,24 +131,27 @@ function montarCardProduto(prod) {
   } else if (prod.origem_tipo === 'AFILIADO') {
     badgeHtml = `<span class="badge-origem badge-afiliado">${prod.plataforma_afiliado || 'Parceiro'}</span>`;
   } else {
-    badgeHtml = `<span class="badge-origem badge-proprio">Pronta Entrega</span>`;
+    badgeHtml = `<span class="badge-origem badge-proprio">${prod.destaque ? '★ Destaque' : 'Pronta Entrega'}</span>`;
   }
 
-  // Variações
+  // Variações (formato real: tamanho, medida_boneca, estoque_qtd, preco_override)
   let variacoesHtml = '';
+  let varAtivaObj = null;
   if (prod.variacoes && prod.variacoes.length > 0) {
-    const varAtiva = estado.variacoesEscolhidas[prod.id] ||
-      (prod.variacoes.find(v => v.estoque_qtd > 0) || prod.variacoes[0]).id;
-    estado.variacoesEscolhidas[prod.id] = varAtiva;
+    const varEscolhida = estado.variacoesEscolhidas[prod.id] ||
+      (prod.variacoes.find(v => Number(v.estoque_qtd) > 0) || prod.variacoes[0]).tamanho;
+    estado.variacoesEscolhidas[prod.id] = varEscolhida;
+    varAtivaObj = prod.variacoes.find(v => v.tamanho === varEscolhida) || null;
 
     variacoesHtml = `
       <div class="card-variacoes">
         ${prod.variacoes.map(v => `
           <button type="button"
-            class="var-pill ${v.id === varAtiva ? 'selected' : ''} ${v.estoque_qtd <= 0 ? 'sem-estoque' : ''}"
-            ${v.estoque_qtd <= 0 ? 'disabled' : ''}
-            onclick="selecionarVariacao(${prod.id}, ${v.id})">
-            ${v.nome_variacao}
+            title="${v.medida_boneca || v.tamanho}"
+            class="var-pill ${v.tamanho === varEscolhida ? 'selected' : ''} ${Number(v.estoque_qtd) <= 0 ? 'sem-estoque' : ''}"
+            ${Number(v.estoque_qtd) <= 0 ? 'disabled' : ''}
+            onclick="selecionarVariacao(${prod.id}, '${v.tamanho}')">
+            ${v.tamanho}
           </button>
         `).join('')}
       </div>
@@ -228,31 +165,38 @@ function montarCardProduto(prod) {
        </div>`
     : '';
 
-  // Preço e botão de ação
+  // Preço efetivo (considera preco_override da variação quando existir)
+  const precoEfetivo = (varAtivaObj && varAtivaObj.preco_override !== null && varAtivaObj.preco_override !== undefined)
+    ? varAtivaObj.preco_override
+    : prod.preco;
+
   let precoHtml = '';
   let botaoHtml = '';
   let avisoHtml = '';
 
   if (prod.origem_tipo === 'AFILIADO') {
-    precoHtml = prod.preco ? `<div class="card-price">${formatarMoeda(prod.preco)}</div>` : '';
+    precoHtml = precoEfetivo ? `<div class="card-price">${formatarMoeda(precoEfetivo)}</div>` : '';
     botaoHtml = `<button type="button" class="btn-secondary btn-full" onclick="abrirAfiliado(${prod.id})">Ver na ${prod.plataforma_afiliado || 'Loja Parceira'} ↗</button>`;
     avisoHtml = `<div class="aviso-afiliado">${prod.aviso_legal || ''}</div>`;
   } else if (esgotado) {
-    precoHtml = `<div class="card-price">${prod.preco ? formatarMoeda(prod.preco) : 'Indisponível'}</div>`;
+    precoHtml = `<div class="card-price">${precoEfetivo ? formatarMoeda(precoEfetivo) : 'Indisponível'}</div>`;
     botaoHtml = `<button type="button" class="btn-primary btn-full" disabled>Esgotado</button>`;
   } else if (sobConsulta) {
     precoHtml = `<div class="card-price consulta">Valor sob consulta</div>`;
-    botaoHtml = `<button type="button" class="btn-secondary btn-full" onclick="consultarWhatsApp('${prod.sku}', '${prod.titulo.replace(/'/g, "\\'")}')">Consultar no WhatsApp</button>`;
+    botaoHtml = `<button type="button" class="btn-secondary btn-full" onclick="consultarWhatsApp(${prod.id})">Consultar no WhatsApp</button>`;
   } else {
-    precoHtml = `<div class="card-price">${formatarMoeda(prod.preco)}</div>`;
+    precoHtml = `<div class="card-price">${formatarMoeda(precoEfetivo)}</div>`;
     botaoHtml = `<button type="button" class="btn-primary btn-full" onclick="adicionarSacola(${prod.id})">Adicionar à Sacola</button>`;
   }
+
+  const qtdFotos = prod.imagens ? prod.imagens.length : 0;
 
   return `
     <article class="card-produto">
       <div class="card-thumb" onclick="abrirDetalhes(${prod.id})">
         ${badgeHtml}
-        <img src="${prod.imagem_principal}" alt="${prod.titulo}" loading="lazy">
+        <img src="${imgPrincipal}" alt="${prod.titulo}" loading="lazy">
+        ${qtdFotos > 1 ? `<span style="position:absolute; bottom:8px; right:8px; background:rgba(15,17,21,0.82); color:var(--text-main); font-size:0.7rem; padding:2px 7px; border-radius:6px; border:1px solid var(--border-subtle);">+${qtdFotos - 1} fotos</span>` : ''}
         ${esgotado ? '<div class="badge-esgotado">ESGOTADO</div>' : ''}
       </div>
       <div class="card-body">
@@ -274,13 +218,17 @@ function montarCardProduto(prod) {
   `;
 }
 
-window.selecionarVariacao = function (produtoId, variacaoId) {
-  estado.variacoesEscolhidas[produtoId] = variacaoId;
+window.selecionarVariacao = function (produtoId, tamanho) {
+  estado.variacoesEscolhidas[produtoId] = tamanho;
   renderizarVitrine();
 };
 
-window.consultarWhatsApp = function (sku, titulo) {
-  const msg = encodeURIComponent(`Olá! Gostaria de consultar o valor e prazo do item ${titulo} (SKU: ${sku}).`);
+window.consultarWhatsApp = function (produtoId) {
+  const prod = estado.produtos.find(p => p.id === produtoId);
+  if (!prod) return;
+  const tam = estado.variacoesEscolhidas[prod.id];
+  const detalheTam = tam ? ` - Tamanho ${tam}` : '';
+  const msg = encodeURIComponent(`Olá! Gostaria de consultar o valor e disponibilidade do item: ${prod.titulo}${detalheTam} (SKU: ${prod.sku}).`);
   window.open(`https://wa.me/${WHATSAPP_LOJA}?text=${msg}`, '_blank', 'noopener');
 };
 
@@ -306,14 +254,19 @@ window.adicionarSacola = function (produtoId) {
   const prod = estado.produtos.find(p => p.id === produtoId);
   if (!prod) return;
 
-  const variacaoId = estado.variacoesEscolhidas[prod.id] || null;
-  const variacaoObj = prod.variacoes ? prod.variacoes.find(v => v.id === variacaoId) : null;
-  const precoUnit = (variacaoObj && variacaoObj.preco_override) ? Number(variacaoObj.preco_override) : Number(prod.preco);
+  const tamanhoEscolhido = estado.variacoesEscolhidas[prod.id] || null;
+  const variacaoObj = (prod.variacoes && tamanhoEscolhido)
+    ? prod.variacoes.find(v => v.tamanho === tamanhoEscolhido)
+    : null;
+
+  const precoUnit = (variacaoObj && variacaoObj.preco_override !== null && variacaoObj.preco_override !== undefined)
+    ? Number(variacaoObj.preco_override)
+    : Number(prod.preco);
 
   const inputPers = document.getElementById(`pers-${prod.id}`);
   const personalizacao = inputPers ? inputPers.value.trim() : '';
 
-  const chaveItem = `${prod.id}-${variacaoId || 'base'}-${personalizacao}`;
+  const chaveItem = `${prod.id}-${tamanhoEscolhido || 'base'}-${personalizacao}`;
   const existente = estado.sacola.find(i => i.chave === chaveItem);
 
   if (existente) {
@@ -322,11 +275,11 @@ window.adicionarSacola = function (produtoId) {
     estado.sacola.push({
       chave: chaveItem,
       produto_id: prod.id,
-      variacao_id: variacaoId,
       sku: prod.sku,
       titulo: prod.titulo,
-      variacao_nome: variacaoObj ? variacaoObj.nome_variacao : '',
+      variacao_nome: tamanhoEscolhido || '',
       personalizacao_texto: personalizacao,
+      peso_gramas: prod.peso_gramas || 200,
       preco_unitario: precoUnit,
       quantidade: 1
     });
@@ -404,7 +357,6 @@ function simularCalculoFrete() {
     box.textContent = 'Informe um CEP válido com 8 dígitos.';
     return;
   }
-  // Quando API_BASE_URL estiver conectada, chamará POST /api/frete/cotar
   estado.freteSelecionado = { servico: 'PAC / Mini Envios', prazo_dias: 5, valor: 18.90 };
   box.textContent = `${estado.freteSelecionado.servico} — ${formatarMoeda(estado.freteSelecionado.valor)} (até ${estado.freteSelecionado.prazo_dias} dias úteis)`;
   atualizarTotaisSacola();
@@ -414,10 +366,27 @@ window.abrirDetalhes = function (produtoId) {
   const prod = estado.produtos.find(p => p.id === produtoId);
   if (!prod) return;
 
+  const fotos = (prod.imagens && prod.imagens.length > 0)
+    ? prod.imagens
+    : [prod.imagem || 'assets/logo/logo_android.png'];
+
+  const miniaturasHtml = fotos.length > 1
+    ? `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+         ${fotos.map((src, idx) => `
+           <img src="${src}" alt="Foto ${idx + 1}"
+             onclick="document.getElementById('modalFotoPrincipal').src='${src}'"
+             style="width:54px; height:54px; object-fit:cover; border-radius:8px; cursor:pointer; border:1px solid var(--border-subtle);">
+         `).join('')}
+       </div>`
+    : '';
+
   const box = document.getElementById('modalProdutoConteudo');
   box.innerHTML = `
     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; align-items:start;">
-      <img src="${prod.imagem_principal}" alt="${prod.titulo}" style="width:100%; border-radius:12px; background:#12151C;">
+      <div>
+        <img id="modalFotoPrincipal" src="${fotos[0]}" alt="${prod.titulo}" style="width:100%; border-radius:12px; background:#12151C;">
+        ${miniaturasHtml}
+      </div>
       <div style="display:flex; flex-direction:column; gap:10px;">
         <span style="font-size:0.78rem; color:var(--primary); font-weight:700;">${prod.categoria} • SKU ${prod.sku}</span>
         <h2 style="font-size:1.3rem;">${prod.titulo}</h2>
@@ -425,6 +394,7 @@ window.abrirDetalhes = function (produtoId) {
         ${prod.material ? `<p style="font-size:0.85rem;"><strong>Material:</strong> ${prod.material}</p>` : ''}
         ${prod.conteudo_embalagem ? `<p style="font-size:0.85rem;"><strong>Conteúdo:</strong> ${prod.conteudo_embalagem}</p>` : ''}
         ${prod.tamanho_boneca ? `<p style="font-size:0.85rem;"><strong>Compatibilidade:</strong> ${prod.tamanho_boneca}</p>` : ''}
+        ${prod.aviso_legal ? `<p style="font-size:0.78rem; color:var(--text-muted); border-top:1px solid var(--border-subtle); padding-top:8px;">${prod.aviso_legal}</p>` : ''}
       </div>
     </div>
   `;
