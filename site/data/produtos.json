@@ -1,5 +1,5 @@
 {
-  "gerado_em": "2026-12-03 16:29:40",
+  "gerado_em": "2026-12-04 16:49:09",
   "origem_tipo": "ESTOQUE_PROPRIO",
   "origem_nome": "Cantinho da Boneca",
   "total": 16,
@@ -21,7 +21,7 @@
       "altura_cm": 21.0,
       "peso_gramas": 350,
       "preco": 24.9,
-      "estoque_qtd": 1,
+      "estoque_qtd": 0,
       "possui_grade": false,
       "variacoes": [],
       "plataforma_afiliado": null,
