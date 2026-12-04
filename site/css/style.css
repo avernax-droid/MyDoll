@@ -28,6 +28,8 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 04/12/2026: No mobile, mantido o título "Cantinho da Boneca" em uma única
                 linha (white-space: nowrap) e empilhados os botões Carrinho e
                 Meus Pedidos verticalmente à direita.
+  - 04/12/2026: Alterada a cor do texto de .badge-esgotado sobre a imagem do
+                produto para amarelo solar (var(--primary) / #FBBF24).
 ================================================================================
 */
 
@@ -476,7 +478,7 @@ body {
   font-weight: 800;
   font-size: 0.85rem;
   letter-spacing: 0.08em;
-  color: #CBD5E1;
+  color: var(--primary);
 }
 
 .card-body {
