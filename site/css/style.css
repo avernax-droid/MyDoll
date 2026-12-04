@@ -30,6 +30,8 @@ HISTÓRICO DE MODIFICAÇÕES:
                 Meus Pedidos verticalmente à direita.
   - 04/12/2026: Alterada a cor do texto de .badge-esgotado sobre a imagem do
                 produto para amarelo solar (var(--primary) / #FBBF24).
+  - 04/12/2026: Ampliado .brand-logo para 104x104px no desktop e 56x56px no
+                mobile para melhorar a visibilidade da identidade visual.
 ================================================================================
 */
 
@@ -106,8 +108,8 @@ body {
 }
 
 .brand-logo {
-  width: 92px;
-  height: 92px;
+  width: 104px;
+  height: 104px;
   object-fit: contain;
   border-radius: 50%;
   background: radial-gradient(circle, #252A36 0%, #14171F 100%);
@@ -1019,8 +1021,8 @@ body {
   }
 
   .brand-logo {
-    width: 44px;
-    height: 44px;
+    width: 56px;
+    height: 56px;
     flex-shrink: 0;
   }
 
@@ -1188,3 +1190,5 @@ body {
     grid-template-columns: 1fr;
   }
 }
+```[cite: 4]
+
