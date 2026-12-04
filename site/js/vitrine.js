@@ -33,9 +33,10 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/2026: Implementado gerador de Pix Copia e Cola (BR Code EMV + CRC16)
                 e QR Code visual para cantinhodabonecacdb@gmail.com com valor
                 do pedido e feedback visual no botão Copiar.
-  - 04/12/2026: Removido o botão secundário "Copiar Chave E-mail" da tela de
-                confirmação Pix, mantendo apenas o QR Code e "Copiar Código Pix",
-                e atualizado aviso de envio de cópia por e-mail.
+  - 04/12/2026: Removido botão secundário "Copiar Chave E-mail", adicionada
+                detecção isMobileDispositivo() para ocultar QR Code Pix no
+                celular (mantendo apenas Pix Copia e Cola) e compactar o modal
+                de detalhes do produto (.produto-modal-grid / .produto-modal-foto).
 ================================================================================
 */
 
@@ -56,6 +57,10 @@ const estado = {
   cepCotado: '',
   variacoesEscolhidas: {}
 };
+
+function isMobileDispositivo() {
+  return window.innerWidth <= 760 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
+}
 
 function normalizarTexto(texto) {
   return String(texto || '')
@@ -1022,6 +1027,7 @@ async function submeterPedidoCheckout(e) {
 function renderizarConfirmacaoPedido(pedido) {
   const container = document.getElementById('checkoutConteudo');
   const chavePix = pedido.chave_pix || CHAVE_PIX_PADRAO;
+  const mobile = isMobileDispositivo();
   const pixCopiaECola = gerarPayloadPixBrCode({
     chave: chavePix,
     valor: pedido.valor_total,
@@ -1030,16 +1036,24 @@ function renderizarConfirmacaoPedido(pedido) {
     cidadeRecebedor: PIX_RECEBEDOR_CIDADE
   });
 
+  const qrCodeBlocoHtml = mobile
+    ? ''
+    : `<div id="qrCodePixContainer" style="background:#FFFFFF; padding:10px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;"></div>`;
+
+  const instrucaoPixTexto = mobile
+    ? `Toque no botão abaixo para copiar o código <strong>Pix Copia e Cola</strong> (o valor e o número do pedido já vão preenchidos) e cole no aplicativo do seu banco:`
+    : `Escaneie o QR Code abaixo pelo aplicativo do seu banco ou copie o código <strong>Pix Copia e Cola</strong> (o valor e o número do pedido já vão preenchidos):`;
+
   const blocoPagamento = pedido.forma_pagamento === 'PIX'
     ? `
       <div class="pix-box-confirmacao">
         <strong style="color:var(--primary); font-size:0.95rem;">Pagamento via Pix — ${formatarMoeda(pedido.valor_total)}</strong>
         <span style="font-size:0.82rem; color:var(--text-muted);">
-          Escaneie o QR Code abaixo pelo aplicativo do seu banco ou copie o código <strong>Pix Copia e Cola</strong> (o valor e o número do pedido já vão preenchidos):
+          ${instrucaoPixTexto}
         </span>
 
         <div style="display:flex; gap:16px; align-items:center; flex-wrap:wrap; margin-top:4px;">
-          <div id="qrCodePixContainer" style="background:#FFFFFF; padding:10px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;"></div>
+          ${qrCodeBlocoHtml}
 
           <div style="flex:1; min-width:220px; display:flex; flex-direction:column; gap:8px;">
             <div style="font-size:0.8rem; color:#E2E8F0;">
@@ -1048,7 +1062,7 @@ function renderizarConfirmacaoPedido(pedido) {
             <label for="textoPixCopiaCola" style="font-size:0.75rem; color:var(--text-muted);">Código Pix Copia e Cola:</label>
             <textarea id="textoPixCopiaCola" readonly rows="3" style="width:100%; background:var(--bg-card); color:#FFFFFF; border:1px solid var(--border-subtle); border-radius:6px; padding:7px 9px; font-size:0.75rem; font-family:monospace; resize:none;">${pixCopiaECola}</textarea>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" id="btnCopiarPix" class="btn-primary" onclick="copiarChavePix()">Copiar Código Pix</button>
+              <button type="button" id="btnCopiarPix" class="btn-primary ${mobile ? 'btn-full' : ''}" onclick="copiarChavePix()">Copiar Código Pix</button>
             </div>
           </div>
         </div>
@@ -1074,7 +1088,7 @@ function renderizarConfirmacaoPedido(pedido) {
     </div>
   `;
 
-  if (pedido.forma_pagamento === 'PIX') {
+  if (pedido.forma_pagamento === 'PIX' && !mobile) {
     const qrBox = document.getElementById('qrCodePixContainer');
     if (qrBox && typeof QRCode !== 'undefined') {
       qrBox.innerHTML = '';
@@ -1222,24 +1236,26 @@ window.abrirDetalhes = function (produtoId) {
   if (!prod) return;
 
   const { esgotado, semPreco, varEscolhida, precoEfetivo } = obterEstadoCompraProduto(prod);
+  const mobile = isMobileDispositivo();
 
   const fotos = (prod.imagens && prod.imagens.length > 0)
     ? prod.imagens
     : [prod.imagem || 'assets/logo/logo_android.png'];
 
+  const tamanhoThumb = mobile ? '42px' : '54px';
   const miniaturasHtml = fotos.length > 1
-    ? `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+    ? `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:${mobile ? '6px' : '10px'}; justify-content:${mobile ? 'center' : 'flex-start'};">
          ${fotos.map((src, idx) => `
            <img src="${src}" alt="Foto ${idx + 1}"
              onclick="document.getElementById('modalFotoPrincipal').src='${src}'"
-             style="width:54px; height:54px; object-fit:contain; padding:3px; background:radial-gradient(circle, #252A36 0%, #14171F 100%); border-radius:8px; cursor:pointer; border:1px solid var(--border-subtle);">
+             style="width:${tamanhoThumb}; height:${tamanhoThumb}; object-fit:contain; padding:3px; background:radial-gradient(circle, #252A36 0%, #14171F 100%); border-radius:8px; cursor:pointer; border:1px solid var(--border-subtle);">
          `).join('')}
        </div>`
     : '';
 
   const variacoesModalHtml = (prod.variacoes && prod.variacoes.length > 0)
-    ? `<div style="margin-top:4px;">
-         <span style="font-size:0.8rem; color:var(--text-muted); display:block; margin-bottom:6px;">Selecione o tamanho:</span>
+    ? `<div style="margin-top:2px;">
+         <span style="font-size:0.78rem; color:var(--text-muted); display:block; margin-bottom:4px;">Selecione o tamanho:</span>
          <div class="card-variacoes">
            ${prod.variacoes.map(v => `
              <button type="button"
@@ -1255,7 +1271,7 @@ window.abrirDetalhes = function (produtoId) {
     : '';
 
   const personalizacaoModalHtml = prod.origem_tipo === 'MYDOLL_DTF'
-    ? `<div class="card-personalizacao" style="margin-top:4px;">
+    ? `<div class="card-personalizacao" style="margin-top:2px;">
          <input type="text" id="modal-pers-${prod.id}" maxlength="100" placeholder="Nome para estampa (opcional)">
        </div>`
     : '';
@@ -1263,46 +1279,46 @@ window.abrirDetalhes = function (produtoId) {
   let acaoModalHtml = '';
   if (prod.origem_tipo === 'AFILIADO') {
     acaoModalHtml = `
-      ${!semPreco ? `<div style="font-size:1.35rem; font-weight:800;">${formatarMoeda(precoEfetivo)}</div>` : ''}
+      ${!semPreco ? `<div style="font-size:${mobile ? '1.15rem' : '1.35rem'}; font-weight:800;">${formatarMoeda(precoEfetivo)}</div>` : ''}
       <button type="button" class="btn-secondary btn-full" onclick="abrirAfiliado(${prod.id})">Ver na ${prod.plataforma_afiliado || 'Loja Parceira'} ↗</button>
     `;
   } else if (esgotado) {
     acaoModalHtml = `
-      <div style="font-size:1.05rem; font-weight:700; color:var(--text-muted);">Produto Esgotado</div>
+      <div style="font-size:1rem; font-weight:700; color:var(--text-muted);">Produto Esgotado</div>
       <button type="button" class="btn-primary btn-full" disabled>Esgotado</button>
     `;
   } else if (semPreco) {
     acaoModalHtml = `
-      <div style="font-size:1rem; font-weight:700; color:var(--primary);">Preço em definição (cadastro em atualização)</div>
+      <div style="font-size:0.95rem; font-weight:700; color:var(--primary);">Preço em definição (cadastro em atualização)</div>
     `;
   } else {
     acaoModalHtml = `
-      <div style="font-size:1.4rem; font-weight:800; color:#FFFFFF;">${formatarMoeda(precoEfetivo)}</div>
+      <div style="font-size:${mobile ? '1.18rem' : '1.4rem'}; font-weight:800; color:#FFFFFF;">${formatarMoeda(precoEfetivo)}</div>
       <button type="button" class="btn-primary btn-full" onclick="adicionarCarrinho(${prod.id})">Adicionar ao Carrinho</button>
     `;
   }
 
   const box = document.getElementById('modalProdutoConteudo');
   box.innerHTML = `
-    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; align-items:start;">
+    <div class="produto-modal-grid">
       <div>
-        <img id="modalFotoPrincipal" src="${fotos[0]}" alt="${prod.titulo}" style="width:100%; border-radius:12px; padding:8px; object-fit:contain; background:radial-gradient(circle, #252A36 0%, #14171F 100%);">
+        <img id="modalFotoPrincipal" class="produto-modal-foto" src="${fotos[0]}" alt="${prod.titulo}">
         ${miniaturasHtml}
       </div>
-      <div style="display:flex; flex-direction:column; gap:10px;">
-        <span style="font-size:0.78rem; color:var(--primary); font-weight:700;">${prod.categoria} • SKU ${prod.sku}</span>
-        <h2 style="font-size:1.25rem; line-height:1.3;">${prod.titulo}</h2>
-        <p style="color:var(--text-muted); font-size:0.88rem;">${prod.descricao || ''}</p>
-        ${prod.material ? `<p style="font-size:0.84rem;"><strong>Material:</strong> ${prod.material}</p>` : ''}
-        ${prod.conteudo_embalagem ? `<p style="font-size:0.84rem;"><strong>Conteúdo:</strong> ${prod.conteudo_embalagem}</p>` : ''}
-        ${prod.tamanho_boneca ? `<p style="font-size:0.84rem;"><strong>Compatibilidade:</strong> ${prod.tamanho_boneca}</p>` : ''}
+      <div style="display:flex; flex-direction:column; gap:${mobile ? '6px' : '10px'};">
+        <span style="font-size:0.74rem; color:var(--primary); font-weight:700;">${prod.categoria} • SKU ${prod.sku}</span>
+        <h2 style="font-size:${mobile ? '1.05rem' : '1.25rem'}; line-height:1.25;">${prod.titulo}</h2>
+        ${prod.descricao ? `<p style="color:var(--text-muted); font-size:${mobile ? '0.8rem' : '0.88rem'};">${prod.descricao}</p>` : ''}
+        ${prod.tamanho_boneca ? `<p style="font-size:${mobile ? '0.78rem' : '0.84rem'};"><strong>Compatibilidade:</strong> ${prod.tamanho_boneca}</p>` : ''}
+        ${prod.material ? `<p style="font-size:${mobile ? '0.78rem' : '0.84rem'};"><strong>Material:</strong> ${prod.material}</p>` : ''}
+        ${prod.conteudo_embalagem ? `<p style="font-size:${mobile ? '0.78rem' : '0.84rem'};"><strong>Conteúdo:</strong> ${prod.conteudo_embalagem}</p>` : ''}
         ${variacoesModalHtml}
         ${personalizacaoModalHtml}
-        <div style="margin-top:6px; padding-top:12px; border-top:1px solid var(--border-subtle); display:flex; flex-direction:column; gap:8px;">
+        <div style="margin-top:4px; padding-top:${mobile ? '8px' : '12px'}; border-top:1px solid var(--border-subtle); display:flex; flex-direction:column; gap:6px;">
           ${acaoModalHtml}
           <button type="button" class="btn-ghost btn-full" onclick="voltarPaginaInicial()">← Voltar para a Página Inicial</button>
         </div>
-        ${prod.aviso_legal ? `<p style="font-size:0.76rem; color:var(--text-muted);">${prod.aviso_legal}</p>` : ''}
+        ${prod.aviso_legal ? `<p style="font-size:0.72rem; color:var(--text-muted);">${prod.aviso_legal}</p>` : ''}
       </div>
     </div>
   `;
