@@ -2,13 +2,14 @@
 # PROJETO: Cantinho da Boneca (MyDoll)
 # MÓDULO: app/loja_api.py
 # DATA DE CRIAÇÃO: 03/12/26
-# TÍTULO: API Pública da Vitrine (Frete, Estoque, Checkout e Meus Pedidos)
+# TÍTULO: API Pública da Vitrine (Acesso, Estoque, Frete, Checkout e Pedidos)
 # FUNÇÃO: Disponibiliza endpoints JSON com suporte a CORS para a vitrine
-#         estática (cantinhodaboneca.com.br): consulta de estoque em tempo real,
-#         cotação de frete por CEP/peso, consulta e persistência de clientes por
-#         CPF (sem máscara), gravação de pedidos e itens nas tabelas
-#         normalizadas do MySQL (mydoll_db), envio de e-mail após o commit e
-#         consulta de Meus Pedidos.
+#         estática (cantinhodaboneca.com.br): controle de modo manutenção/
+#         produção (.env MODO / ADMIN_PASSWORD), consulta de estoque em tempo
+#         real, cotação de frete por CEP/peso, consulta e persistência de
+#         clientes por CPF (sem máscara), gravação de pedidos e itens nas
+#         tabelas normalizadas do MySQL (mydoll_db), envio de e-mail após o
+#         commit e consulta de Meus Pedidos.
 #
 # HISTÓRICO DE ALTERAÇÕES:
 # 03/12/26: Criação inicial do Blueprint loja_bp (/api/frete/cotar,
@@ -26,10 +27,15 @@
 #           sem máscara de edição.
 # 04/12/26: Adicionado endpoint GET /api/produtos/estoque para sincronizar o
 #           estoque em tempo real ao montar a vitrine.
+# 04/12/26: Adicionados endpoints GET /api/acesso/status e POST /api/acesso/validar
+#           controlados pelos parâmetros MODO (manutencao/producao) e
+#           ADMIN_PASSWORD do arquivo .env.
 # ==============================================================================
 
+import hmac
 import os
 import re
+import unicodedata
 import uuid
 from datetime import datetime
 from decimal import Decimal
@@ -69,6 +75,17 @@ def get_db_connection():
 
 def somente_digitos(valor: str) -> str:
     return re.sub(r"\D", "", str(valor or ""))
+
+
+def normalizar_chave_env(valor: str) -> str:
+    texto = unicodedata.normalize("NFD", str(valor or ""))
+    texto = "".join(ch for ch in texto if unicodedata.category(ch) != "Mn")
+    return texto.strip().lower()
+
+
+def em_modo_manutencao() -> bool:
+    modo = normalizar_chave_env(os.getenv("MODO", "producao"))
+    return modo in {"manutencao", "construcao", "em_construcao"}
 
 
 def validar_cpf(cpf_bruto: str) -> bool:
@@ -149,6 +166,40 @@ def aplicar_cors(response):
     response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
     response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
     return response
+
+
+@loja_bp.route("/acesso/status", methods=["GET", "OPTIONS"])
+def status_acesso_vitrine():
+    if request.method == "OPTIONS":
+        return ("", 204)
+
+    manutencao = em_modo_manutencao()
+    return jsonify({
+        "ok": True,
+        "manutencao": manutencao,
+        "modo": "manutencao" if manutencao else "producao",
+    })
+
+
+@loja_bp.route("/acesso/validar", methods=["POST", "OPTIONS"])
+def validar_acesso_vitrine():
+    if request.method == "OPTIONS":
+        return ("", 204)
+
+    if not em_modo_manutencao():
+        return jsonify({"ok": True, "manutencao": False})
+
+    dados = request.get_json(silent=True) or {}
+    senha_digitada = str(dados.get("senha") or "")
+    senha_env = str(os.getenv("ADMIN_PASSWORD") or "")
+
+    if not senha_env:
+        return jsonify({"ok": False, "erro": "Senha administrativa não configurada no servidor."}), 500
+
+    if not senha_digitada or not hmac.compare_digest(senha_digitada, senha_env):
+        return jsonify({"ok": False, "erro": "Senha incorreta. Tente novamente."}), 401
+
+    return jsonify({"ok": True, "manutencao": True})
 
 
 @loja_bp.route("/produtos/estoque", methods=["GET", "OPTIONS"])
