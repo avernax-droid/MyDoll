@@ -3,60 +3,68 @@
 ARQUIVO: site/index.html
 PROJETO: Cantinho da Boneca (MyDoll)
 AUTOR: Antonio Verna Neto
-DATA CRIAÇÃO: 03/12/2026
+DATA CRIAÇÃO: 03/12/26
 DESCRIÇÃO: Vitrine principal estática (Cloudflare Pages) com paleta Dark-Contrast,
-           filtro por categoria, modal de detalhes, carrinho, checkout e
-           consulta de Meus Pedidos.
+           controle de acesso em modo manutenção, filtro por categoria, modal de
+           detalhes, carrinho, checkout e consulta de Meus Pedidos.
 HISTÓRICO DE MODIFICAÇÕES:
-  - 03/12/2026: Criação inicial da estrutura HTML5 da vitrine definitiva.
-  - 03/12/2026: Ajuste visual do cabeçalho (logo em destaque + título branco +
-                e-mail cantinhodabonecacdb@gmail.com), ícone lupa na busca e
-                substituição de "Sacola" por "Carrinho".
-  - 03/12/2026: Ícone de carrinho no botão Carrinho, remoção dos chips de origem,
-                opção "Categorias" e ampliação do logo.
-  - 03/12/2026: Adicionado versionamento (?v=20261203-2) em style.css e vitrine.js.
-  - 03/12/2026: Atualizado versionamento (?v=20261203-3) para remoção dos botões
-                dos cards e exibição exclusiva no modal do produto.
-  - 03/12/2026: Adicionado botão "Início" na barra de filtros, link funcional na
-                marca (#brandHome), botão "Voltar para a Vitrine" no carrinho e
-                versionamento (?v=20261203-4).
-  - 03/12/2026: Adicionado botão contextual "Voltar para a Página Inicial" no
-                cabeçalho da vitrine filtrada e dentro do modal de produto,
-                opção "Todas as Categorias (Início)" e (?v=20261203-5).
-  - 03/12/2026: Atualizado versionamento para (?v=20261203-7) em style.css e
-                vitrine.js para forçar atualização imediata do modal sem fundo
-                branco no Cloudflare Pages e navegador.
-  - 03/12/2026: Atualizado versionamento para (?v=20261203-8) para aplicar a
-                ampliação do logo (92x92px) no canto superior esquerdo.
-  - 03/12/2026: Removida a opção visível "Todas as Categorias (Início)" do menu
-                suspenso, mantendo "Categorias" apenas como placeholder oculto
-                (selected disabled hidden) e atualizando para (?v=20261203-9).
-  - 03/12/2026: Adicionados Modal de Checkout (#modalCheckout) com ViaCEP,
-                pagamento Pix/PagSeguro e Modal Meus Pedidos (#modalMeusPedidos)
-                com versionamento (?v=20261203-10).
-  - 03/12/2026: Incluído campo CPF em "1. Seus Dados" no Checkout, ajuste de
-                layout estruturado com labels acima dos campos e versionamento
-                (?v=20261203-11).
-  - 03/12/2026: Ajustados maxlength e placeholders para máscaras visuais de
-                CPF (000.000.000-00), WhatsApp ((00) 00000-0000) e CEP
-                (00000-000), atualizando para (?v=20261203-12).
-  - 03/12/2026: Adicionado suporte a geração de QR Code Pix e Pix Copia e Cola
-                (BR Code EMV) para cantinhodabonecacdb@gmail.com (?v=20261203-14).
-  - 04/12/2026: Atualizado versionamento (?v=20261204-1) em style.css e vitrine.js
-                para aplicar responsividade mobile-first (cabeçalho compacto,
-                filtros em linha única, modal de produto sem rolagem e Pix
-                Copia e Cola exclusivo em dispositivos móveis).
-  - 04/12/2026: Reordenada .topbar-actions (Carrinho acima de Meus Pedidos no
-                mobile), alterado campo de busca em Meus Pedidos para CPF com
-                máscara 000.000.000-00 e atualizado versionamento (?v=20261204-2).
-  - 04/12/2026: Posicionado o campo CPF como primeiro campo em "1. Seus Dados"
-                do checkout com autopreenchimento de cadastro prévio (#chkCpfStatus),
-                permitida busca em Meus Pedidos por CPF OU Nº do Pedido e
-                atualizado versionamento para (?v=20261204-3).
-  - 04/12/2026: Atualizado versionamento (?v=20261204-4) em style.css e vitrine.js
-                para ativar integração pública com https://api.cantinhodaboneca.com.br,
-                limpar campos ao reabrir Meus Pedidos e garantir disparo do botão
-                Consultar no mobile.
+  - 03/12/26: Criação inicial da estrutura HTML5 da vitrine definitiva.
+  - 03/12/26: Ajuste visual do cabeçalho (logo em destaque + título branco +
+              e-mail cantinhodabonecacdb@gmail.com), ícone lupa na busca e
+              substituição de "Sacola" por "Carrinho".
+  - 03/12/26: Ícone de carrinho no botão Carrinho, remoção dos chips de origem,
+              opção "Categorias" e ampliação do logo.
+  - 03/12/26: Adicionado versionamento (?v=20261203-2) em style.css e vitrine.js.
+  - 03/12/26: Atualizado versionamento (?v=20261203-3) para remoção dos botões
+              dos cards e exibição exclusiva no modal do produto.
+  - 03/12/26: Adicionado botão "Início" na barra de filtros, link funcional na
+              marca (#brandHome), botão "Voltar para a Vitrine" no carrinho e
+              versionamento (?v=20261203-4).
+  - 03/12/26: Adicionado botão contextual "Voltar para a Página Inicial" no
+              cabeçalho da vitrine filtrada e dentro do modal de produto,
+              opção "Todas as Categorias (Início)" e (?v=20261203-5).
+  - 03/12/26: Atualizado versionamento para (?v=20261203-7) em style.css e
+              vitrine.js para forçar atualização imediata do modal sem fundo
+              branco no Cloudflare Pages e navegador.
+  - 03/12/26: Atualizado versionamento para (?v=20261203-8) para aplicar a
+              ampliação do logo (92x92px) no canto superior esquerdo.
+  - 03/12/26: Removida a opção visível "Todas as Categorias (Início)" do menu
+              suspenso, mantendo "Categorias" apenas como placeholder oculto
+              (selected disabled hidden) e atualizando para (?v=20261203-9).
+  - 03/12/26: Adicionados Modal de Checkout (#modalCheckout) com ViaCEP,
+              pagamento Pix/PagSeguro e Modal Meus Pedidos (#modalMeusPedidos)
+              com versionamento (?v=20261203-10).
+  - 03/12/26: Incluído campo CPF em "1. Seus Dados" no Checkout, ajuste de
+              layout estruturado com labels acima dos campos e versionamento
+              (?v=20261203-11).
+  - 03/12/26: Ajustados maxlength e placeholders para máscaras visuais de
+              CPF (000.000.000-00), WhatsApp ((00) 00000-0000) e CEP
+              (00000-000), atualizando para (?v=20261203-12).
+  - 03/12/26: Adicionado suporte a geração de QR Code Pix e Pix Copia e Cola
+              (BR Code EMV) para cantinhodabonecacdb@gmail.com (?v=20261203-14).
+  - 04/12/26: Atualizado versionamento (?v=20261204-1) em style.css e vitrine.js
+              para aplicar responsividade mobile-first (cabeçalho compacto,
+              filtros em linha única, modal de produto sem rolagem e Pix
+              Copia e Cola exclusivo em dispositivos móveis).
+  - 04/12/26: Reordenada .topbar-actions (Carrinho acima de Meus Pedidos no
+              mobile), alterado campo de busca em Meus Pedidos para CPF com
+              máscara 000.000.000-00 e atualizado versionamento (?v=20261204-2).
+  - 04/12/26: Posicionado o campo CPF como primeiro campo em "1. Seus Dados"
+              do checkout com autopreenchimento de cadastro prévio (#chkCpfStatus),
+              permitida busca em Meus Pedidos por CPF OU Nº do Pedido e
+              atualizado versionamento para (?v=20261204-3).
+  - 04/12/26: Atualizado versionamento (?v=20261204-4) em style.css e vitrine.js
+              para ativar integração pública com https://api.cantinhodaboneca.com.br,
+              limpar campos ao reabrir Meus Pedidos e garantir disparo do botão
+              Consultar no mobile.
+  - 04/12/26: Atualizado versionamento (?v=20261204-5) para verificação de
+              estoque em tempo real ao montar a vitrine e exibição de aviso
+              "ESGOTADO" sobre a imagem do produto.
+  - 04/12/26: Atualizado versionamento (?v=20261204-6) em style.css para
+              exibir o texto "ESGOTADO" em amarelo sobre a imagem do card.
+  - 04/12/26: Adicionado overlay #overlayConstrucao para bloqueio com senha
+              quando MODO=manutencao no .env e atualizado vitrine.js para
+              (?v=20261204-7).
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -69,9 +77,35 @@ HISTÓRICO DE MODIFICAÇÕES:
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261204-4">
+  <link rel="stylesheet" href="css/style.css?v=20261204-6">
 </head>
 <body>
+
+  <!-- OVERLAY DE BLOQUEIO EM MODO MANUTENÇÃO (.env MODO=manutencao) -->
+  <div id="overlayConstrucao" class="hidden" role="dialog" aria-modal="true" aria-labelledby="tituloConstrucao"
+    style="position:fixed; inset:0; z-index:9999; background:rgba(15,17,21,0.97); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; padding:18px;">
+    <div style="width:100%; max-width:410px; background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:16px; padding:26px 22px; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,0.7);">
+      <img src="assets/logo/logo_android.png" alt="Cantinho da Boneca"
+        style="width:84px; height:84px; border-radius:50%; object-fit:contain; border:2px solid var(--primary); background:radial-gradient(circle, #252A36 0%, #14171F 100%); margin:0 auto 14px; display:block;">
+      <span style="display:inline-block; font-size:0.72rem; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; color:var(--primary); margin-bottom:4px;">
+        Cantinho da Boneca
+      </span>
+      <h2 id="tituloConstrucao" style="font-size:1.32rem; font-weight:800; color:#FFFFFF; margin-bottom:8px;">
+        Site em Construção
+      </h2>
+      <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:16px; line-height:1.45;">
+        Estamos preparando novidades especiais. Informe a senha de acesso autorizado para visualizar a vitrine:
+      </p>
+      <form id="formAcessoConstrucao" novalidate style="display:flex; flex-direction:column; gap:10px;">
+        <input type="password" id="inputSenhaConstrucao" autocomplete="current-password" placeholder="Digite a senha de acesso"
+          style="width:100%; background:var(--bg-main); border:1px solid var(--border-subtle); color:#FFFFFF; padding:10px 12px; border-radius:8px; font-size:0.9rem; text-align:center; outline:none;">
+        <div id="erroAcessoConstrucao" class="alerta-erro hidden" style="text-align:center;"></div>
+        <button type="submit" id="btnEntrarConstrucao" class="btn-primary btn-full" style="padding:10px; font-size:0.9rem;">
+          Entrar na Vitrine
+        </button>
+      </form>
+    </div>
+  </div>
 
   <!-- BARRA SUPERIOR EM DESTAQUE -->
   <header class="topbar">
@@ -366,6 +400,6 @@ HISTÓRICO DE MODIFICAÇÕES:
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="js/vitrine.js?v=20261204-4"></script>
+  <script src="js/vitrine.js?v=20261204-7"></script>
 </body>
 </html>
