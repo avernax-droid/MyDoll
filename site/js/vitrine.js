@@ -52,6 +52,9 @@ HISTÓRICO DE MODIFICAÇÕES:
               montar a vitrine (GET /api/produtos/estoque), exibindo o selo
               "ESGOTADO" sobre a imagem do card e limitando o carrinho ao
               estoque disponível.
+  - 04/12/26: Adicionada verificação de modo manutenção/produção antes de
+              carregar a vitrine (GET /api/acesso/status e POST /api/acesso/validar)
+              com bloqueio via #overlayConstrucao quando em manutenção.
 ================================================================================
 */
 
@@ -60,6 +63,7 @@ const DATA_JSON_URL = 'data/produtos.json';
 const CHAVE_PIX_PADRAO = 'cantinhodabonecacdb@gmail.com';
 const PIX_RECEBEDOR_NOME = 'CANTINHO DA BONECA';
 const PIX_RECEBEDOR_CIDADE = 'GUARUJA';
+const STORAGE_KEY_ACESSO = 'mydoll_vitrine_acesso_liberado';
 
 const estado = {
   produtos: [],
@@ -206,7 +210,101 @@ function gerarPayloadPixBrCode({ chave, valor, txid, nomeRecebedor, cidadeRecebe
   return `${semCrc}${calcularCrc16Pix(semCrc)}`;
 }
 
+async function verificarAcessoVitrine() {
+  const overlay = document.getElementById('overlayConstrucao');
+  if (!overlay || !API_BASE_URL) return true;
+
+  let emManutencao = false;
+  try {
+    const resp = await fetch(`${API_BASE_URL}/api/acesso/status?t=${Date.now()}`);
+    if (resp.ok) {
+      const json = await resp.json();
+      emManutencao = Boolean(json.manutencao);
+    }
+  } catch (_) {
+    return true;
+  }
+
+  if (!emManutencao) {
+    localStorage.removeItem(STORAGE_KEY_ACESSO);
+    overlay.classList.add('hidden');
+    return true;
+  }
+
+  if (localStorage.getItem(STORAGE_KEY_ACESSO) === '1') {
+    overlay.classList.add('hidden');
+    return true;
+  }
+
+  overlay.classList.remove('hidden');
+  const inputSenha = document.getElementById('inputSenhaConstrucao');
+  const erroBox = document.getElementById('erroAcessoConstrucao');
+  const form = document.getElementById('formAcessoConstrucao');
+  const btnEntrar = document.getElementById('btnEntrarConstrucao');
+
+  if (!form) return true;
+  if (inputSenha) inputSenha.focus();
+
+  return new Promise((resolve) => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (erroBox) erroBox.classList.add('hidden');
+
+      const senha = inputSenha ? inputSenha.value : '';
+      if (!senha) {
+        if (erroBox) {
+          erroBox.textContent = 'Informe a senha de acesso.';
+          erroBox.classList.remove('hidden');
+        }
+        if (inputSenha) inputSenha.focus();
+        return;
+      }
+
+      if (btnEntrar) {
+        btnEntrar.disabled = true;
+        btnEntrar.textContent = 'Verificando...';
+      }
+
+      try {
+        const resp = await fetch(`${API_BASE_URL}/api/acesso/validar`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ senha })
+        });
+        const json = await resp.json();
+
+        if (resp.ok && json.ok) {
+          localStorage.setItem(STORAGE_KEY_ACESSO, '1');
+          overlay.classList.add('hidden');
+          resolve(true);
+          return;
+        }
+
+        if (erroBox) {
+          erroBox.textContent = json.erro || 'Senha incorreta. Tente novamente.';
+          erroBox.classList.remove('hidden');
+        }
+        if (inputSenha) {
+          inputSenha.value = '';
+          inputSenha.focus();
+        }
+      } catch (_) {
+        if (erroBox) {
+          erroBox.textContent = 'Não foi possível validar a senha agora. Tente novamente.';
+          erroBox.classList.remove('hidden');
+        }
+      } finally {
+        if (btnEntrar) {
+          btnEntrar.disabled = false;
+          btnEntrar.textContent = 'Entrar na Vitrine';
+        }
+      }
+    });
+  });
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
+  await verificarAcessoVitrine();
   bindEventos();
   habilitarEnterComoTab();
   await carregarProdutos();
