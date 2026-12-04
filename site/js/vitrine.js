@@ -44,10 +44,13 @@ HISTÓRICO DE MODIFICAÇÕES:
                 apenas o Nº do Pedido ou ambos, e implementado autopreenchimento
                 de dados pessoais e endereço ao digitar CPF já cadastrado no
                 checkout (buscarCadastroPorCpfCheckout).
+  - 04/12/2026: Ativada API_BASE_URL = 'https://api.cantinhodaboneca.com.br',
+                limpeza dos campos e resultados ao abrir Meus Pedidos e bind
+                direto no botão #btnConsultarPedidos para disparo imediato no mobile.
 ================================================================================
 */
 
-const API_BASE_URL = ''; // Ex.: 'https://api.cantinhodaboneca.com.br' quando o túnel Flask estiver ativo
+const API_BASE_URL = 'https://api.cantinhodaboneca.com.br';
 const DATA_JSON_URL = 'data/produtos.json';
 const CHAVE_PIX_PADRAO = 'cantinhodabonecacdb@gmail.com';
 const PIX_RECEBEDOR_NOME = 'CANTINHO DA BONECA';
@@ -336,10 +339,12 @@ function bindEventos() {
 
   const buscaPedidoCpf = document.getElementById('buscaPedidoCpf');
   if (buscaPedidoCpf) {
-    buscaPedidoCpf.addEventListener('input', () => {
+    const aplicarMascaraBuscaCpf = () => {
       buscaPedidoCpf.value = formatarCpf(buscaPedidoCpf.value);
       buscaPedidoCpf.style.borderColor = '';
-    });
+    };
+    buscaPedidoCpf.addEventListener('input', aplicarMascaraBuscaCpf);
+    buscaPedidoCpf.addEventListener('keyup', aplicarMascaraBuscaCpf);
   }
 
   const buscaPedidoCodigo = document.getElementById('buscaPedidoCodigo');
@@ -384,6 +389,14 @@ function bindEventos() {
   const formConsultarPedidos = document.getElementById('formConsultarPedidos');
   if (formConsultarPedidos) {
     formConsultarPedidos.addEventListener('submit', consultarPedidosCliente);
+  }
+
+  const btnConsultarPedidos = document.getElementById('btnConsultarPedidos');
+  if (btnConsultarPedidos) {
+    btnConsultarPedidos.addEventListener('click', (e) => {
+      e.preventDefault();
+      consultarPedidosCliente(e);
+    });
   }
 }
 
@@ -1118,7 +1131,7 @@ async function submeterPedidoCheckout(e) {
       }
       pedidoConfirmado = json.pedido;
     } catch (_) {
-      // Fallback local caso a API ainda não esteja exposta publicamente
+      // Fallback local caso o servidor esteja temporariamente inacessível
     }
   }
 
@@ -1293,15 +1306,29 @@ window.copiarChavePix = function () {
 function abrirMeusPedidos() {
   const modal = document.getElementById('modalMeusPedidos');
   if (!modal) return;
-  modal.classList.remove('hidden');
 
   const inputCpf = document.getElementById('buscaPedidoCpf');
   const inputCod = document.getElementById('buscaPedidoCodigo');
-  if (inputCod) inputCod.style.borderColor = '';
+  const box = document.getElementById('listaPedidosResultado');
+
   if (inputCpf) {
+    inputCpf.value = '';
     inputCpf.style.borderColor = '';
-    inputCpf.focus();
   }
+  if (inputCod) {
+    inputCod.value = '';
+    inputCod.style.borderColor = '';
+  }
+  if (box) {
+    box.innerHTML = `
+      <p style="color:var(--text-muted); font-size:0.86rem;">
+        Informe o <strong>CPF utilizado na compra</strong> ou o <strong>Nº do Pedido</strong> para visualizar o status e o código de rastreio.
+      </p>
+    `;
+  }
+
+  modal.classList.remove('hidden');
+  if (inputCpf) inputCpf.focus();
 }
 
 function fecharMeusPedidos() {
@@ -1310,7 +1337,7 @@ function fecharMeusPedidos() {
 }
 
 async function consultarPedidosCliente(e) {
-  e.preventDefault();
+  if (e) e.preventDefault();
   const inputCpf = document.getElementById('buscaPedidoCpf');
   const inputCod = document.getElementById('buscaPedidoCodigo');
   const box = document.getElementById('listaPedidosResultado');
