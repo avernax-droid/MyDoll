@@ -3,50 +3,55 @@
 ARQUIVO: site/js/vitrine.js
 PROJETO: Cantinho da Boneca (MyDoll)
 AUTOR: Antonio Verna Neto
-DATA CRIAÇÃO: 03/12/2026
+DATA CRIAÇÃO: 03/12/26
 DESCRIÇÃO: Lógica da vitrine estática conectada ao arquivo data/produtos.json
-           e aos endpoints de frete, checkout e Meus Pedidos (/api/...).
+           e aos endpoints de estoque em tempo real, frete, checkout e Meus
+           Pedidos (/api/...).
 HISTÓRICO DE MODIFICAÇÕES:
-  - 03/12/2026: Criação inicial com suporte ao schema do banco MyDoll.
-  - 03/12/2026: Conectado ao formato real de site/data/produtos.json.
-  - 03/12/2026: Substituição de "Sacola" por "Carrinho".
-  - 03/12/2026: Remoção dos chips de origem e correção da busca sem acentos.
-  - 03/12/2026: Inclusão de variação, personalização e botão Adicionar ao
-                Carrinho dentro do modal de detalhes.
-  - 03/12/2026: Remoção dos botões de ação dos cards; itens sem preço exibem
-                apenas "Preço em definição".
-  - 03/12/2026: Implementada função voltarPaginaInicial() ligada à marca no topo,
-                ao botão "Início" e ao carrinho.
-  - 03/12/2026: Adicionado botão "Voltar para a Página Inicial" dentro do modal
-                de produto e botão contextual (#btnVoltarFiltro).
-  - 03/12/2026: Aplicado fundo gradiente escuro e object-fit contain tanto na
-                foto principal quanto nas miniaturas do modal de detalhes.
-  - 03/12/2026: Implementados fluxo completo de Checkout (ViaCEP, frete, Pix/
-                PagSeguro, navegação com Enter) e consulta de Meus Pedidos.
-  - 03/12/2026: Adicionados controles de alterar quantidade (- / +) e excluir
-                item tanto no Carrinho quanto no Resumo do Checkout, além do
-                campo CPF obrigatório em "1. Seus Dados".
-  - 03/12/2026: Adicionadas máscaras visuais para CPF (000.000.000-00),
-                WhatsApp ((00) 00000-0000) e CEP (00000-000), validação dos
-                dígitos verificadores do CPF, validação de formato de e-mail e
-                mensagens de erro específicas apontando o campo exato.
-  - 03/12/2026: Implementado gerador de Pix Copia e Cola (BR Code EMV + CRC16)
-                e QR Code visual para cantinhodabonecacdb@gmail.com com valor
-                do pedido e feedback visual no botão Copiar.
-  - 04/12/2026: Removido botão secundário "Copiar Chave E-mail", adicionada
-                detecção isMobileDispositivo() para ocultar QR Code Pix no
-                celular (mantendo apenas Pix Copia e Cola) e compactar o modal
-                de detalhes do produto (.produto-modal-grid / .produto-modal-foto).
-  - 04/12/2026: Atualizada consulta de Meus Pedidos para utilizar o CPF do
-                comprador (#buscaPedidoCpf) com máscara automática
-                000.000.000-00 e validação matemática de dígitos verificadores.
-  - 04/12/2026: Permitida consulta em Meus Pedidos informando apenas o CPF,
-                apenas o Nº do Pedido ou ambos, e implementado autopreenchimento
-                de dados pessoais e endereço ao digitar CPF já cadastrado no
-                checkout (buscarCadastroPorCpfCheckout).
-  - 04/12/2026: Ativada API_BASE_URL = 'https://api.cantinhodaboneca.com.br',
-                limpeza dos campos e resultados ao abrir Meus Pedidos e bind
-                direto no botão #btnConsultarPedidos para disparo imediato no mobile.
+  - 03/12/26: Criação inicial com suporte ao schema do banco MyDoll.
+  - 03/12/26: Conectado ao formato real de site/data/produtos.json.
+  - 03/12/26: Substituição de "Sacola" por "Carrinho".
+  - 03/12/26: Remoção dos chips de origem e correção da busca sem acentos.
+  - 03/12/26: Inclusão de variação, personalização e botão Adicionar ao
+              Carrinho dentro do modal de detalhes.
+  - 03/12/26: Remoção dos botões de ação dos cards; itens sem preço exibem
+              apenas "Preço em definição".
+  - 03/12/26: Implementada função voltarPaginaInicial() ligada à marca no topo,
+              ao botão "Início" e ao carrinho.
+  - 03/12/26: Adicionado botão "Voltar para a Página Inicial" dentro do modal
+              de produto e botão contextual (#btnVoltarFiltro).
+  - 03/12/26: Aplicado fundo gradiente escuro e object-fit contain tanto na
+              foto principal quanto nas miniaturas do modal de detalhes.
+  - 03/12/26: Implementados fluxo completo de Checkout (ViaCEP, frete, Pix/
+              PagSeguro, navegação com Enter) e consulta de Meus Pedidos.
+  - 03/12/26: Adicionados controles de alterar quantidade (- / +) e excluir
+              item tanto no Carrinho quanto no Resumo do Checkout, além do
+              campo CPF obrigatório em "1. Seus Dados".
+  - 03/12/26: Adicionadas máscaras visuais para CPF (000.000.000-00),
+              WhatsApp ((00) 00000-0000) e CEP (00000-000), validação dos
+              dígitos verificadores do CPF, validação de formato de e-mail e
+              mensagens de erro específicas apontando o campo exato.
+  - 03/12/26: Implementado gerador de Pix Copia e Cola (BR Code EMV + CRC16)
+              e QR Code visual para cantinhodabonecacdb@gmail.com com valor
+              do pedido e feedback visual no botão Copiar.
+  - 04/12/26: Removido botão secundário "Copiar Chave E-mail", adicionada
+              detecção isMobileDispositivo() para ocultar QR Code Pix no
+              celular (mantendo apenas Pix Copia e Cola) e compactar o modal
+              de detalhes do produto (.produto-modal-grid / .produto-modal-foto).
+  - 04/12/26: Atualizada consulta de Meus Pedidos para utilizar o CPF do
+              comprador (#buscaPedidoCpf) com máscara automática
+              000.000.000-00 e validação matemática de dígitos verificadores.
+  - 04/12/26: Permitida consulta em Meus Pedidos informando apenas o CPF,
+              apenas o Nº do Pedido ou ambos, e implementado autopreenchimento
+              de dados pessoais e endereço ao digitar CPF já cadastrado no
+              checkout (buscarCadastroPorCpfCheckout).
+  - 04/12/26: Ativada API_BASE_URL = 'https://api.cantinhodaboneca.com.br',
+              limpeza dos campos e resultados ao abrir Meus Pedidos e bind
+              direto no botão #btnConsultarPedidos para disparo imediato no mobile.
+  - 04/12/26: Implementada sincronização de estoque em tempo real antes de
+              montar a vitrine (GET /api/produtos/estoque), exibindo o selo
+              "ESGOTADO" sobre a imagem do card e limitando o carrinho ao
+              estoque disponível.
 ================================================================================
 */
 
@@ -491,6 +496,80 @@ async function buscarCadastroPorCpfCheckout(cpfLimpo) {
   }
 }
 
+async function sincronizarEstoqueTempoReal(listaProdutos) {
+  if (!API_BASE_URL || !Array.isArray(listaProdutos) || listaProdutos.length === 0) {
+    return listaProdutos;
+  }
+
+  try {
+    const resp = await fetch(`${API_BASE_URL}/api/produtos/estoque?t=${Date.now()}`);
+    if (!resp.ok) return listaProdutos;
+    const json = await resp.json();
+    if (!json.ok || !json.estoque) return listaProdutos;
+
+    const mapa = json.estoque;
+    return listaProdutos
+      .filter(prod => {
+        const info = mapa[String(prod.id)];
+        return !info || info.ativo !== false;
+      })
+      .map(prod => {
+        const info = mapa[String(prod.id)];
+        if (!info) return prod;
+
+        const atualizado = {
+          ...prod,
+          estoque_qtd: Number(info.estoque_qtd ?? prod.estoque_qtd ?? 0)
+        };
+
+        if (Array.isArray(prod.variacoes) && prod.variacoes.length > 0 && info.variacoes) {
+          atualizado.variacoes = prod.variacoes.map(v => {
+            const qtdVar = info.variacoes[v.tamanho];
+            return qtdVar !== undefined
+              ? { ...v, estoque_qtd: Number(qtdVar) }
+              : v;
+          });
+        }
+
+        return atualizado;
+      });
+  } catch (_) {
+    return listaProdutos;
+  }
+}
+
+function sanitizarCarrinhoComEstoqueAtual() {
+  if (!Array.isArray(estado.carrinho) || estado.carrinho.length === 0) return;
+
+  let alterou = false;
+  const carrinhoAjustado = [];
+
+  for (const item of estado.carrinho) {
+    const prod = estado.produtos.find(p => Number(p.id) === Number(item.produto_id));
+    if (!prod) {
+      carrinhoAjustado.push(item);
+      continue;
+    }
+
+    const disp = obterEstoqueDisponivelProduto(prod, item.variacao_nome || null);
+    if (disp <= 0) {
+      alterou = true;
+      continue;
+    }
+
+    if (Number(item.quantidade) > disp) {
+      item.quantidade = disp;
+      alterou = true;
+    }
+    carrinhoAjustado.push(item);
+  }
+
+  if (alterou) {
+    estado.carrinho = carrinhoAjustado;
+    salvarCarrinho();
+  }
+}
+
 async function carregarProdutos() {
   try {
     const resp = await fetch(`${DATA_JSON_URL}?t=${Date.now()}`);
@@ -500,9 +579,13 @@ async function carregarProdutos() {
     const lista = Array.isArray(payload) ? payload : (payload.produtos || []);
     estado.geradoEm = payload.gerado_em || null;
 
-    estado.produtos = [...lista].sort(
+    const listaComEstoqueReal = await sincronizarEstoqueTempoReal(lista);
+
+    estado.produtos = [...listaComEstoqueReal].sort(
       (a, b) => Number(Boolean(b.destaque)) - Number(Boolean(a.destaque))
     );
+
+    sanitizarCarrinhoComEstoqueAtual();
     renderizarVitrine();
   } catch (err) {
     console.error('Erro ao carregar data/produtos.json:', err);
@@ -515,25 +598,46 @@ function formatarMoeda(valor) {
   return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
+function obterEstoqueDisponivelProduto(prod, tamanhoEscolhido = null) {
+  if (!prod) return 0;
+  if (prod.origem_tipo === 'AFILIADO') return 9999;
+
+  if (Array.isArray(prod.variacoes) && prod.variacoes.length > 0) {
+    if (tamanhoEscolhido) {
+      const varObj = prod.variacoes.find(v => v.tamanho === tamanhoEscolhido);
+      return varObj ? Math.max(0, Number(varObj.estoque_qtd) || 0) : 0;
+    }
+    return prod.variacoes.reduce((acc, v) => acc + Math.max(0, Number(v.estoque_qtd) || 0), 0);
+  }
+
+  return Math.max(0, Number(prod.estoque_qtd) || 0);
+}
+
 function obterEstadoCompraProduto(prod) {
-  const esgotado = prod.origem_tipo !== 'AFILIADO' && Number(prod.estoque_qtd) <= 0;
+  const temVariacoes = Array.isArray(prod.variacoes) && prod.variacoes.length > 0;
+  const estoqueTotal = obterEstoqueDisponivelProduto(prod, null);
+  const esgotado = prod.origem_tipo !== 'AFILIADO' && estoqueTotal <= 0;
   const semPreco = prod.preco === null || prod.preco === undefined || Number(prod.preco) <= 0;
 
   let varAtivaObj = null;
   let varEscolhida = null;
 
-  if (prod.variacoes && prod.variacoes.length > 0) {
+  if (temVariacoes) {
     varEscolhida = estado.variacoesEscolhidas[prod.id] ||
       (prod.variacoes.find(v => Number(v.estoque_qtd) > 0) || prod.variacoes[0]).tamanho;
     estado.variacoesEscolhidas[prod.id] = varEscolhida;
     varAtivaObj = prod.variacoes.find(v => v.tamanho === varEscolhida) || null;
   }
 
+  const estoqueSelecionado = temVariacoes
+    ? obterEstoqueDisponivelProduto(prod, varEscolhida)
+    : estoqueTotal;
+
   const precoEfetivo = (varAtivaObj && varAtivaObj.preco_override !== null && varAtivaObj.preco_override !== undefined)
     ? varAtivaObj.preco_override
     : prod.preco;
 
-  return { esgotado, semPreco, varEscolhida, varAtivaObj, precoEfetivo };
+  return { esgotado, semPreco, varEscolhida, varAtivaObj, precoEfetivo, estoqueSelecionado };
 }
 
 function renderizarVitrine() {
@@ -624,8 +728,8 @@ function montarCardProduto(prod) {
     <article class="card-produto">
       <div class="card-thumb" onclick="abrirDetalhes(${prod.id})">
         ${badgeHtml}
-        <img src="${imgPrincipal}" alt="${prod.titulo}" loading="lazy">
-        ${qtdFotos > 1 ? `<span style="position:absolute; bottom:6px; right:6px; background:rgba(15,17,21,0.82); color:#FFFFFF; font-size:0.68rem; padding:2px 6px; border-radius:5px; border:1px solid var(--border-subtle);">+${qtdFotos - 1} fotos</span>` : ''}
+        <img src="${imgPrincipal}" alt="${prod.titulo}" loading="lazy" style="${esgotado ? 'opacity:0.45;' : ''}">
+        ${qtdFotos > 1 && !esgotado ? `<span style="position:absolute; bottom:6px; right:6px; background:rgba(15,17,21,0.82); color:#FFFFFF; font-size:0.68rem; padding:2px 6px; border-radius:5px; border:1px solid var(--border-subtle);">+${qtdFotos - 1} fotos</span>` : ''}
         ${esgotado ? '<div class="badge-esgotado">ESGOTADO</div>' : ''}
       </div>
       <div class="card-body">
@@ -674,8 +778,8 @@ window.adicionarCarrinho = function (produtoId) {
   const prod = estado.produtos.find(p => p.id === produtoId);
   if (!prod) return;
 
-  const { semPreco } = obterEstadoCompraProduto(prod);
-  if (semPreco) return;
+  const { esgotado, semPreco, estoqueSelecionado } = obterEstadoCompraProduto(prod);
+  if (esgotado || semPreco || estoqueSelecionado <= 0) return;
 
   const tamanhoEscolhido = estado.variacoesEscolhidas[prod.id] || null;
   const variacaoObj = (prod.variacoes && tamanhoEscolhido)
@@ -691,6 +795,15 @@ window.adicionarCarrinho = function (produtoId) {
 
   const chaveItem = `${prod.id}-${tamanhoEscolhido || 'base'}-${personalizacao}`;
   const existente = estado.carrinho.find(i => i.chave === chaveItem);
+
+  const qtdJaNoCarrinho = estado.carrinho
+    .filter(i => Number(i.produto_id) === Number(prod.id) && (i.variacao_nome || null) === tamanhoEscolhido)
+    .reduce((acc, i) => acc + Number(i.quantidade || 0), 0);
+
+  if (qtdJaNoCarrinho >= estoqueSelecionado) {
+    alert(`Estoque máximo atingido para este item (${estoqueSelecionado} unidade(s) disponível(is)).`);
+    return;
+  }
 
   if (existente) {
     existente.quantidade += 1;
@@ -780,6 +893,16 @@ window.alterarQuantidadeItem = async function (index, delta) {
   if (novaQtd <= 0) {
     estado.carrinho.splice(index, 1);
   } else {
+    if (delta > 0) {
+      const prod = estado.produtos.find(p => Number(p.id) === Number(item.produto_id));
+      if (prod) {
+        const disp = obterEstoqueDisponivelProduto(prod, item.variacao_nome || null);
+        if (novaQtd > disp) {
+          alert(`Estoque máximo disponível para este item: ${disp} unidade(s).`);
+          return;
+        }
+      }
+    }
     item.quantidade = novaQtd;
   }
 
@@ -1171,6 +1294,9 @@ async function submeterPedidoCheckout(e) {
   estado.freteSelecionado = null;
   salvarCarrinho();
 
+  estado.produtos = await sincronizarEstoqueTempoReal(estado.produtos);
+  renderizarVitrine();
+
   renderizarConfirmacaoPedido(pedidoConfirmado);
 }
 
@@ -1423,7 +1549,7 @@ window.abrirDetalhes = function (produtoId) {
   const prod = estado.produtos.find(p => p.id === produtoId);
   if (!prod) return;
 
-  const { esgotado, semPreco, varEscolhida, precoEfetivo } = obterEstadoCompraProduto(prod);
+  const { esgotado, semPreco, varEscolhida, precoEfetivo, estoqueSelecionado } = obterEstadoCompraProduto(prod);
   const mobile = isMobileDispositivo();
 
   const fotos = (prod.imagens && prod.imagens.length > 0)
@@ -1458,7 +1584,7 @@ window.abrirDetalhes = function (produtoId) {
        </div>`
     : '';
 
-  const personalizacaoModalHtml = prod.origem_tipo === 'MYDOLL_DTF'
+  const personalizacaoModalHtml = (prod.origem_tipo === 'MYDOLL_DTF' && !esgotado && estoqueSelecionado > 0)
     ? `<div class="card-personalizacao" style="margin-top:2px;">
          <input type="text" id="modal-pers-${prod.id}" maxlength="100" placeholder="Nome para estampa (opcional)">
        </div>`
@@ -1470,9 +1596,9 @@ window.abrirDetalhes = function (produtoId) {
       ${!semPreco ? `<div style="font-size:${mobile ? '1.15rem' : '1.35rem'}; font-weight:800;">${formatarMoeda(precoEfetivo)}</div>` : ''}
       <button type="button" class="btn-secondary btn-full" onclick="abrirAfiliado(${prod.id})">Ver na ${prod.plataforma_afiliado || 'Loja Parceira'} ↗</button>
     `;
-  } else if (esgotado) {
+  } else if (esgotado || estoqueSelecionado <= 0) {
     acaoModalHtml = `
-      <div style="font-size:1rem; font-weight:700; color:var(--text-muted);">Produto Esgotado</div>
+      <div style="font-size:1rem; font-weight:700; color:#FCA5A5;">Produto Esgotado</div>
       <button type="button" class="btn-primary btn-full" disabled>Esgotado</button>
     `;
   } else if (semPreco) {
@@ -1490,7 +1616,7 @@ window.abrirDetalhes = function (produtoId) {
   box.innerHTML = `
     <div class="produto-modal-grid">
       <div>
-        <img id="modalFotoPrincipal" class="produto-modal-foto" src="${fotos[0]}" alt="${prod.titulo}">
+        <img id="modalFotoPrincipal" class="produto-modal-foto" src="${fotos[0]}" alt="${prod.titulo}" style="${esgotado ? 'opacity:0.5;' : ''}">
         ${miniaturasHtml}
       </div>
       <div style="display:flex; flex-direction:column; gap:${mobile ? '6px' : '10px'};">
