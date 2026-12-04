@@ -6,13 +6,15 @@
 # FUNÇÃO: Disponibiliza endpoints JSON com suporte a CORS para a vitrine
 #         estática (cantinhodaboneca.com.br): cotação de frete por CEP/peso,
 #         gravação de pedidos com validação de estoque/preço/CPF/e-mail no
-#         MySQL e consulta de pedidos pelo cliente.
+#         MySQL, envio de e-mail após o commit e consulta de pedidos.
 #
 # HISTÓRICO DE ALTERAÇÕES:
 # 03/12/2026: Criação inicial do Blueprint loja_bp (/api/frete/cotar,
 #             /api/pedidos, /api/pedidos/consultar e /api/afiliados/clique).
 # 03/12/2026: Adicionadas validações de dígitos verificadores do CPF e formato
 #             completo de e-mail no endpoint /api/pedidos.
+# 03/12/2026: Conectado envio automático de e-mail ao cliente (e cópia para a
+#             loja) imediatamente após conn.commit() no POST /api/pedidos.
 # ==============================================================================
 
 import os
@@ -22,6 +24,7 @@ from datetime import datetime
 from decimal import Decimal
 import mysql.connector
 from flask import Blueprint, jsonify, request
+from app.notificacoes_email import disparar_email_confirmacao_pedido_async
 
 loja_bp = Blueprint("loja_api", __name__, url_prefix="/api")
 
@@ -311,6 +314,33 @@ def criar_pedido():
 
         chave_pix = os.getenv("LOJA_CHAVE_PIX", "cantinhodabonecacdb@gmail.com")
         link_pagseguro = os.getenv("LOJA_LINK_PAGSEGURO", "")
+        comp_txt = f", {complemento}" if complemento else ""
+        cep_fmt = f"{cep[:5]}-{cep[5:]}"
+        endereco_fmt = f"{logradouro}, {numero}{comp_txt} — {bairro}, {cidade}/{uf} — CEP {cep_fmt}"
+
+        disparar_email_confirmacao_pedido_async({
+            "codigo_pedido": codigo_pedido,
+            "cliente_nome": nome,
+            "cliente_email": email,
+            "forma_pagamento": forma_pagamento,
+            "valor_subtotal": float(subtotal),
+            "valor_frete": float(valor_frete),
+            "valor_total": float(valor_total),
+            "frete_servico": cotacao["servico"],
+            "endereco_fmt": endereco_fmt,
+            "chave_pix": chave_pix,
+            "link_pagseguro": link_pagseguro,
+            "itens": [
+                {
+                    "titulo": it["titulo"],
+                    "variacao_nome": it["variacao_nome"],
+                    "personalizacao_texto": it["personalizacao_texto"],
+                    "quantidade": it["quantidade"],
+                    "subtotal_item": float(it["subtotal_item"]),
+                }
+                for it in itens_validados
+            ],
+        })
 
         return jsonify({
             "ok": True,

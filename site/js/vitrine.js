@@ -33,6 +33,9 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/2026: Implementado gerador de Pix Copia e Cola (BR Code EMV + CRC16)
                 e QR Code visual para cantinhodabonecacdb@gmail.com com valor
                 do pedido e feedback visual no botão Copiar.
+  - 04/12/2026: Removido o botão secundário "Copiar Chave E-mail" da tela de
+                confirmação Pix, mantendo apenas o QR Code e "Copiar Código Pix",
+                e atualizado aviso de envio de cópia por e-mail.
 ================================================================================
 */
 
@@ -1046,7 +1049,6 @@ function renderizarConfirmacaoPedido(pedido) {
             <textarea id="textoPixCopiaCola" readonly rows="3" style="width:100%; background:var(--bg-card); color:#FFFFFF; border:1px solid var(--border-subtle); border-radius:6px; padding:7px 9px; font-size:0.75rem; font-family:monospace; resize:none;">${pixCopiaECola}</textarea>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" id="btnCopiarPix" class="btn-primary" onclick="copiarChavePix()">Copiar Código Pix</button>
-              <button type="button" id="btnCopiarEmailPix" class="btn-secondary" onclick="copiarEmailChavePix('${chavePix}')">Copiar Chave E-mail</button>
             </div>
           </div>
         </div>
@@ -1063,7 +1065,7 @@ function renderizarConfirmacaoPedido(pedido) {
     <span class="checkout-eyebrow">Pedido Registrado com Sucesso</span>
     <h2 style="font-size:1.3rem; margin-bottom:6px;">Pedido ${pedido.codigo_pedido}</h2>
     <p style="color:var(--text-muted); font-size:0.86rem;">
-      Guarde o número do seu pedido. Você pode acompanhar o andamento a qualquer momento clicando em <strong>Meus Pedidos</strong> no topo da página.
+      Guarde o número do seu pedido. Enviamos uma cópia para o seu e-mail e você também pode acompanhar o andamento clicando em <strong>Meus Pedidos</strong>.
     </p>
     ${blocoPagamento}
     <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
@@ -1135,10 +1137,6 @@ window.copiarChavePix = function () {
   const el = document.getElementById('textoPixCopiaCola');
   if (!el) return;
   copiarTextoComFallback(el.value.trim(), 'btnCopiarPix', '✓ Código Pix Copiado!');
-};
-
-window.copiarEmailChavePix = function (emailChave) {
-  copiarTextoComFallback(String(emailChave || CHAVE_PIX_PADRAO).trim(), 'btnCopiarEmailPix', '✓ E-mail Copiado!');
 };
 
 function abrirMeusPedidos() {
