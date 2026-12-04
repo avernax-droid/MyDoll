@@ -5,8 +5,9 @@
 # TÍTULO: API Pública da Vitrine (Frete, Checkout de Pedidos e Meus Pedidos)
 # FUNÇÃO: Disponibiliza endpoints JSON com suporte a CORS para a vitrine
 #         estática (cantinhodaboneca.com.br): cotação de frete por CEP/peso,
-#         gravação de pedidos com validação de estoque/preço/CPF/e-mail no
-#         MySQL, envio de e-mail após o commit e consulta de pedidos por CPF.
+#         consulta de cadastro prévio por CPF, gravação de pedidos com validação
+#         de estoque/preço/CPF/e-mail no MySQL, envio de e-mail após o commit
+#         e consulta de pedidos.
 #
 # HISTÓRICO DE ALTERAÇÕES:
 # 03/12/2026: Criação inicial do Blueprint loja_bp (/api/frete/cotar,
@@ -17,6 +18,10 @@
 #             loja) imediatamente após conn.commit() no POST /api/pedidos.
 # 04/12/2026: Atualizado endpoint /api/pedidos/consultar para utilizar o CPF
 #             como chave principal de consulta com validação matemática.
+# 04/12/2026: Permitida consulta em /api/pedidos/consultar informando apenas o
+#             CPF, apenas o código_pedido ou ambos.
+# 04/12/2026: Adicionado endpoint /api/clientes/buscar-cpf para autopreencher
+#             dados pessoais e último endereço de entrega no checkout.
 # ==============================================================================
 
 import os
@@ -142,6 +147,62 @@ def cotar_frete():
 
     cotacao = calcular_frete_por_cep_peso(cep, peso_gramas)
     return jsonify({"ok": True, "cotacao": cotacao})
+
+
+@loja_bp.route("/clientes/buscar-cpf", methods=["POST", "OPTIONS"])
+def buscar_cliente_por_cpf():
+    if request.method == "OPTIONS":
+        return ("", 204)
+
+    dados = request.get_json(silent=True) or {}
+    cpf = somente_digitos(dados.get("cpf") or "")
+
+    if not validar_cpf(cpf):
+        return jsonify({"ok": False, "erro": "CPF inválido."}), 400
+
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    try:
+        cursor.execute(
+            """
+            SELECT cliente_nome, cliente_cpf, cliente_whatsapp, cliente_email,
+                   cep, logradouro, numero, complemento, bairro, cidade, uf
+            FROM pedidos
+            WHERE cliente_cpf = %s
+            ORDER BY id DESC
+            LIMIT 1
+            """,
+            (cpf,),
+        )
+        row = cursor.fetchone()
+        if not row:
+            return jsonify({"ok": True, "encontrado": False})
+
+        return jsonify({
+            "ok": True,
+            "encontrado": True,
+            "cadastro": {
+                "cliente": {
+                    "nome": row["cliente_nome"] or "",
+                    "cpf": row["cliente_cpf"] or cpf,
+                    "whatsapp": row["cliente_whatsapp"] or "",
+                    "email": row["cliente_email"] or "",
+                },
+                "endereco": {
+                    "cep": row["cep"] or "",
+                    "logradouro": row["logradouro"] or "",
+                    "numero": row["numero"] or "",
+                    "complemento": row["complemento"] or "",
+                    "bairro": row["bairro"] or "",
+                    "cidade": row["cidade"] or "",
+                    "uf": row["uf"] or "",
+                },
+            },
+        })
+    finally:
+        cursor.close()
+        conn.close()
 
 
 @loja_bp.route("/pedidos", methods=["POST", "OPTIONS"])
@@ -376,17 +437,20 @@ def consultar_pedidos():
         return ("", 204)
 
     dados = request.get_json(silent=True) or {}
-    cpf = somente_digitos(dados.get("cpf") or dados.get("identificador") or "")
+    cpf = somente_digitos(dados.get("cpf") or "")
     codigo_filtro = str(dados.get("codigo_pedido") or "").strip().upper()
 
-    if not validar_cpf(cpf):
-        return jsonify({"ok": False, "erro": "CPF inválido. Informe os 11 dígitos do CPF utilizado na compra."}), 400
+    if not cpf and not codigo_filtro:
+        return jsonify({"ok": False, "erro": "Informe o CPF do comprador ou o Nº do Pedido para consultar."}), 400
+
+    if cpf and not validar_cpf(cpf):
+        return jsonify({"ok": False, "erro": "CPF inválido. Verifique os 11 dígitos digitados."}), 400
 
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
 
     try:
-        if codigo_filtro:
+        if cpf and codigo_filtro:
             cursor.execute(
                 """
                 SELECT * FROM pedidos
@@ -395,7 +459,7 @@ def consultar_pedidos():
                 """,
                 (cpf, codigo_filtro),
             )
-        else:
+        elif cpf:
             cursor.execute(
                 """
                 SELECT * FROM pedidos
@@ -404,6 +468,15 @@ def consultar_pedidos():
                 LIMIT 10
                 """,
                 (cpf,),
+            )
+        else:
+            cursor.execute(
+                """
+                SELECT * FROM pedidos
+                WHERE codigo_pedido = %s
+                ORDER BY id DESC
+                """,
+                (codigo_filtro,),
             )
 
         pedidos_rows = cursor.fetchall()

@@ -37,6 +37,13 @@ HISTÓRICO DE MODIFICAÇÕES:
                 detecção isMobileDispositivo() para ocultar QR Code Pix no
                 celular (mantendo apenas Pix Copia e Cola) e compactar o modal
                 de detalhes do produto (.produto-modal-grid / .produto-modal-foto).
+  - 04/12/2026: Atualizada consulta de Meus Pedidos para utilizar o CPF do
+                comprador (#buscaPedidoCpf) com máscara automática
+                000.000.000-00 e validação matemática de dígitos verificadores.
+  - 04/12/2026: Permitida consulta em Meus Pedidos informando apenas o CPF,
+                apenas o Nº do Pedido ou ambos, e implementado autopreenchimento
+                de dados pessoais e endereço ao digitar CPF já cadastrado no
+                checkout (buscarCadastroPorCpfCheckout).
 ================================================================================
 */
 
@@ -55,7 +62,8 @@ const estado = {
   pedidosLocais: JSON.parse(localStorage.getItem('mydoll_pedidos_locais') || '[]'),
   freteSelecionado: null,
   cepCotado: '',
-  variacoesEscolhidas: {}
+  variacoesEscolhidas: {},
+  ultimoCpfConsultadoCheckout: ''
 };
 
 function isMobileDispositivo() {
@@ -299,8 +307,45 @@ function bindEventos() {
 
   const chkCpf = document.getElementById('chkCpf');
   if (chkCpf) {
-    chkCpf.addEventListener('input', () => {
+    chkCpf.addEventListener('input', async () => {
       chkCpf.value = formatarCpf(chkCpf.value);
+      chkCpf.style.borderColor = '';
+      const cpfLimpo = somenteDigitos(chkCpf.value);
+      const statusEl = document.getElementById('chkCpfStatus');
+
+      if (cpfLimpo.length < 11) {
+        estado.ultimoCpfConsultadoCheckout = '';
+        if (statusEl) statusEl.textContent = '';
+        return;
+      }
+
+      if (!validarCpf(cpfLimpo)) {
+        if (statusEl) {
+          statusEl.style.color = '#FCA5A5';
+          statusEl.textContent = '(CPF inválido)';
+        }
+        return;
+      }
+
+      if (estado.ultimoCpfConsultadoCheckout !== cpfLimpo) {
+        estado.ultimoCpfConsultadoCheckout = cpfLimpo;
+        await buscarCadastroPorCpfCheckout(cpfLimpo);
+      }
+    });
+  }
+
+  const buscaPedidoCpf = document.getElementById('buscaPedidoCpf');
+  if (buscaPedidoCpf) {
+    buscaPedidoCpf.addEventListener('input', () => {
+      buscaPedidoCpf.value = formatarCpf(buscaPedidoCpf.value);
+      buscaPedidoCpf.style.borderColor = '';
+    });
+  }
+
+  const buscaPedidoCodigo = document.getElementById('buscaPedidoCodigo');
+  if (buscaPedidoCodigo) {
+    buscaPedidoCodigo.addEventListener('input', () => {
+      buscaPedidoCodigo.style.borderColor = '';
     });
   }
 
@@ -339,6 +384,97 @@ function bindEventos() {
   const formConsultarPedidos = document.getElementById('formConsultarPedidos');
   if (formConsultarPedidos) {
     formConsultarPedidos.addEventListener('submit', consultarPedidosCliente);
+  }
+}
+
+async function buscarCadastroPorCpfCheckout(cpfLimpo) {
+  const statusEl = document.getElementById('chkCpfStatus');
+  if (statusEl) {
+    statusEl.style.color = 'var(--primary)';
+    statusEl.textContent = '(buscando cadastro...)';
+  }
+
+  let cadastro = null;
+
+  if (API_BASE_URL) {
+    try {
+      const resp = await fetch(`${API_BASE_URL}/api/clientes/buscar-cpf`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cpf: cpfLimpo })
+      });
+      const json = await resp.json();
+      if (resp.ok && json.ok && json.encontrado && json.cadastro) {
+        cadastro = json.cadastro;
+      }
+    } catch (_) {
+      // fallback local abaixo
+    }
+  }
+
+  if (!cadastro) {
+    const locais = JSON.parse(localStorage.getItem('mydoll_pedidos_locais') || '[]');
+    const anterior = locais.find(p => somenteDigitos(p.cliente_cpf) === cpfLimpo);
+    if (anterior) {
+      cadastro = {
+        cliente: {
+          nome: anterior.cliente_nome || '',
+          cpf: cpfLimpo,
+          whatsapp: anterior.cliente_whatsapp || '',
+          email: anterior.cliente_email || ''
+        },
+        endereco: anterior.endereco || {
+          cep: anterior.cep || '',
+          logradouro: anterior.logradouro || '',
+          numero: anterior.numero || '',
+          complemento: anterior.complemento || '',
+          bairro: anterior.bairro || '',
+          cidade: anterior.cidade || '',
+          uf: anterior.uf || ''
+        }
+      };
+    }
+  }
+
+  if (!cadastro) {
+    if (statusEl) {
+      statusEl.style.color = 'var(--text-muted)';
+      statusEl.textContent = '(novo cadastro)';
+    }
+    return;
+  }
+
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (el && val) el.value = val;
+  };
+
+  const cli = cadastro.cliente || {};
+  const end = cadastro.endereco || {};
+
+  setVal('chkNome', cli.nome);
+  if (cli.whatsapp) setVal('chkWhatsapp', formatarWhatsapp(cli.whatsapp));
+  setVal('chkEmail', cli.email);
+
+  const cepLimpo = somenteDigitos(end.cep);
+  if (cepLimpo.length === 8) {
+    setVal('chkCep', formatarCep(cepLimpo));
+  }
+  setVal('chkUf', (end.uf || '').toUpperCase());
+  setVal('chkLogradouro', end.logradouro);
+  setVal('chkNumero', end.numero);
+  setVal('chkComplemento', end.complemento);
+  setVal('chkBairro', end.bairro);
+  setVal('chkCidade', end.cidade);
+
+  if (statusEl) {
+    statusEl.style.color = '#10B981';
+    statusEl.textContent = '(cadastro localizado!)';
+  }
+
+  if (cepLimpo.length === 8) {
+    await cotarFretePorCep(cepLimpo);
+    atualizarResumoCheckout();
   }
 }
 
@@ -817,8 +953,8 @@ function abrirCheckout() {
   atualizarResumoCheckout();
   modal.classList.remove('hidden');
 
-  const chkNome = document.getElementById('chkNome');
-  if (chkNome) chkNome.focus();
+  const chkCpf = document.getElementById('chkCpf');
+  if (chkCpf) chkCpf.focus();
 }
 
 function fecharCheckout() {
@@ -886,8 +1022,8 @@ async function submeterPedidoCheckout(e) {
     return;
   }
 
-  const nome = document.getElementById('chkNome').value.trim();
   const cpf = somenteDigitos(document.getElementById('chkCpf').value);
+  const nome = document.getElementById('chkNome').value.trim();
   const whatsapp = somenteDigitos(document.getElementById('chkWhatsapp').value);
   const email = document.getElementById('chkEmail').value.trim().toLowerCase();
   const cep = somenteDigitos(document.getElementById('chkCep').value);
@@ -899,13 +1035,13 @@ async function submeterPedidoCheckout(e) {
   const cidade = document.getElementById('chkCidade').value.trim();
   const formaPagamento = document.querySelector('input[name="formaPagamento"]:checked')?.value || 'PIX';
 
-  if (nome.length < 3 || !nome.includes(' ')) {
-    apontarErroCampo('chkNome', 'Informe seu nome e sobrenome completos.');
+  if (!validarCpf(cpf)) {
+    apontarErroCampo('chkCpf', 'CPF inválido. Verifique os 11 dígitos digitados.');
     return;
   }
 
-  if (!validarCpf(cpf)) {
-    apontarErroCampo('chkCpf', 'CPF inválido. Verifique os 11 dígitos digitados.');
+  if (nome.length < 3 || !nome.includes(' ')) {
+    apontarErroCampo('chkNome', 'Informe seu nome e sobrenome completos.');
     return;
   }
 
@@ -999,6 +1135,7 @@ async function submeterPedidoCheckout(e) {
       cliente_cpf: cpf,
       cliente_whatsapp: whatsapp,
       cliente_email: email,
+      endereco: { cep, logradouro, numero, complemento, bairro, cidade, uf },
       status: 'AGUARDANDO_PAGAMENTO',
       status_label: 'Aguardando Pagamento',
       forma_pagamento: formaPagamento,
@@ -1157,8 +1294,14 @@ function abrirMeusPedidos() {
   const modal = document.getElementById('modalMeusPedidos');
   if (!modal) return;
   modal.classList.remove('hidden');
-  const input = document.getElementById('buscaPedidoIdentificador');
-  if (input) input.focus();
+
+  const inputCpf = document.getElementById('buscaPedidoCpf');
+  const inputCod = document.getElementById('buscaPedidoCodigo');
+  if (inputCod) inputCod.style.borderColor = '';
+  if (inputCpf) {
+    inputCpf.style.borderColor = '';
+    inputCpf.focus();
+  }
 }
 
 function fecharMeusPedidos() {
@@ -1168,12 +1311,32 @@ function fecharMeusPedidos() {
 
 async function consultarPedidosCliente(e) {
   e.preventDefault();
-  const identificador = document.getElementById('buscaPedidoIdentificador').value.trim();
-  const codigoPedido = document.getElementById('buscaPedidoCodigo').value.trim().toUpperCase();
+  const inputCpf = document.getElementById('buscaPedidoCpf');
+  const inputCod = document.getElementById('buscaPedidoCodigo');
   const box = document.getElementById('listaPedidosResultado');
 
-  if (!identificador) {
-    box.innerHTML = `<p style="color:#FCA5A5; font-size:0.85rem;">Informe o WhatsApp com DDD ou o e-mail usado na compra.</p>`;
+  const cpfRaw = inputCpf ? inputCpf.value.trim() : '';
+  const cpf = somenteDigitos(cpfRaw);
+  const codigoPedido = inputCod ? inputCod.value.trim().toUpperCase() : '';
+
+  if (inputCpf) inputCpf.style.borderColor = '';
+  if (inputCod) inputCod.style.borderColor = '';
+
+  if (!cpf && !codigoPedido) {
+    if (inputCpf) {
+      inputCpf.style.borderColor = '#EF4444';
+      inputCpf.focus();
+    }
+    box.innerHTML = `<p style="color:#FCA5A5; font-size:0.85rem;">Informe o CPF do comprador ou o Nº do Pedido para consultar.</p>`;
+    return;
+  }
+
+  if (cpf && !validarCpf(cpf)) {
+    if (inputCpf) {
+      inputCpf.style.borderColor = '#EF4444';
+      inputCpf.focus();
+    }
+    box.innerHTML = `<p style="color:#FCA5A5; font-size:0.85rem;">CPF inválido. Verifique os 11 dígitos digitados.</p>`;
     return;
   }
 
@@ -1186,7 +1349,7 @@ async function consultarPedidosCliente(e) {
       const resp = await fetch(`${API_BASE_URL}/api/pedidos/consultar`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identificador, codigo_pedido: codigoPedido })
+        body: JSON.stringify({ cpf, codigo_pedido: codigoPedido })
       });
       const json = await resp.json();
       if (resp.ok && json.ok) {
@@ -1198,13 +1361,11 @@ async function consultarPedidosCliente(e) {
   }
 
   if (!pedidosEncontrados) {
-    const idNorm = identificador.includes('@') ? identificador.toLowerCase() : somenteDigitos(identificador);
+    estado.pedidosLocais = JSON.parse(localStorage.getItem('mydoll_pedidos_locais') || '[]');
     pedidosEncontrados = estado.pedidosLocais.filter(p => {
-      const matchCliente = identificador.includes('@')
-        ? (p.cliente_email || '').toLowerCase() === idNorm
-        : somenteDigitos(p.cliente_whatsapp) === idNorm;
+      const matchCpf = !cpf || somenteDigitos(p.cliente_cpf) === cpf;
       const matchCod = !codigoPedido || (p.codigo_pedido || '').toUpperCase() === codigoPedido;
-      return matchCliente && matchCod;
+      return matchCpf && matchCod;
     });
   }
 

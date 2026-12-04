@@ -49,6 +49,10 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 04/12/2026: Reordenada .topbar-actions (Carrinho acima de Meus Pedidos no
                 mobile), alterado campo de busca em Meus Pedidos para CPF com
                 máscara 000.000.000-00 e atualizado versionamento (?v=20261204-2).
+  - 04/12/2026: Posicionado o campo CPF como primeiro campo em "1. Seus Dados"
+                do checkout com autopreenchimento de cadastro prévio (#chkCpfStatus),
+                permitida busca em Meus Pedidos por CPF OU Nº do Pedido e
+                atualizado versionamento para (?v=20261204-3).
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -61,7 +65,7 @@ HISTÓRICO DE MODIFICAÇÕES:
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261204-2">
+  <link rel="stylesheet" href="css/style.css?v=20261204-3">
 </head>
 <body>
 
@@ -170,12 +174,12 @@ HISTÓRICO DE MODIFICAÇÕES:
             <h3 class="checkout-section-title">1. Seus Dados</h3>
             <div class="form-row two-cols">
               <div class="form-group">
-                <label for="chkNome">Nome Completo *</label>
-                <input type="text" id="chkNome" class="enter-next" required placeholder="Ex.: Maria Oliveira">
+                <label for="chkCpf">CPF * <span id="chkCpfStatus" style="font-weight:500; color:var(--primary);"></span></label>
+                <input type="text" id="chkCpf" class="enter-next" maxlength="14" inputmode="numeric" required placeholder="000.000.000-00">
               </div>
               <div class="form-group">
-                <label for="chkCpf">CPF *</label>
-                <input type="text" id="chkCpf" class="enter-next" maxlength="14" inputmode="numeric" required placeholder="000.000.000-00">
+                <label for="chkNome">Nome Completo *</label>
+                <input type="text" id="chkNome" class="enter-next" required placeholder="Ex.: Maria Oliveira">
               </div>
             </div>
             <div class="form-row two-cols">
@@ -288,14 +292,14 @@ HISTÓRICO DE MODIFICAÇÕES:
       <h2 id="tituloMeusPedidos" style="font-size:1.25rem; margin-bottom:12px;">Meus Pedidos</h2>
 
       <form id="formConsultarPedidos" class="pedidos-busca-row" novalidate>
-        <input type="text" id="buscaPedidoCpf" class="enter-next" maxlength="14" inputmode="numeric" placeholder="CPF do comprador (000.000.000-00) *" required>
-        <input type="text" id="buscaPedidoCodigo" class="enter-next" placeholder="Nº do Pedido (opcional, ex.: CDB-...)">
-        <button type="submit" class="btn-primary">Consultar</button>
+        <input type="text" id="buscaPedidoCpf" class="enter-next" maxlength="14" inputmode="numeric" placeholder="CPF do comprador (000.000.000-00)">
+        <input type="text" id="buscaPedidoCodigo" class="enter-next" placeholder="Nº do Pedido (ex.: CDB-...)">
+        <button type="submit" id="btnConsultarPedidos" class="btn-primary">Consultar</button>
       </form>
 
       <div id="listaPedidosResultado" class="pedidos-lista-container">
         <p style="color:var(--text-muted); font-size:0.86rem;">
-          Informe o CPF utilizado na compra para visualizar o status e o código de rastreio dos seus pedidos.
+          Informe o <strong>CPF utilizado na compra</strong> ou o <strong>Nº do Pedido</strong> para visualizar o status e o código de rastreio.
         </p>
       </div>
 
@@ -358,6 +362,6 @@ HISTÓRICO DE MODIFICAÇÕES:
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="js/vitrine.js?v=20261204-2"></script>
+  <script src="js/vitrine.js?v=20261204-3"></script>
 </body>
 </html>
