@@ -25,6 +25,9 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 04/12/2026: Ajustado layout mobile-first (@media max-width: 760px) para
                 desamontoar cabeçalho e barra de filtros (linha única), exibir
                 vitrine em 2 colunas e compactar modal de produto sem rolagem.
+  - 04/12/2026: No mobile, mantido o título "Cantinho da Boneca" em uma única
+                linha (white-space: nowrap) e empilhados os botões Carrinho e
+                Meus Pedidos verticalmente à direita.
 ================================================================================
 */
 
@@ -1020,8 +1023,9 @@ body {
   }
 
   .brand-title {
-    font-size: 1rem;
+    font-size: 0.98rem;
     line-height: 1.1;
+    white-space: nowrap;
   }
 
   .brand-email {
@@ -1029,27 +1033,32 @@ body {
   }
 
   .topbar-actions {
-    gap: 6px;
-  }
-
-  .topbar-actions .btn-ghost {
-    padding: 6px 9px;
-    font-size: 0.76rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    flex-shrink: 0;
   }
 
   .btn-carrinho {
-    padding: 6px 10px;
+    justify-content: center;
+    padding: 5px 9px;
     gap: 5px;
-    font-size: 0.78rem;
+    font-size: 0.76rem;
+  }
+
+  .topbar-actions .btn-ghost {
+    padding: 4px 9px;
+    font-size: 0.73rem;
+    text-align: center;
   }
 
   .cart-icon {
-    width: 15px;
-    height: 15px;
+    width: 14px;
+    height: 14px;
   }
 
   .badge-count {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     padding: 1px 6px;
   }
 

@@ -46,6 +46,9 @@ HISTÓRICO DE MODIFICAÇÕES:
                 para aplicar responsividade mobile-first (cabeçalho compacto,
                 filtros em linha única, modal de produto sem rolagem e Pix
                 Copia e Cola exclusivo em dispositivos móveis).
+  - 04/12/2026: Reordenada .topbar-actions (Carrinho acima de Meus Pedidos no
+                mobile), alterado campo de busca em Meus Pedidos para CPF com
+                máscara 000.000.000-00 e atualizado versionamento (?v=20261204-2).
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -58,7 +61,7 @@ HISTÓRICO DE MODIFICAÇÕES:
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261204-1">
+  <link rel="stylesheet" href="css/style.css?v=20261204-2">
 </head>
 <body>
 
@@ -82,9 +85,6 @@ HISTÓRICO DE MODIFICAÇÕES:
       </div>
 
       <div class="topbar-actions">
-        <button type="button" id="btnMeusPedidos" class="btn-ghost" title="Consultar pedidos">
-          Meus Pedidos
-        </button>
         <button type="button" id="btnAbrirCarrinho" class="btn-primary btn-carrinho" aria-label="Abrir carrinho">
           <svg class="cart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="9" cy="21" r="1"></circle>
@@ -93,6 +93,9 @@ HISTÓRICO DE MODIFICAÇÕES:
           </svg>
           <span>Carrinho</span>
           <span id="badgeCarrinho" class="badge-count">0</span>
+        </button>
+        <button type="button" id="btnMeusPedidos" class="btn-ghost" title="Consultar pedidos">
+          Meus Pedidos
         </button>
       </div>
     </div>
@@ -285,14 +288,14 @@ HISTÓRICO DE MODIFICAÇÕES:
       <h2 id="tituloMeusPedidos" style="font-size:1.25rem; margin-bottom:12px;">Meus Pedidos</h2>
 
       <form id="formConsultarPedidos" class="pedidos-busca-row" novalidate>
-        <input type="text" id="buscaPedidoIdentificador" class="enter-next" placeholder="Seu WhatsApp com DDD ou E-mail *" required>
+        <input type="text" id="buscaPedidoCpf" class="enter-next" maxlength="14" inputmode="numeric" placeholder="CPF do comprador (000.000.000-00) *" required>
         <input type="text" id="buscaPedidoCodigo" class="enter-next" placeholder="Nº do Pedido (opcional, ex.: CDB-...)">
         <button type="submit" class="btn-primary">Consultar</button>
       </form>
 
       <div id="listaPedidosResultado" class="pedidos-lista-container">
         <p style="color:var(--text-muted); font-size:0.86rem;">
-          Informe o WhatsApp ou e-mail utilizado na compra para visualizar o status e o código de rastreio dos seus pedidos.
+          Informe o CPF utilizado na compra para visualizar o status e o código de rastreio dos seus pedidos.
         </p>
       </div>
 
@@ -355,6 +358,6 @@ HISTÓRICO DE MODIFICAÇÕES:
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="js/vitrine.js?v=20261204-1"></script>
+  <script src="js/vitrine.js?v=20261204-2"></script>
 </body>
 </html>

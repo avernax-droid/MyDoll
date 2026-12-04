@@ -6,7 +6,7 @@
 # FUNÇÃO: Disponibiliza endpoints JSON com suporte a CORS para a vitrine
 #         estática (cantinhodaboneca.com.br): cotação de frete por CEP/peso,
 #         gravação de pedidos com validação de estoque/preço/CPF/e-mail no
-#         MySQL, envio de e-mail após o commit e consulta de pedidos.
+#         MySQL, envio de e-mail após o commit e consulta de pedidos por CPF.
 #
 # HISTÓRICO DE ALTERAÇÕES:
 # 03/12/2026: Criação inicial do Blueprint loja_bp (/api/frete/cotar,
@@ -15,6 +15,8 @@
 #             completo de e-mail no endpoint /api/pedidos.
 # 03/12/2026: Conectado envio automático de e-mail ao cliente (e cópia para a
 #             loja) imediatamente após conn.commit() no POST /api/pedidos.
+# 04/12/2026: Atualizado endpoint /api/pedidos/consultar para utilizar o CPF
+#             como chave principal de consulta com validação matemática.
 # ==============================================================================
 
 import os
@@ -374,41 +376,34 @@ def consultar_pedidos():
         return ("", 204)
 
     dados = request.get_json(silent=True) or {}
-    identificador = str(dados.get("identificador") or "").strip()
+    cpf = somente_digitos(dados.get("cpf") or dados.get("identificador") or "")
     codigo_filtro = str(dados.get("codigo_pedido") or "").strip().upper()
 
-    if not identificador:
-        return jsonify({"ok": False, "erro": "Informe o WhatsApp com DDD ou o e-mail usado na compra."}), 400
+    if not validar_cpf(cpf):
+        return jsonify({"ok": False, "erro": "CPF inválido. Informe os 11 dígitos do CPF utilizado na compra."}), 400
 
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
 
     try:
-        if "@" in identificador:
-            cond_cliente = "cliente_email = %s"
-            val_cliente = identificador.lower()
-        else:
-            cond_cliente = "cliente_whatsapp = %s"
-            val_cliente = somente_digitos(identificador)
-
         if codigo_filtro:
             cursor.execute(
-                f"""
+                """
                 SELECT * FROM pedidos
-                WHERE {cond_cliente} AND codigo_pedido = %s
+                WHERE cliente_cpf = %s AND codigo_pedido = %s
                 ORDER BY id DESC
                 """,
-                (val_cliente, codigo_filtro),
+                (cpf, codigo_filtro),
             )
         else:
             cursor.execute(
-                f"""
+                """
                 SELECT * FROM pedidos
-                WHERE {cond_cliente}
+                WHERE cliente_cpf = %s
                 ORDER BY id DESC
                 LIMIT 10
                 """,
-                (val_cliente,),
+                (cpf,),
             )
 
         pedidos_rows = cursor.fetchall()
