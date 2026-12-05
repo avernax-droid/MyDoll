@@ -65,6 +65,9 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 04/12/26: Adicionado overlay #overlayConstrucao para bloqueio com senha
               quando MODO=manutencao no .env e atualizado vitrine.js para
               (?v=20261204-7).
+  - 05/12/26: Removida classe hidden inicial de #overlayConstrucao para
+              exibição obrigatória imediata em MODO=manutencao e atualizado
+              vitrine.js para (?v=20261205-1).
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -82,7 +85,7 @@ HISTÓRICO DE MODIFICAÇÕES:
 <body>
 
   <!-- OVERLAY DE BLOQUEIO EM MODO MANUTENÇÃO (.env MODO=manutencao) -->
-  <div id="overlayConstrucao" class="hidden" role="dialog" aria-modal="true" aria-labelledby="tituloConstrucao"
+  <div id="overlayConstrucao" role="dialog" aria-modal="true" aria-labelledby="tituloConstrucao"
     style="position:fixed; inset:0; z-index:9999; background:rgba(15,17,21,0.97); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; padding:18px;">
     <div style="width:100%; max-width:410px; background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:16px; padding:26px 22px; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,0.7);">
       <img src="assets/logo/logo_android.png" alt="Cantinho da Boneca"
@@ -400,6 +403,6 @@ HISTÓRICO DE MODIFICAÇÕES:
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="js/vitrine.js?v=20261204-7"></script>
+  <script src="js/vitrine.js?v=20261205-1"></script>
 </body>
 </html>

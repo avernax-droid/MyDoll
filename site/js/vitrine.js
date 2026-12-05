@@ -55,6 +55,9 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 04/12/26: Adicionada verificação de modo manutenção/produção antes de
               carregar a vitrine (GET /api/acesso/status e POST /api/acesso/validar)
               com bloqueio via #overlayConstrucao quando em manutenção.
+  - 05/12/26: Garantido bloqueio obrigatório em MODO=manutencao usando
+              sessionStorage por visita/aba e comportamento fail-closed em
+              verificarAcessoVitrine() caso a API esteja indisponível.
 ================================================================================
 */
 
@@ -212,26 +215,33 @@ function gerarPayloadPixBrCode({ chave, valor, txid, nomeRecebedor, cidadeRecebe
 
 async function verificarAcessoVitrine() {
   const overlay = document.getElementById('overlayConstrucao');
-  if (!overlay || !API_BASE_URL) return true;
+  if (!overlay) return true;
 
-  let emManutencao = false;
-  try {
-    const resp = await fetch(`${API_BASE_URL}/api/acesso/status?t=${Date.now()}`);
-    if (resp.ok) {
-      const json = await resp.json();
-      emManutencao = Boolean(json.manutencao);
+  localStorage.removeItem(STORAGE_KEY_ACESSO);
+  overlay.classList.remove('hidden');
+
+  let emManutencao = true;
+  if (API_BASE_URL) {
+    try {
+      const resp = await fetch(`${API_BASE_URL}/api/acesso/status?t=${Date.now()}`, {
+        cache: 'no-store'
+      });
+      if (resp.ok) {
+        const json = await resp.json();
+        emManutencao = Boolean(json.manutencao);
+      }
+    } catch (_) {
+      emManutencao = true;
     }
-  } catch (_) {
-    return true;
   }
 
   if (!emManutencao) {
-    localStorage.removeItem(STORAGE_KEY_ACESSO);
+    sessionStorage.removeItem(STORAGE_KEY_ACESSO);
     overlay.classList.add('hidden');
     return true;
   }
 
-  if (localStorage.getItem(STORAGE_KEY_ACESSO) === '1') {
+  if (sessionStorage.getItem(STORAGE_KEY_ACESSO) === '1') {
     overlay.classList.add('hidden');
     return true;
   }
@@ -242,7 +252,7 @@ async function verificarAcessoVitrine() {
   const form = document.getElementById('formAcessoConstrucao');
   const btnEntrar = document.getElementById('btnEntrarConstrucao');
 
-  if (!form) return true;
+  if (!form) return false;
   if (inputSenha) inputSenha.focus();
 
   return new Promise((resolve) => {
@@ -274,7 +284,7 @@ async function verificarAcessoVitrine() {
         const json = await resp.json();
 
         if (resp.ok && json.ok) {
-          localStorage.setItem(STORAGE_KEY_ACESSO, '1');
+          sessionStorage.setItem(STORAGE_KEY_ACESSO, '1');
           overlay.classList.add('hidden');
           resolve(true);
           return;
