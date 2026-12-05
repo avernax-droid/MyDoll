@@ -58,6 +58,8 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 05/12/26: Garantido bloqueio obrigatório em MODO=manutencao usando
               sessionStorage por visita/aba e comportamento fail-closed em
               verificarAcessoVitrine() caso a API esteja indisponível.
+  - 05/12/26: Adicionado botão de alternância de visibilidade da senha
+              (#btnToggleSenhaConstrucao) no overlay de manutenção.
 ================================================================================
 */
 
@@ -248,9 +250,32 @@ async function verificarAcessoVitrine() {
 
   overlay.classList.remove('hidden');
   const inputSenha = document.getElementById('inputSenhaConstrucao');
+  const btnToggleSenha = document.getElementById('btnToggleSenhaConstrucao');
+  const iconeOlhoAberto = document.getElementById('iconeOlhoAberto');
+  const iconeOlhoFechado = document.getElementById('iconeOlhoFechado');
   const erroBox = document.getElementById('erroAcessoConstrucao');
   const form = document.getElementById('formAcessoConstrucao');
   const btnEntrar = document.getElementById('btnEntrarConstrucao');
+
+  const atualizarEstadoVisibilidadeSenha = (visivel) => {
+    if (!inputSenha) return;
+    inputSenha.type = visivel ? 'text' : 'password';
+    if (iconeOlhoAberto) iconeOlhoAberto.classList.toggle('hidden', visivel);
+    if (iconeOlhoFechado) iconeOlhoFechado.classList.toggle('hidden', !visivel);
+    if (btnToggleSenha) {
+      const rotulo = visivel ? 'Ocultar senha' : 'Mostrar senha';
+      btnToggleSenha.setAttribute('aria-label', rotulo);
+      btnToggleSenha.setAttribute('title', rotulo);
+    }
+  };
+
+  if (btnToggleSenha && inputSenha) {
+    btnToggleSenha.addEventListener('click', () => {
+      const seraVisivel = inputSenha.type === 'password';
+      atualizarEstadoVisibilidadeSenha(seraVisivel);
+      inputSenha.focus();
+    });
+  }
 
   if (!form) return false;
   if (inputSenha) inputSenha.focus();
@@ -296,6 +321,7 @@ async function verificarAcessoVitrine() {
         }
         if (inputSenha) {
           inputSenha.value = '';
+          atualizarEstadoVisibilidadeSenha(false);
           inputSenha.focus();
         }
       } catch (_) {
