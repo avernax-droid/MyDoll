@@ -1,8 +1,8 @@
 {
-  "gerado_em": "2026-12-04 16:49:09",
+  "gerado_em": "2026-12-06 11:16:59",
   "origem_tipo": "ESTOQUE_PROPRIO",
   "origem_nome": "Cantinho da Boneca",
-  "total": 16,
+  "total": 17,
   "produtos": [
     {
       "id": 1,
@@ -128,57 +128,6 @@
       "destaque": false
     },
     {
-      "id": 3,
-      "sku": "04037",
-      "slug": "04037-conjunto-camisa-xadrez-amarela-e-short-para-bonecos",
-      "origem_tipo": "ESTOQUE_PROPRIO",
-      "origem_nome": "Cantinho da Boneca",
-      "categoria": "Kits - Roupinhas",
-      "titulo": "Conjunto Camisa Xadrez Amarela e Short para Bonecos",
-      "material": "Tecido",
-      "tamanho_boneca": "Bonecas e bonecos de 28 a 56 cm (Tamanhos P, M e G)",
-      "conteudo_embalagem": "1 Short, 1 Camisa e 1 Cabide",
-      "descricao": "Conjunto completo de roupa para bonecos e bonecas, composto por camisa xadrez amarela com botões e short escuro com barra xadrez combinando. Acompanha cabide exclusivo Cantinho da Boneca.",
-      "comprimento_cm": null,
-      "largura_cm": null,
-      "altura_cm": null,
-      "peso_gramas": null,
-      "preco": null,
-      "estoque_qtd": 1,
-      "possui_grade": true,
-      "variacoes": [
-        {
-          "tamanho": "P",
-          "medida_boneca": "28 a 36 cm",
-          "sku_variacao": null,
-          "estoque_qtd": 0,
-          "preco_override": null
-        },
-        {
-          "tamanho": "M",
-          "medida_boneca": "36 a 46 cm",
-          "sku_variacao": null,
-          "estoque_qtd": 1,
-          "preco_override": null
-        },
-        {
-          "tamanho": "G",
-          "medida_boneca": "46 a 56 cm",
-          "sku_variacao": null,
-          "estoque_qtd": 0,
-          "preco_override": null
-        }
-      ],
-      "plataforma_afiliado": null,
-      "link_afiliado": null,
-      "aviso_legal": "Idade mínima recomendada: 3 anos. Garantia de fábrica: 30 dias.",
-      "imagem": "assets/produtos/04037-conjunto-camisa-xadrez-amarela-e-short-p.png",
-      "imagens": [
-        "assets/produtos/04037-conjunto-camisa-xadrez-amarela-e-short-p.png"
-      ],
-      "destaque": false
-    },
-    {
       "id": 15,
       "sku": "0409S-MR",
       "slug": "0409s-mr-sapatinho-em-courino-para-bonecas-tipo-american-girl-sola-6-5-x-4-cm",
@@ -266,23 +215,23 @@
       "destaque": false
     },
     {
-      "id": 6,
-      "sku": "1210CJX-M",
-      "slug": "1210cjx-m-conjunto-camisa-xadrez-amarela-e-short-escuro-para-bonecos",
+      "id": 7,
+      "sku": "1210CJM-G",
+      "slug": "1210cjm-g-conjunto-camiseta-estampa-nautica-e-short-azul-marinho-para-bonecos-tam-g",
       "origem_tipo": "ESTOQUE_PROPRIO",
       "origem_nome": "Cantinho da Boneca",
       "categoria": "Kits - Roupinhas",
-      "titulo": "Conjunto Camisa Xadrez Amarela e Short Escuro para Bonecos",
+      "titulo": "Conjunto Camiseta Estampa Náutica e Short Azul Marinho para Bonecos - Tam. G",
       "material": "Tecido",
-      "tamanho_boneca": "Bonecas e bonecos de 28 a 56 cm (Tamanhos P, M e G)",
-      "conteudo_embalagem": "1 Short, 1 Camisa e 1 Cabide",
-      "descricao": "Conjunto completo de roupa para bonecos e bonecas, composto por camisa xadrez amarela com botões e short escuro com barra xadrez combinando. Acompanha cabide exclusivo Cantinho da Boneca.",
+      "tamanho_boneca": "Bonecos de 46 a 56 cm (Tamanho G)",
+      "conteudo_embalagem": "1 Short, 1 Camiseta e 1 Cabide",
+      "descricao": "Conjunto temático marinheiro para bonecos, composto por camiseta listrada com estampa de âncoras e timões e short azul marinho com bolsos laterais com botão decorativo. Acompanha cabide exclusivo Cantinho da Boneca.",
       "comprimento_cm": null,
       "largura_cm": null,
       "altura_cm": null,
       "peso_gramas": null,
       "preco": null,
-      "estoque_qtd": 4,
+      "estoque_qtd": 2,
       "possui_grade": true,
       "variacoes": [
         {
@@ -296,7 +245,58 @@
           "tamanho": "M",
           "medida_boneca": "36 a 46 cm",
           "sku_variacao": null,
-          "estoque_qtd": 1,
+          "estoque_qtd": 0,
+          "preco_override": null
+        },
+        {
+          "tamanho": "G",
+          "medida_boneca": "46 a 56 cm",
+          "sku_variacao": null,
+          "estoque_qtd": 2,
+          "preco_override": null
+        }
+      ],
+      "plataforma_afiliado": null,
+      "link_afiliado": null,
+      "aviso_legal": "Idade mínima recomendada: 3 anos. Garantia de fábrica: 30 dias.",
+      "imagem": "assets/produtos/1210CMN-G-conjunto-camiseta-estampa-nautica-e-shor.png",
+      "imagens": [
+        "assets/produtos/1210CMN-G-conjunto-camiseta-estampa-nautica-e-shor.png"
+      ],
+      "destaque": false
+    },
+    {
+      "id": 3,
+      "sku": "1210CJX-G",
+      "slug": "1210cjx-g-conjunto-de-camisa-xadrez-amarela-e-short-jeans-para-bonecos-cantinho-da-boneca-tam-g",
+      "origem_tipo": "ESTOQUE_PROPRIO",
+      "origem_nome": "Cantinho da Boneca",
+      "categoria": "Kits - Roupinhas",
+      "titulo": "Conjunto de Camisa Xadrez Amarela e Short Jeans para Bonecos - Cantinho da Boneca -  Tam. G",
+      "material": "Tecido",
+      "tamanho_boneca": "Bonecos de  46 a 56cm - Tamanho G",
+      "conteudo_embalagem": "1 Short, 1 Camisa e 1 Cabide",
+      "descricao": "Conjunto de roupa para boneco, composto por camisa xadrez amarela com botões e short jeans com barra xadrez combinando. Acompanha cabide exclusivo Cantinho da Boneca.",
+      "comprimento_cm": null,
+      "largura_cm": null,
+      "altura_cm": null,
+      "peso_gramas": null,
+      "preco": null,
+      "estoque_qtd": 3,
+      "possui_grade": true,
+      "variacoes": [
+        {
+          "tamanho": "P",
+          "medida_boneca": "28 a 36 cm",
+          "sku_variacao": null,
+          "estoque_qtd": 0,
+          "preco_override": null
+        },
+        {
+          "tamanho": "M",
+          "medida_boneca": "36 a 46 cm",
+          "sku_variacao": null,
+          "estoque_qtd": 0,
           "preco_override": null
         },
         {
@@ -310,24 +310,24 @@
       "plataforma_afiliado": null,
       "link_afiliado": null,
       "aviso_legal": "Idade mínima recomendada: 3 anos. Garantia de fábrica: 30 dias.",
-      "imagem": "assets/produtos/1210CJX-M-conjunto-camisa-xadrez-amarela-e-short-e.png",
+      "imagem": "assets/produtos/04037-conjunto-camisa-xadrez-amarela-e-short-p.png",
       "imagens": [
-        "assets/produtos/1210CJX-M-conjunto-camisa-xadrez-amarela-e-short-e.png"
+        "assets/produtos/04037-conjunto-camisa-xadrez-amarela-e-short-p.png"
       ],
       "destaque": false
     },
     {
-      "id": 7,
-      "sku": "1210CMN-G",
-      "slug": "1210cmn-g-conjunto-camiseta-estampa-nautica-e-short-azul-marinho-para-bonecos",
+      "id": 6,
+      "sku": "1210CJX-M",
+      "slug": "1210cjx-m-conjunto-de-camisa-xadrez-amarela-e-short-azul-marinho-para-bonecos-cantinho-da-boneca-tam-m",
       "origem_tipo": "ESTOQUE_PROPRIO",
       "origem_nome": "Cantinho da Boneca",
       "categoria": "Kits - Roupinhas",
-      "titulo": "Conjunto Camiseta Estampa Náutica e Short Azul Marinho para Bonecos",
+      "titulo": "Conjunto de Camisa Xadrez Amarela e Short Azul Marinho para Bonecos - Cantinho da Boneca - Tam. M",
       "material": "Tecido",
-      "tamanho_boneca": "Bonecas e bonecos de 46 a 56 cm (Tamanho G)",
-      "conteudo_embalagem": "1 Short, 1 Camiseta e 1 Cabide",
-      "descricao": "Conjunto temático marinheiro para bonecos e bonecas, composto por camiseta listrada com estampa de âncoras e timões e short azul marinho com bolsos laterais com botão decorativo. Acompanha cabide exclusivo Cantinho da Boneca.",
+      "tamanho_boneca": "Bonecos de  36 a 46cm - Tamanho M",
+      "conteudo_embalagem": "1 Short, 1 Camisa e 1 Cabide",
+      "descricao": "Conjunto de roupa para boneco, composto por camisa xadrez amarela com botões e short azul marinho com barra xadrez combinando. Acompanha cabide exclusivo Cantinho da Boneca.",
       "comprimento_cm": null,
       "largura_cm": null,
       "altura_cm": null,
@@ -347,51 +347,51 @@
           "tamanho": "M",
           "medida_boneca": "36 a 46 cm",
           "sku_variacao": null,
-          "estoque_qtd": 0,
+          "estoque_qtd": 1,
           "preco_override": null
         },
         {
           "tamanho": "G",
           "medida_boneca": "46 a 56 cm",
           "sku_variacao": null,
-          "estoque_qtd": 1,
+          "estoque_qtd": 0,
           "preco_override": null
         }
       ],
       "plataforma_afiliado": null,
       "link_afiliado": null,
       "aviso_legal": "Idade mínima recomendada: 3 anos. Garantia de fábrica: 30 dias.",
-      "imagem": "assets/produtos/1210CMN-G-conjunto-camiseta-estampa-nautica-e-shor.png",
+      "imagem": "assets/produtos/1210CJX-M-conjunto-camisa-xadrez-amarela-e-short-e.png",
       "imagens": [
-        "assets/produtos/1210CMN-G-conjunto-camiseta-estampa-nautica-e-shor.png"
+        "assets/produtos/1210CJX-M-conjunto-camisa-xadrez-amarela-e-short-e.png"
       ],
       "destaque": false
     },
     {
       "id": 11,
       "sku": "1210FPP-G",
-      "slug": "1210fpp-g-fantasia-peter-pan-verde-com-blusa-calca-e-cinto-para-bonecos",
+      "slug": "1210fpp-g-fantasia-peter-pan-verde-com-blusa-calca-e-cinto-para-bonecos-cantinho-da-boneca-tam-g",
       "origem_tipo": "ESTOQUE_PROPRIO",
       "origem_nome": "Cantinho da Boneca",
       "categoria": "Kits - Roupinhas",
-      "titulo": "Fantasia Peter Pan Verde com Blusa, Calça e Cinto para Bonecos",
+      "titulo": "Fantasia Peter Pan Verde com Blusa, Calça e Cinto para Bonecos - Cantinho da Boneca - Tam. G",
       "material": "Tecido",
-      "tamanho_boneca": "Bonecos e bonecas de 28 a 36 cm (Tamanho P) e 46 a 56 cm (Tamanho G)",
+      "tamanho_boneca": "Bonecos de 46 a 56cm - Tamanho G",
       "conteudo_embalagem": "1 Blusa, 1 Calça, 1 Cinto com faca decorativa em feltro e 1 Cabide",
-      "descricao": "Fantasia temática modelo Peter Pan para bonecos e bonecas, composta por túnica verde com recorte pontiagudo nas mangas e barra, calça verde-musgo combinando, cinto marrom com adaga decorativa em feltro e cabide exclusivo Cantinho da Boneca.",
+      "descricao": "Fantasia temática modelo Peter Pan para bonecos, composta por blusa verde com recorte pontiagudo nas mangas e barra, calça verde-musgo combinando, cinto marrom com faca decorativa em feltro e cabide exclusivo Cantinho da Boneca.",
       "comprimento_cm": null,
       "largura_cm": null,
       "altura_cm": null,
       "peso_gramas": null,
       "preco": null,
-      "estoque_qtd": 4,
+      "estoque_qtd": 2,
       "possui_grade": true,
       "variacoes": [
         {
           "tamanho": "P",
           "medida_boneca": "28 a 36 cm",
           "sku_variacao": null,
-          "estoque_qtd": 2,
+          "estoque_qtd": 0,
           "preco_override": null
         },
         {
@@ -415,6 +415,57 @@
       "imagem": "assets/produtos/1210FPP-G-fantasia-peter-pan-verde-com-blusa-c-1-3fae6e.png",
       "imagens": [
         "assets/produtos/1210FPP-G-fantasia-peter-pan-verde-com-blusa-c-1-3fae6e.png"
+      ],
+      "destaque": false
+    },
+    {
+      "id": 21,
+      "sku": "1210FPP-P",
+      "slug": "1210fpp-p-fantasia-peter-pan-verde-com-blusa-calca-e-cinto-para-bonecos-cantinho-da-boneca-tam-p",
+      "origem_tipo": "ESTOQUE_PROPRIO",
+      "origem_nome": "Cantinho da Boneca",
+      "categoria": "Kits - Roupinhas",
+      "titulo": "Fantasia Peter Pan Verde com Blusa, Calça e Cinto para Bonecos - Cantinho da Boneca - Tam. P",
+      "material": "Tecido",
+      "tamanho_boneca": "Bonecos de 28 a 35cm - Tamanho P",
+      "conteudo_embalagem": "1 Blusa, 1 Calça, 1 Cinto com faca decorativa em feltro e 1 Cabide",
+      "descricao": "Fantasia temática modelo Peter Pan para bonecos, composta por blusa verde com recorte pontiagudo nas mangas e barra, calça verde-musgo combinando, cinto marrom com faca decorativa em feltro e cabide exclusivo Cantinho da Boneca.",
+      "comprimento_cm": null,
+      "largura_cm": null,
+      "altura_cm": null,
+      "peso_gramas": null,
+      "preco": null,
+      "estoque_qtd": 2,
+      "possui_grade": true,
+      "variacoes": [
+        {
+          "tamanho": "P",
+          "medida_boneca": "28 a 35 cm",
+          "sku_variacao": null,
+          "estoque_qtd": 2,
+          "preco_override": null
+        },
+        {
+          "tamanho": "M",
+          "medida_boneca": "36 a 46 cm",
+          "sku_variacao": null,
+          "estoque_qtd": 0,
+          "preco_override": null
+        },
+        {
+          "tamanho": "G",
+          "medida_boneca": "46 a 56 cm",
+          "sku_variacao": null,
+          "estoque_qtd": 0,
+          "preco_override": null
+        }
+      ],
+      "plataforma_afiliado": null,
+      "link_afiliado": null,
+      "aviso_legal": "Idade mínima recomendada: 3 anos. Garantia de fábrica: 30 dias.",
+      "imagem": "assets/produtos/1210FPP-P-fantasia-peter-pan-verde-com-blusa-c-1-755d46.jpeg",
+      "imagens": [
+        "assets/produtos/1210FPP-P-fantasia-peter-pan-verde-com-blusa-c-1-755d46.jpeg"
       ],
       "destaque": false
     },
@@ -459,15 +510,15 @@
     {
       "id": 10,
       "sku": "1210SA-G",
-      "slug": "1210sa-g-conjunto-salopete-floral-azul-turquesa-e-blusa-branca-manga-longa-para-bonecas",
+      "slug": "1210sa-g-conjunto-de-salopete-floral-azul-turquesa-e-blusa-branca-manga-longa-para-bonecas-cantinho-da-boneca-tam-g",
       "origem_tipo": "ESTOQUE_PROPRIO",
       "origem_nome": "Cantinho da Boneca",
-      "categoria": "Kits - Roupinhas",
-      "titulo": "Conjunto Salopete Floral Azul Turquesa e Blusa Branca Manga Longa para Bonecas",
+      "categoria": "Roupinhas",
+      "titulo": "Conjunto de  Salopete Floral Azul Turquesa e Blusa Branca Manga Longa para Bonecas - Cantinho da Boneca - Tam. G",
       "material": "Tecido",
-      "tamanho_boneca": "Bonecas de 46 a 56 cm de altura (Tamanho G)",
-      "conteudo_embalagem": "1 Salopete e 1 Blusa",
-      "descricao": "Lindo conjunto para bonecas grandes, composto por blusa branca de manga longa com punhos franzidos e lacinho delicado na gola, acompanhada de salopete rodada estampada floral em tons de azul turquesa com alças de amarração nos ombros e barra em renda branca.",
+      "tamanho_boneca": "Bonecas de 46 a 56 cm de altura - Tamanho G",
+      "conteudo_embalagem": "1 Salopete, 1 Blusa e 1 cabide",
+      "descricao": "Lindo conjunto para boneca, composto por blusa branca de manga longa com punhos franzidos e lacinho delicado na gola, acompanhada de salopete rodada estampada floral em tons de azul turquesa com alças de amarração nos ombros e barra em renda branca.",
       "comprimento_cm": null,
       "largura_cm": null,
       "altura_cm": null,
@@ -540,15 +591,15 @@
     {
       "id": 12,
       "sku": "1904VR",
-      "slug": "1904vr-kit-vestido-rosa-poa-com-calcinha-fita-de-cabelo-e-cabide-para-bonecas",
+      "slug": "1904vr-kit-de-vestido-rosa-poa-com-calcinha-e-laco-de-cabelo-para-bonecas-tipo-baby-alive-e-little-mommy-cantinho-da-boneca",
       "origem_tipo": "ESTOQUE_PROPRIO",
       "origem_nome": "Cantinho da Boneca",
       "categoria": "Kits - Roupinhas",
-      "titulo": "Kit Vestido Rosa Poá com Calcinha, Fita de Cabelo e Cabide para Bonecas",
+      "titulo": "Kit de Vestido Rosa Poá com Calcinha e Laço de Cabelo para bonecas tipo Baby Alive e Little Mommy - Cantinho da Boneca",
       "material": "Tecido",
       "tamanho_boneca": "Bonecas tipo Baby Alive e Little Mommy de até 35 cm (Tamanho P Especial)",
-      "conteudo_embalagem": "1 Vestido, 1 Calcinha, 1 Fita de cabelo e 1 Cabide",
-      "descricao": "Lindo kit para bonecas tipo Baby Alive e Little Mommy de até 35 cm, composto por vestido rosa com estampa de poá branco, detalhe frontal em renda com botões, fita de cetim na cintura e barrado rendado, acompanhado de calcinha, fita de cabelo com laço combinando e cabide. Obs.: A boneca e os sapatos não estão inclusos.",
+      "conteudo_embalagem": "1 Vestido, 1 Calcinha, 1 Laço de cabelo e 1 Cabide",
+      "descricao": "Lindo kit para bonecas tipo Baby Alive e Little Mommy de até 35 cm, composto por vestido rosa com estampa de poá branco, detalhe frontal em renda com botões, fita de cetim na cintura e barrado rendado, acompanhado de calcinha branca, laço de cabelo combinando e cabide. Obs.: A boneca e os sapatos não estão inclusos.",
       "comprimento_cm": null,
       "largura_cm": null,
       "altura_cm": null,
