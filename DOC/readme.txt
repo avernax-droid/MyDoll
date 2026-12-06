@@ -144,3 +144,85 @@ produtos                  id                        int                         
                           atualizado_em             timestamp                                                    -          produtos             24           0
 ----------                ----------                ----------                                                   ---------- produtos             999          1
 ```
+
+-----------------------------------------------------------------------------------------------------------------
+INFRAESTRUTURA CLOUDFLARE TUNNEL (mydoll-api) & MODO MANUTENÇÃO (05/12/2026)
+-----------------------------------------------------------------------------------------------------------------
+1. RESUMO DA SOLUÇÃO APLICADA:
+- Vitrine Pública: hospedada na Cloudflare Pages (https://cantinhodaboneca.com.br).
+  - site/index.html: o overlay #overlayConstrucao ("Site em Construção") inicia visível por padrão (sem classe hidden),
+    garantindo bloqueio imediato antes mesmo da resposta da API.
+  - site/js/vitrine.js: a função verificarAcessoVitrine() utiliza sessionStorage ('mydoll_vitrine_acesso_liberado')
+    para exigir senha a cada nova sessão/aba e opera em modo fail-closed (mantém o bloqueio caso a API esteja
+    inacessível ou retorne MODO=manutencao no .env).
+- API Pública: https://api.cantinhodaboneca.com.br -> redirecionada pelo Cloudflare Tunnel 'mydoll-api' para
+  http://127.0.0.1:5000 (aplicação Flask iniciada por run_admin.py).
+- Correção do Cloudflare Tunnel (Erros 1033 e 503):
+  - O serviço systemd (cloudflared.service) estava apontando para um túnel antigo sem rotas ('mygym-wsl') e sem
+    o arquivo de ingress local.
+  - O serviço foi reinstalado com o token do túnel 'mydoll-api' (ID: 6901dd3a-9864-4773-932a-5ee0e3ea2980) e
+    configurado em /etc/systemd/system/cloudflared.service para carregar as regras locais:
+    ExecStart=/usr/bin/cloudflared --no-autoupdate --config /home/userverna/.cloudflared/config.yml tunnel run --token-file /etc/cloudflared/token
+  - Conteúdo ativo em /home/userverna/.cloudflared/config.yml:
+      tunnel: 6901dd3a-9864-4773-932a-5ee0e3ea2980
+      credentials-file: /home/userverna/.cloudflared/6901dd3a-9864-4773-932a-5ee0e3ea2980.json
+      ingress:
+        - hostname: api.cantinhodaboneca.com.br
+          service: http://127.0.0.1:5000
+        - service: http_status:404
+
+2. PROCEDIMENTO QUANDO O DESKTOP (WINDOWS 11) FOR REINICIADO:
+- O que JÁ volta automaticamente ao abrir o Ubuntu (WSL2):
+  - O serviço cloudflared.service (enabled no systemd) reconecta o túnel 'mydoll-api' automaticamente.
+  - O MySQL (porta 3307) reinicia como serviço.
+  - A vitrine estática na Cloudflare Pages permanece online 24h (e mantém a tela de login bloqueada enquanto o
+    túnel ou o backend não estiverem no ar).
+- O que DEVE ser feito manualmente ao ligar o computador:
+  1) Abrir o terminal Ubuntu no VS Code (isso inicializa o WSL2 e o systemd com o cloudflared.service).
+  2) Ativar o ambiente virtual e iniciar o servidor Flask (porta 5000):
+       cd ~/MyDoll
+       source venv/bin/activate
+       python run_admin.py
+  3) (Opcional) Confirmar que a API está acessível externamente:
+       curl -i -sS "https://api.cantinhodaboneca.com.br/api/acesso/status" | head -n 20
+     (Deve retornar HTTP/2 200 com {"manutencao": true, "modo": "manutencao", "ok": true}).
+-----------------------------------------------------------------------------------------------------------------
+
+-----------------------------------------------------------------------------------------------------------------
+TROUBLESHOOTING: ALTERAÇÃO NA VITRINE NÃO APARECE EM PRODUÇÃO (CLOUDFLARE PAGES) (05/12/2026)
+-----------------------------------------------------------------------------------------------------------------
+1. COMO O DEPLOY FUNCIONA:
+- Ao clicar em "Atualizar Vitrine" no painel administrativo (rota /atualizar-vitrine em app/admin.py), o backend
+  executa automaticamente:
+    git add site/
+    git commit -m "Atualiza vitrine (...) - DD/MM/AAAA HH:MM"
+    git push origin main
+- O push para o repositório GitHub (avernax-droid/MyDoll) dispara o build automático do projeto 'cantinhodaboneca'
+  no Cloudflare Pages, que leva em média 15 a 45 segundos para entrar no ar em https://cantinhodaboneca.com.br.
+
+2. POR QUE A ALTERAÇÃO PODE NÃO APARECER APÓS ATUALIZAR A VITRINE:
+- Falha transitória de inicialização do build no Cloudflare Pages (ex.: etapa "initialize" falha com status
+  "failure" / "No deployment available" antes mesmo de clonar o repositório).
+- Por segurança, quando um build falha, o Cloudflare Pages mantém a produção apontando para o último deployment
+  verde bem-sucedido, fazendo com que https://cantinhodaboneca.com.br continue exibindo a versão anterior.
+- Cache local do navegador carregando HTML/JS antigo.
+
+3. PASSO A PASSO PARA DIAGNOSTICAR E RESOLVER:
+  1) Confirmar no terminal Ubuntu se o commit mais recente enviou os arquivos alterados em site/:
+       cd ~/MyDoll && git log -n 2 --stat
+     (Deve listar os arquivos modificados de site/, como site/index.html, site/js/vitrine.js ou site/data/produtos.json).
+
+  2) Verificar se a versão publicada na CDN já contém a alteração (substituindo o termo buscado):
+       curl -sS "https://cantinhodaboneca.com.br/?nocache=$(date +%s)" | grep -n "20261205"
+
+  3) Se o curl não retornar a versão nova, abrir o painel do Cloudflare Pages:
+     - Acessar: Workers & Pages -> cantinhodaboneca -> aba Deployments.
+     - Verificar o status do commit mais recente da branch 'main':
+       * Se estiver em andamento (Building/Queued), aguardar a conclusão.
+       * Se estiver com alerta vermelho (failure / No deployment available), clicar em "Details" na linha do
+         commit e clicar no botão azul "Retry deployment" para reprocessar o build até ficar verde ("success").
+
+  4) Forçar recarregamento sem cache no navegador:
+     - Na aba de https://cantinhodaboneca.com.br, pressionar Ctrl + Shift + R (ou testar em janela anônima
+       com Ctrl + Shift + N).
+-----------------------------------------------------------------------------------------------------------------

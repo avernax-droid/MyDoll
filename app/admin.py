@@ -30,8 +30,12 @@
 # 02/12/26: Implementado suporte a múltiplas imagens por produto via tabela
 #           produto_imagens (upload múltiplo, ordenação de capa, remoção
 #           individual, sincronização com imagem_principal e exportação JSON).
+# 06/12/26: Aplicado tratamento automático de imagem (rembg + recorte + ajuste
+#           + PNG) no envio em /salvar, isolando arquivos por SKU e espelhando
+#           em site/assets/produtos.
 # ==============================================================================
 
+from io import BytesIO
 import os
 import re
 import uuid
@@ -45,8 +49,15 @@ from decimal import Decimal, InvalidOperation
 from dotenv import load_dotenv
 from flask import Flask, render_template, request, redirect, url_for, flash, session
 import mysql.connector
+from PIL import Image, ImageEnhance, ImageOps
 from werkzeug.utils import secure_filename
 from app.loja_api import loja_bp
+
+try:
+    from rembg import remove as rembg_remove, new_session as rembg_new_session
+except ImportError:
+    rembg_remove = None
+    rembg_new_session = None
 
 load_dotenv()
 
@@ -66,6 +77,8 @@ MOBILE_USER_AGENTS = re.compile(
     r"android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini|mobile|tablet",
     re.IGNORECASE,
 )
+TAMANHO_MAXIMO_IMAGEM = 1000
+_REMBG_SESSAO = None
 
 
 def is_mobile_request(user_agent: str) -> bool:
@@ -124,6 +137,109 @@ def deduplicar_preservando_ordem(itens: list) -> list:
     return resultado
 
 
+def _obter_sessao_rembg():
+    global _REMBG_SESSAO
+    if rembg_new_session is None:
+        return None
+    if _REMBG_SESSAO is None:
+        _REMBG_SESSAO = rembg_new_session("u2net")
+    return _REMBG_SESSAO
+
+
+def _recortar_bordas_transparentes(img_rgba: Image.Image, margem_pct: float = 0.04) -> Image.Image:
+    alfa = img_rgba.getchannel("A")
+    mascara = alfa.point(lambda p: 255 if p > 15 else 0)
+    bbox = mascara.getbbox()
+    if not bbox:
+        return img_rgba
+
+    x0, y0, x1, y1 = bbox
+    margem = int(max(x1 - x0, y1 - y0) * margem_pct)
+    x0 = max(0, x0 - margem)
+    y0 = max(0, y0 - margem)
+    x1 = min(img_rgba.width, x1 + margem)
+    y1 = min(img_rgba.height, y1 + margem)
+    return img_rgba.crop((x0, y0, x1, y1))
+
+
+def _melhorar_qualidade_rgba(img_rgba: Image.Image) -> Image.Image:
+    r, g, b, a = img_rgba.split()
+    rgb = Image.merge("RGB", (r, g, b))
+    rgb = ImageEnhance.Contrast(rgb).enhance(1.06)
+    rgb = ImageEnhance.Color(rgb).enhance(1.05)
+    rgb = ImageEnhance.Sharpness(rgb).enhance(1.18)
+    r2, g2, b2 = rgb.split()
+    return Image.merge("RGBA", (r2, g2, b2, a))
+
+
+def tratar_e_salvar_imagem_isolada(
+    arquivo_upload,
+    sku: str,
+    titulo: str,
+    indice: int,
+    pasta_mestre: str,
+    pasta_site: str,
+) -> str:
+    """Trata a imagem enviada e salva um .png isolado por SKU na pasta mestre e na vitrine."""
+    sku_slug = slugify(sku or "sem-sku")[:24]
+    titulo_slug = slugify(titulo or "produto")[:32]
+    sufixo_unico = uuid.uuid4().hex[:6]
+    nome_final = secure_filename(f"{sku_slug}-{titulo_slug}-{indice}-{sufixo_unico}.png")
+
+    destino_mestre = os.path.join(pasta_mestre, nome_final)
+    destino_site = os.path.join(pasta_site, nome_final)
+
+    arquivo_upload.stream.seek(0)
+    with Image.open(arquivo_upload.stream) as img_raw:
+        img_corrigida = ImageOps.exif_transpose(img_raw)
+        if max(img_corrigida.size) > 1600:
+            img_corrigida.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
+
+        if rembg_remove is not None:
+            buf_entrada = BytesIO()
+            img_corrigida.convert("RGB").save(buf_entrada, format="PNG")
+            sessao = _obter_sessao_rembg()
+            saida_bytes = rembg_remove(buf_entrada.getvalue(), session=sessao)
+            img_rgba = Image.open(BytesIO(saida_bytes)).convert("RGBA")
+        else:
+            img_rgba = img_corrigida.convert("RGBA")
+
+    img_recortada = _recortar_bordas_transparentes(img_rgba, margem_pct=0.04)
+    if max(img_recortada.size) > TAMANHO_MAXIMO_IMAGEM:
+        img_recortada.thumbnail(
+            (TAMANHO_MAXIMO_IMAGEM, TAMANHO_MAXIMO_IMAGEM),
+            Image.Resampling.LANCZOS,
+        )
+
+    img_final = _melhorar_qualidade_rgba(img_recortada)
+    img_final.save(destino_mestre, format="PNG", optimize=True)
+    shutil.copy2(destino_mestre, destino_site)
+    return nome_final
+
+
+def _remover_arquivos_orfaos(cursor, nomes_candidatos: set, pasta_mestre: str, pasta_site: str):
+    for nome_arq in nomes_candidatos:
+        if not nome_arq:
+            continue
+        cursor.execute(
+            "SELECT COUNT(*) AS qtd FROM produto_imagens WHERE arquivo = %s",
+            (nome_arq,),
+        )
+        qtd_gal = cursor.fetchone()[0]
+
+        cursor.execute(
+            "SELECT COUNT(*) AS qtd FROM produtos WHERE imagem_principal = %s",
+            (nome_arq,),
+        )
+        qtd_prod = cursor.fetchone()[0]
+
+        if qtd_gal == 0 and qtd_prod == 0:
+            for pasta in (pasta_mestre, pasta_site):
+                caminho = os.path.join(pasta, nome_arq)
+                if os.path.isfile(caminho):
+                    os.remove(caminho)
+
+
 def create_app() -> Flask:
     base_dir = os.path.abspath(os.path.dirname(__file__))
     project_root = os.path.abspath(os.path.join(base_dir, ".."))
@@ -142,6 +258,7 @@ def create_app() -> Flask:
     )
     app.secret_key = os.getenv("FLASK_SECRET_KEY", "mydoll_admin_local_2026")
     app.config["UPLOAD_FOLDER"] = upload_folder
+    app.config["SITE_IMG_FOLDER"] = site_img_dir
     app.register_blueprint(loja_bp)
 
     def render_cadastro_com_dados_form(
@@ -428,26 +545,31 @@ def create_app() -> Flask:
             link_afiliado = None
             plataforma_afiliado = None
 
-        # Processa imagens já existentes, remoções individuais, ordenação de capa e novos uploads
         imagens_existentes = deduplicar_preservando_ordem(request.form.getlist("imagens_existentes"))
         imagens_remover = set(request.form.getlist("imagens_remover"))
         imagens_finais = [img for img in imagens_existentes if img not in imagens_remover]
 
         arquivos_enviados = request.files.getlist("imagens_arquivos")
         arquivos_invalidos = []
-        base_nome = sku or "temp"
-        slug_base = slugify(titulo or "produto")[:36]
+        novas_imagens_salvas = []
 
         for idx, arquivo in enumerate(arquivos_enviados, start=1):
             if not arquivo or not arquivo.filename:
                 continue
             if allowed_file(arquivo.filename):
-                ext = arquivo.filename.rsplit(".", 1)[1].lower()
-                sufixo_unico = uuid.uuid4().hex[:6]
-                nome_seguro = secure_filename(f"{base_nome}-{slug_base}-{idx}-{sufixo_unico}.{ext}")
-                caminho_destino = os.path.join(app.config["UPLOAD_FOLDER"], nome_seguro)
-                arquivo.save(caminho_destino)
-                imagens_finais.append(nome_seguro)
+                try:
+                    nome_tratado = tratar_e_salvar_imagem_isolada(
+                        arquivo_upload=arquivo,
+                        sku=sku,
+                        titulo=titulo,
+                        indice=idx,
+                        pasta_mestre=app.config["UPLOAD_FOLDER"],
+                        pasta_site=app.config["SITE_IMG_FOLDER"],
+                    )
+                    imagens_finais.append(nome_tratado)
+                    novas_imagens_salvas.append(nome_tratado)
+                except Exception as exc:
+                    flash(f"Falha ao tratar imagem '{arquivo.filename}': {exc}", "warning")
             else:
                 arquivos_invalidos.append(arquivo.filename)
 
@@ -547,7 +669,6 @@ def create_app() -> Flask:
                 cursor.execute(sql, valores)
                 target_id = cursor.lastrowid
 
-            # Sincroniza grade de tamanhos P, M, G
             if possui_grade:
                 sql_var = """
                     INSERT INTO produto_variacoes (
@@ -563,7 +684,6 @@ def create_app() -> Flask:
             else:
                 cursor.execute("DELETE FROM produto_variacoes WHERE produto_id = %s", (target_id,))
 
-            # Sincroniza galeria de imagens do produto
             cursor.execute("DELETE FROM produto_imagens WHERE produto_id = %s", (target_id,))
             if imagens_finais:
                 sql_img = """
@@ -573,6 +693,15 @@ def create_app() -> Flask:
                 for ordem_img, nome_img in enumerate(imagens_finais, start=1):
                     cursor.execute(sql_img, (target_id, nome_img, ordem_img))
 
+            candidatos_remocao = imagens_remover - set(imagens_finais)
+            if candidatos_remocao:
+                _remover_arquivos_orfaos(
+                    cursor,
+                    candidatos_remocao,
+                    app.config["UPLOAD_FOLDER"],
+                    app.config["SITE_IMG_FOLDER"],
+                )
+
             conn.commit()
             acao_msg = "atualizado" if produto_id else "incluído"
             flash(f"Produto '{sku} - {titulo}' {acao_msg} com sucesso!", "success")
@@ -580,6 +709,11 @@ def create_app() -> Flask:
 
         except mysql.connector.Error as err:
             conn.rollback()
+            for nome_novo in novas_imagens_salvas:
+                for pasta in (app.config["UPLOAD_FOLDER"], app.config["SITE_IMG_FOLDER"]):
+                    caminho_novo = os.path.join(pasta, nome_novo)
+                    if os.path.isfile(caminho_novo):
+                        os.remove(caminho_novo)
             if getattr(err, "errno", None) == 1062:
                 flash(
                     f"Já existe um produto cadastrado com o SKU '{sku}'. Altere o SKU e tente gravar novamente.",
@@ -598,10 +732,29 @@ def create_app() -> Flask:
     def excluir(produto_id: int):
         tipo_retorno = request.form.get("tipo_retorno", "").strip()
         conn = get_db_connection()
-        cursor = conn.cursor()
-        cursor.execute("DELETE FROM produtos WHERE id = %s", (produto_id,))
-        conn.commit()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT arquivo FROM produto_imagens WHERE produto_id = %s",
+            (produto_id,),
+        )
+        arqs_gal = {r["arquivo"] for r in cursor.fetchall() if r.get("arquivo")}
+        cursor.execute("SELECT imagem_principal FROM produtos WHERE id = %s", (produto_id,))
+        row_prod = cursor.fetchone()
+        if row_prod and row_prod.get("imagem_principal"):
+            arqs_gal.add(row_prod["imagem_principal"])
+
         cursor.close()
+        cursor_w = conn.cursor()
+        cursor_w.execute("DELETE FROM produtos WHERE id = %s", (produto_id,))
+        if arqs_gal:
+            _remover_arquivos_orfaos(
+                cursor_w,
+                arqs_gal,
+                app.config["UPLOAD_FOLDER"],
+                app.config["SITE_IMG_FOLDER"],
+            )
+        conn.commit()
+        cursor_w.close()
         conn.close()
         flash("Produto excluído com sucesso.", "info")
         if tipo_retorno in TIPOS_VALIDOS:
