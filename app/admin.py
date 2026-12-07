@@ -36,6 +36,9 @@
 # 06/12/26: Leitura de PASTA_IMAGENS_PRODUTOS do .env, rotas para listar e
 #           servir imagens da pasta central do servidor e seleção/isolamento
 #           por SKU de imagens já existentes no servidor em /salvar.
+# 07/12/26: Liberadas as rotas públicas /api/acesso/status e /api/acesso/validar
+#           no before_request para permitir validação de acesso da vitrine sem
+#           exigir sessão de login administrativo.
 # ==============================================================================
 
 from io import BytesIO
@@ -355,7 +358,10 @@ def create_app() -> Flask:
     def verificar_seguranca_e_sessao():
         user_agent = request.headers.get("User-Agent", "")
 
-        if request.path.startswith("/api/loja/"):
+        if request.path.startswith("/api/loja/") or request.path in (
+            "/api/acesso/status",
+            "/api/acesso/validar",
+        ):
             return None
 
         if is_mobile_request(user_agent):
