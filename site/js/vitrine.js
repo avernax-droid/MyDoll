@@ -66,6 +66,13 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 07/12/26: Adicionado carrossel contínuo de miniaturas por origem
               apresentado pelo androide, interrompido somente ao selecionar
               um dos cartões das 3 frentes.
+  - 07/12/26: Ocultado o quadro quando a origem não possui imagens e mantido
+              o trilho em giro contínuo até a escolha de um cartão.
+  - 07/12/26: Filtrado ciclo do carrossel apenas entre origens com imagens
+              disponíveis (obterOrigensComImagens), omitindo origens vazias
+              imediatamente para manter a vitrine sempre ativa sem tempos mortos.
+  - 07/12/26: Restringido extrairImagensDeProdutos() para exibir no carrossel
+              exclusivamente a imagem marcada como capa de cada produto.
 ================================================================================
 */
 
@@ -75,31 +82,22 @@ const CHAVE_PIX_PADRAO = 'cantinhodabonecacdb@gmail.com';
 const PIX_RECEBEDOR_NOME = 'CANTINHO DA BONECA';
 const PIX_RECEBEDOR_CIDADE = 'GUARUJA';
 const STORAGE_KEY_ACESSO = 'mydoll_vitrine_acesso_liberado';
-const INTERVALO_CARROSSEL_MS = 4500;
+const INTERVALO_CARROSSEL_MS = 6000;
 
 const ORDEM_ORIGENS_CARROSSEL = ['ESTOQUE_PROPRIO', 'MYDOLL_DTF', 'AFILIADO'];
 
 const ORIGENS_CONFIG = {
   ESTOQUE_PROPRIO: {
     titulo: 'Cantinho da Boneca',
-    badgeTexto: 'Produção Própria',
-    badgeClasse: 'origem-badge-propria',
-    arquivoJson: 'data/produtos_estoque_proprio.json',
-    mensagem: 'Roupinhas artesanais, sapatinhos, kits maternidade, kits alimentação e acessórios exclusivos de produção própria.'
+    arquivoJson: 'data/produtos_estoque_proprio.json'
   },
   MYDOLL_DTF: {
     titulo: 'Estampa',
-    badgeTexto: 'Produção Própria',
-    badgeClasse: 'origem-badge-estampa',
-    arquivoJson: 'data/produtos_mydoll_dtf.json',
-    mensagem: 'Camisetas personalizadas e moda interativa de produção própria com estampas exclusivas para brincar e colecionar.'
+    arquivoJson: 'data/produtos_mydoll_dtf.json'
   },
   AFILIADO: {
     titulo: 'Parceiro',
-    badgeTexto: 'Lojas Parceiras',
-    badgeClasse: 'origem-badge-parceiro',
-    arquivoJson: 'data/produtos_afiliado.json',
-    mensagem: 'Curadoria especial em lojas parceiras oficiais como Mercado Livre, Shopee e Amazon.'
+    arquivoJson: 'data/produtos_afiliado.json'
   }
 };
 
@@ -112,6 +110,7 @@ const estado = {
   filtroCategoria: 'TODAS',
   termoBusca: '',
   indiceCarrossel: 0,
+  origemCarrosselAtual: null,
   timerCarrossel: null,
   carrinho: JSON.parse(localStorage.getItem('mydoll_carrinho') || '[]'),
   pedidosLocais: JSON.parse(localStorage.getItem('mydoll_pedidos_locais') || '[]'),
@@ -407,6 +406,35 @@ function habilitarEnterComoTab() {
   });
 }
 
+function extrairImagensDeProdutos(produtosLista) {
+  const imagens = [];
+  const vistas = new Set();
+
+  for (const prod of produtosLista) {
+    const capa = String(
+      prod.imagem || (Array.isArray(prod.imagens) && prod.imagens.length > 0 ? prod.imagens[0] : '')
+    ).trim();
+
+    if (!capa || capa.includes('logo_android.png') || vistas.has(capa)) {
+      continue;
+    }
+
+    vistas.add(capa);
+    imagens.push({
+      src: capa,
+      titulo: prod.titulo || ''
+    });
+  }
+
+  return imagens;
+}
+
+function obterOrigensComImagens() {
+  return ORDEM_ORIGENS_CARROSSEL.filter(
+    origemKey => Array.isArray(estado.produtosPorOrigem[origemKey]) && estado.produtosPorOrigem[origemKey].length > 0
+  );
+}
+
 async function prepararMiniaturasCarrosselOrigens() {
   let catalogoGeral = [];
   try {
@@ -440,72 +468,100 @@ async function prepararMiniaturasCarrosselOrigens() {
       itensOrigem = catalogoGeral.filter(p => p.origem_tipo === origemKey);
     }
 
-    estado.produtosPorOrigem[origemKey] = itensOrigem;
+    estado.produtosPorOrigem[origemKey] = extrairImagensDeProdutos(itensOrigem);
   }
 
-  renderizarSlideCarrossel();
+  renderizarSlideCarrossel(true);
 }
 
-function renderizarSlideCarrossel() {
-  const origemKey = ORDEM_ORIGENS_CARROSSEL[estado.indiceCarrossel] || 'ESTOQUE_PROPRIO';
-  const cfg = ORIGENS_CONFIG[origemKey];
-  const badgeEl = document.getElementById('carrosselBadgeOrigem');
+function renderizarSlideCarrossel(forcarMontagem = false) {
+  const boxCarrossel = document.getElementById('carrosselOrigensApresentacao');
   const tituloEl = document.getElementById('carrosselTituloOrigem');
-  const descEl = document.getElementById('textoCarrosselApresentacao');
-  const gridMiniEl = document.getElementById('carrosselMiniaturasGrid');
+  const indicadoresEl = document.getElementById('carrosselIndicadores');
+  const trilhoEl = document.getElementById('carrosselTrilhoImagens');
 
-  if (badgeEl && cfg) {
-    badgeEl.textContent = cfg.badgeTexto;
-    badgeEl.className = `origem-badge ${cfg.badgeClasse}`;
-  }
-  if (tituloEl && cfg) {
-    tituloEl.textContent = cfg.titulo;
-  }
-  if (descEl && cfg) {
-    descEl.textContent = cfg.mensagem;
+  if (!boxCarrossel || !trilhoEl) return;
+
+  const origensAtivas = obterOrigensComImagens();
+
+  if (origensAtivas.length === 0) {
+    boxCarrossel.classList.add('hidden');
+    trilhoEl.innerHTML = '';
+    estado.origemCarrosselAtual = null;
+    document.querySelectorAll('#gridOrigens .origem-card').forEach(card => {
+      card.classList.remove('ativo');
+    });
+    return;
   }
 
-  document.querySelectorAll('#carrosselIndicadores .carrossel-dot').forEach((dot, idx) => {
-    dot.classList.toggle('ativo', idx === estado.indiceCarrossel);
-  });
+  if (estado.indiceCarrossel >= origensAtivas.length) {
+    estado.indiceCarrossel = 0;
+  }
+
+  const origemKey = origensAtivas[estado.indiceCarrossel];
+  const cfg = ORIGENS_CONFIG[origemKey];
+  const imagensOrigem = estado.produtosPorOrigem[origemKey] || [];
+
+  boxCarrossel.classList.remove('hidden');
 
   document.querySelectorAll('#gridOrigens .origem-card').forEach(card => {
     card.classList.toggle('ativo', card.getAttribute('data-origem') === origemKey);
   });
 
-  if (!gridMiniEl) return;
+  if (indicadoresEl) {
+    if (origensAtivas.length > 1) {
+      indicadoresEl.innerHTML = origensAtivas.map((_, idx) => `
+        <span class="carrossel-dot ${idx === estado.indiceCarrossel ? 'ativo' : ''}" data-idx="${idx}"></span>
+      `).join('');
+    } else {
+      indicadoresEl.innerHTML = '';
+    }
+  }
 
-  const produtosOrigem = estado.produtosPorOrigem[origemKey] || [];
-  const miniaturas = produtosOrigem.slice(0, 4);
-
-  if (miniaturas.length === 0) {
-    gridMiniEl.innerHTML = `
-      <div class="carrossel-mini-vazio">
-        Clique no cartão <strong>${cfg ? cfg.titulo : 'da frente'}</strong> abaixo para abrir os itens desta origem.
-      </div>
-    `;
+  if (!forcarMontagem && estado.origemCarrosselAtual === origemKey && trilhoEl.children.length > 0) {
     return;
   }
 
-  gridMiniEl.innerHTML = miniaturas.map(prod => {
-    const imgSrc = prod.imagem || (prod.imagens && prod.imagens[0]) || 'assets/logo/logo_android.png';
-    return `
-      <div class="carrossel-mini-item" onclick="abrirFrenteOrigem('${origemKey}')" title="${prod.titulo}">
-        <img src="${imgSrc}" alt="${prod.titulo}" loading="lazy">
-        <span class="carrossel-mini-titulo">${prod.titulo}</span>
-      </div>
-    `;
-  }).join('');
+  estado.origemCarrosselAtual = origemKey;
+
+  if (tituloEl && cfg) {
+    tituloEl.textContent = cfg.titulo;
+  }
+
+  let baseFaixa = [...imagensOrigem];
+  while (baseFaixa.length < 8) {
+    baseFaixa = baseFaixa.concat(imagensOrigem);
+  }
+  const itensDuplicados = [...baseFaixa, ...baseFaixa];
+
+  trilhoEl.innerHTML = itensDuplicados.map(img => `
+    <div class="carrossel-mini-item" onclick="abrirFrenteOrigem('${origemKey}')" title="${img.titulo}">
+      <img src="${img.src}" alt="${img.titulo}" loading="lazy">
+      <span class="carrossel-mini-titulo">${img.titulo}</span>
+    </div>
+  `).join('');
 }
 
 function iniciarCicloCarrossel() {
   pararCicloCarrossel();
   if (estado.catalogoAberto) return;
-  renderizarSlideCarrossel();
+
+  renderizarSlideCarrossel(false);
+
+  const origensAtivas = obterOrigensComImagens();
+  if (origensAtivas.length <= 1) {
+    return;
+  }
+
   estado.timerCarrossel = setInterval(() => {
     if (estado.catalogoAberto) return;
-    estado.indiceCarrossel = (estado.indiceCarrossel + 1) % ORDEM_ORIGENS_CARROSSEL.length;
-    renderizarSlideCarrossel();
+    const ativasAgora = obterOrigensComImagens();
+    if (ativasAgora.length <= 1) {
+      pararCicloCarrossel();
+      return;
+    }
+    estado.indiceCarrossel = (estado.indiceCarrossel + 1) % ativasAgora.length;
+    renderizarSlideCarrossel(true);
   }, INTERVALO_CARROSSEL_MS);
 }
 

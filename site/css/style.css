@@ -36,6 +36,16 @@ HISTÓRICO DE MODIFICAÇÕES:
                 logo ampliado no desktop e mobile, título em destaque "Cantinho
                 da Boneca", carrossel de miniaturas por origem e 3 cartões
                 sem animação de movimento.
+  - 07/12/2026: Adicionado movimento contínuo no trilho de imagens
+                (.carrossel-viewport / .carrossel-trilho).
+  - 07/12/2026: Ajustado deslocamento contínuo (translate3d) sem interrupções.
+  - 07/12/2026: Invertido sentido dos keyframes do trilho (0% -> -50%) conforme
+                direção visual solicitada na vitrine.
+  - 07/12/2026: Desacelerado giro do carrossel para 34s e adicionados estilos do
+                ícone lupa em destaque (.origem-lupa-badge) nos 3 cartões.
+  - 07/12/2026: Desacelerado giro do carrossel para 52s e ajustado estilo do
+                destaque da nova imagem assets/logo/lupa.png (.origem-lupa-img)
+                no canto superior direito dos 3 cartões.
 ================================================================================
 */
 
@@ -224,7 +234,7 @@ body {
 .apresentador-dialogo {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
 }
 
@@ -236,18 +246,11 @@ body {
   line-height: 1.15;
 }
 
-.apresentador-subtitulo {
-  font-size: 0.96rem;
-  font-weight: 600;
-  color: #FFFFFF;
-}
-
 .carrossel-apresentacao {
-  margin-top: 6px;
   background: var(--bg-main);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  padding: 14px 16px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -258,14 +261,6 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
-}
-
-.carrossel-frente-info {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
 }
 
 .carrossel-origem-nome {
@@ -293,27 +288,46 @@ body {
   background: var(--primary);
 }
 
-.carrossel-descricao {
-  font-size: 0.86rem;
-  color: var(--text-muted);
-  line-height: 1.45;
+.carrossel-viewport {
+  overflow: hidden;
+  width: 100%;
+  direction: ltr;
 }
 
-.carrossel-miniaturas-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.carrossel-trilho {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
   gap: 10px;
+  width: max-content;
+  will-change: transform;
+  animation: girarEsquerdaParaDireita 52s linear infinite;
+}
+
+.carrossel-trilho:hover {
+  animation-play-state: paused;
+}
+
+@keyframes girarEsquerdaParaDireita {
+  0% {
+    transform: translate3d(0%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
 }
 
 .carrossel-mini-item {
+  width: 124px;
+  flex-shrink: 0;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
-  padding: 8px;
+  padding: 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   cursor: pointer;
   text-align: center;
 }
@@ -324,7 +338,7 @@ body {
 
 .carrossel-mini-item img {
   width: 100%;
-  height: 68px;
+  height: 64px;
   object-fit: contain;
   border-radius: 6px;
   background: radial-gradient(circle, #252A36 0%, #14171F 100%);
@@ -332,21 +346,13 @@ body {
 }
 
 .carrossel-mini-titulo {
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 700;
   color: #E2E8F0;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  white-space: nowrap;
   overflow: hidden;
-  line-height: 1.25;
-}
-
-.carrossel-mini-vazio {
-  grid-column: 1 / -1;
-  font-size: 0.82rem;
-  color: var(--text-muted);
-  padding: 8px 4px;
+  text-overflow: ellipsis;
+  width: 100%;
 }
 
 .origens-grid {
@@ -356,14 +362,15 @@ body {
 }
 
 .origem-card {
+  position: relative;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: 22px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
+  justify-content: flex-start;
+  gap: 12px;
   cursor: pointer;
   outline: none;
 }
@@ -379,40 +386,41 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-}
-
-.origem-badge {
-  font-size: 0.7rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  padding: 4px 9px;
-  border-radius: 6px;
-}
-
-.origem-badge-propria {
-  background: rgba(16, 185, 129, 0.18);
-  color: #6EE7B7;
-  border: 1px solid rgba(16, 185, 129, 0.45);
-}
-
-.origem-badge-estampa {
-  background: rgba(251, 191, 36, 0.18);
-  color: var(--primary);
-  border: 1px solid rgba(251, 191, 36, 0.45);
-}
-
-.origem-badge-parceiro {
-  background: rgba(100, 116, 139, 0.22);
-  color: #CBD5E1;
-  border: 1px solid rgba(100, 116, 139, 0.5);
+  gap: 10px;
 }
 
 .origem-num {
   font-size: 0.85rem;
   font-weight: 800;
   color: var(--text-muted);
+}
+
+.origem-lupa-badge {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: radial-gradient(circle, #2A303E 0%, #13161D 100%);
+  border: 1.5px solid var(--primary);
+  box-shadow: 0 4px 14px rgba(251, 191, 36, 0.22);
+  padding: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.origem-card:hover .origem-lupa-badge,
+.origem-card:focus-visible .origem-lupa-badge,
+.origem-card.ativo .origem-lupa-badge {
+  border-color: #FFFFFF;
+  box-shadow: 0 6px 18px rgba(251, 191, 36, 0.42);
+}
+
+.origem-lupa-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .origem-card-titulo {
@@ -426,21 +434,6 @@ body {
   font-size: 0.88rem;
   color: var(--text-muted);
   line-height: 1.5;
-}
-
-.origem-card-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 12px;
-  border-top: 1px solid var(--border-subtle);
-  color: var(--primary);
-  font-weight: 700;
-  font-size: 0.9rem;
-}
-
-.origem-arrow {
-  font-size: 1.15rem;
 }
 
 /* BOTÕES */
@@ -1360,21 +1353,20 @@ body {
     font-size: 1.45rem;
   }
 
-  .apresentador-subtitulo {
-    font-size: 0.88rem;
-  }
-
   .carrossel-apresentacao {
-    padding: 12px;
+    padding: 10px 12px;
   }
 
-  .carrossel-frente-info {
+  .carrossel-topo {
     justify-content: center;
   }
 
-  .carrossel-miniaturas-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+  .carrossel-mini-item {
+    width: 108px;
+  }
+
+  .carrossel-mini-item img {
+    height: 56px;
   }
 
   .origens-grid {
@@ -1384,6 +1376,12 @@ body {
 
   .origem-card {
     padding: 16px;
+  }
+
+  .origem-lupa-badge {
+    width: 42px;
+    height: 42px;
+    padding: 5px;
   }
 
   .filtros-bar {
@@ -1499,5 +1497,3 @@ body {
     grid-template-columns: 1fr;
   }
 }
-
-

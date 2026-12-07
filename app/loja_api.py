@@ -30,6 +30,9 @@
 # 04/12/26: Adicionados endpoints GET /api/acesso/status e POST /api/acesso/validar
 #           controlados pelos parâmetros MODO (manutencao/producao) e
 #           ADMIN_PASSWORD do arquivo .env.
+# 07/12/26: Adicionadas as origens http://localhost:8080 e http://127.0.0.1:8080
+#           na política de CORS (aplicar_cors) para permitir testes locais da
+#           vitrine estática sem bloqueio de origem.
 # ==============================================================================
 
 import hmac
@@ -157,6 +160,8 @@ def aplicar_cors(response):
         "http://127.0.0.1:5000",
         "http://localhost:5500",
         "http://127.0.0.1:5500",
+        "http://localhost:8080",
+        "http://127.0.0.1:8080",
     }
     if origem in origens_permitidas or origem.endswith(".pages.dev"):
         response.headers["Access-Control-Allow-Origin"] = origem

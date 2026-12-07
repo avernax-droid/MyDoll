@@ -5,8 +5,8 @@ PROJETO: Cantinho da Boneca (MyDoll)
 AUTOR: Antonio Verna Neto
 DATA CRIAÇÃO: 03/12/26
 DESCRIÇÃO: Vitrine principal estática (Cloudflare Pages) com paleta Dark-Contrast,
-           controle de acesso em modo manutenção, carrossel dinâmico de
-           miniaturas por origem apresentado pelo personagem do logo, filtro por
+           controle de acesso em modo manutenção, faixa contínua de miniaturas
+           por origem apresentada pelo personagem do logo, filtro por
            categoria, modal de detalhes, carrinho, checkout e consulta de Meus Pedidos.
 HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/26: Criação inicial da estrutura HTML5 da vitrine definitiva.
@@ -61,7 +61,7 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 04/12/26: Atualizado versionamento (?v=20261204-5) para verificação de
               estoque em tempo real ao montar a vitrine e exibição de aviso
               "ESGOTADO" sobre a imagem do produto.
-  - 04/12/26: Atualizado versionamento (?v=20261204-6) em style.css para
+  - 04/12/2026: Atualizado versionamento (?v=20261204-6) em style.css para
               exibir o texto "ESGOTADO" em amarelo sobre a imagem do card.
   - 04/12/26: Adicionado overlay #overlayConstrucao para bloqueio com senha
               quando MODO=manutencao no .env e atualizado vitrine.js para
@@ -79,6 +79,19 @@ HISTÓRICO DE MODIFICAÇÕES:
               Boneca" no título principal e adicionado carrossel contínuo de
               miniaturas por origem (#carrosselOrigensApresentacao) apresentado
               pelo androide até a escolha de um cartão (?v=20261207-3).
+  - 07/12/26: Removido subtítulo de entrada, removido selo/rótulo extra de
+              origem no carrossel, ocultado o quadro quando a origem não possui
+              imagens e configurada faixa em giro contínuo (?v=20261207-4).
+  - 07/12/26: Indicadores dinâmicos apenas para origens com imagens e omissão
+              imediata de origens vazias sem pausas inativas (?v=20261207-5).
+  - 07/12/26: Atualizado versionamento (?v=20261207-6) para aplicar a inversão
+              de sentido dos keyframes do carrossel.
+  - 07/12/26: Substituídos textos de rodapé dos 3 cartões por ícone lupa em
+              destaque no canto superior direito e desacelerado deslocamento do
+              carrossel (?v=20261207-7).
+  - 07/12/26: Aplicada nova imagem transparente assets/logo/lupa.png em
+              destaque no canto superior direito dos 3 cartões e atualizado
+              versionamento para (?v=20261207-8).
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -91,7 +104,7 @@ HISTÓRICO DE MODIFICAÇÕES:
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261207-3">
+  <link rel="stylesheet" href="css/style.css?v=20261207-8">
 </head>
 <body>
 
@@ -136,7 +149,7 @@ HISTÓRICO DE MODIFICAÇÕES:
     </div>
   </div>
 
-  <!-- VITRINE DE ENTRADA: ANDROIDE APRESENTANDO CARROSSEL POR ORIGEM E OS 3 CARTÕES -->
+  <!-- VITRINE DE ENTRADA: ANDROIDE APRESENTANDO IMAGENS EM GIRO CONTÍNUO POR ORIGEM -->
   <section id="vitrineEntradaOrigens" class="vitrine-entrada" aria-labelledby="tituloEntradaFrentes">
     <div class="container">
       <div class="apresentador-hero">
@@ -146,28 +159,18 @@ HISTÓRICO DE MODIFICAÇÕES:
 
         <div class="apresentador-dialogo">
           <h1 id="tituloEntradaFrentes" class="apresentador-titulo-destaque">Cantinho da Boneca</h1>
-          <p class="apresentador-subtitulo">Escolha uma das 3 frentes abaixo para entrar no catálogo</p>
 
-          <!-- QUADRO DINÂMICO: CARROSSEL DE MINIATURAS POR ORIGEM -->
-          <div id="carrosselOrigensApresentacao" class="carrossel-apresentacao" aria-live="polite">
+          <!-- QUADRO DINÂMICO: EXIBIDO CONTINUAMENTE PARA AS ORIGENS QUE POSSUEM IMAGENS -->
+          <div id="carrosselOrigensApresentacao" class="carrossel-apresentacao hidden" aria-live="polite">
             <div class="carrossel-topo">
-              <div class="carrossel-frente-info">
-                <span id="carrosselBadgeOrigem" class="origem-badge origem-badge-propria">Produção Própria</span>
-                <strong id="carrosselTituloOrigem" class="carrossel-origem-nome">Cantinho da Boneca</strong>
-              </div>
-              <div class="carrossel-indicadores" id="carrosselIndicadores" aria-label="Frentes apresentadas">
-                <span class="carrossel-dot ativo" data-idx="0"></span>
-                <span class="carrossel-dot" data-idx="1"></span>
-                <span class="carrossel-dot" data-idx="2"></span>
-              </div>
+              <strong id="carrosselTituloOrigem" class="carrossel-origem-nome">Cantinho da Boneca</strong>
+              <div class="carrossel-indicadores" id="carrosselIndicadores" aria-label="Origens com imagens"></div>
             </div>
 
-            <p id="textoCarrosselApresentacao" class="carrossel-descricao">
-              Roupinhas artesanais, sapatinhos, kits maternidade, kits alimentação e acessórios exclusivos de produção própria.
-            </p>
-
-            <div id="carrosselMiniaturasGrid" class="carrossel-miniaturas-grid">
-              <!-- Preenchido dinamicamente via js/vitrine.js -->
+            <div class="carrossel-viewport">
+              <div id="carrosselTrilhoImagens" class="carrossel-trilho">
+                <!-- Preenchido dinamicamente via js/vitrine.js -->
+              </div>
             </div>
           </div>
         </div>
@@ -175,51 +178,45 @@ HISTÓRICO DE MODIFICAÇÕES:
 
       <div class="origens-grid" id="gridOrigens">
         <!-- FRENTE 1: CANTINHO DA BONECA -->
-        <article class="origem-card" data-origem="ESTOQUE_PROPRIO" tabindex="0" role="button" aria-label="Explorar Cantinho da Boneca — Produção Própria">
+        <article class="origem-card" data-origem="ESTOQUE_PROPRIO" tabindex="0" role="button" aria-label="Explorar Cantinho da Boneca">
           <div class="origem-card-top">
-            <span class="origem-badge origem-badge-propria">Produção Própria</span>
             <span class="origem-num">01</span>
+            <span class="origem-lupa-badge" aria-hidden="true">
+              <img src="assets/logo/lupa.png" alt="" class="origem-lupa-img">
+            </span>
           </div>
           <h2 class="origem-card-titulo">Cantinho da Boneca</h2>
           <p class="origem-card-desc">
             Roupinhas artesanais, sapatinhos, kits maternidade, kits alimentação e acessórios exclusivos feitos com carinho para bonecas.
           </p>
-          <div class="origem-card-footer">
-            <span class="origem-cta">Ver produtos próprios</span>
-            <span class="origem-arrow" aria-hidden="true">→</span>
-          </div>
         </article>
 
         <!-- FRENTE 2: ESTAMPA -->
-        <article class="origem-card" data-origem="MYDOLL_DTF" tabindex="0" role="button" aria-label="Explorar Estampa — Produção Própria">
+        <article class="origem-card" data-origem="MYDOLL_DTF" tabindex="0" role="button" aria-label="Explorar Estampa">
           <div class="origem-card-top">
-            <span class="origem-badge origem-badge-estampa">Produção Própria</span>
             <span class="origem-num">02</span>
+            <span class="origem-lupa-badge" aria-hidden="true">
+              <img src="assets/logo/lupa.png" alt="" class="origem-lupa-img">
+            </span>
           </div>
           <h2 class="origem-card-titulo">Estampa</h2>
           <p class="origem-card-desc">
             Camisetas personalizadas e moda interativa com estampas exclusivas e peças de vestir criativas para brincar e colecionar.
           </p>
-          <div class="origem-card-footer">
-            <span class="origem-cta">Ver linha Estampa</span>
-            <span class="origem-arrow" aria-hidden="true">→</span>
-          </div>
         </article>
 
         <!-- FRENTE 3: PARCEIRO -->
-        <article class="origem-card" data-origem="AFILIADO" tabindex="0" role="button" aria-label="Explorar Parceiro — Mercado Livre, Shopee e Amazon">
+        <article class="origem-card" data-origem="AFILIADO" tabindex="0" role="button" aria-label="Explorar Parceiro">
           <div class="origem-card-top">
-            <span class="origem-badge origem-badge-parceiro">Lojas Parceiras</span>
             <span class="origem-num">03</span>
+            <span class="origem-lupa-badge" aria-hidden="true">
+              <img src="assets/logo/lupa.png" alt="" class="origem-lupa-img">
+            </span>
           </div>
           <h2 class="origem-card-titulo">Parceiro</h2>
           <p class="origem-card-desc">
             Curadoria especial de bonecas e itens selecionados com entrega garantida através dos nossos parceiros oficiais (Mercado Livre, Shopee e Amazon).
           </p>
-          <div class="origem-card-footer">
-            <span class="origem-cta">Ver vitrine Parceiro</span>
-            <span class="origem-arrow" aria-hidden="true">→</span>
-          </div>
         </article>
       </div>
     </div>
@@ -521,6 +518,6 @@ HISTÓRICO DE MODIFICAÇÕES:
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="js/vitrine.js?v=20261207-3"></script>
+  <script src="js/vitrine.js?v=20261207-8"></script>
 </body>
 </html>
