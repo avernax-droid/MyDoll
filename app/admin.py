@@ -33,6 +33,9 @@
 # 06/12/26: Aplicado tratamento automático de imagem (rembg + recorte + ajuste
 #           + PNG) no envio em /salvar, isolando arquivos por SKU e espelhando
 #           em site/assets/produtos.
+# 06/12/26: Leitura de PASTA_IMAGENS_PRODUTOS do .env, rotas para listar e
+#           servir imagens da pasta central do servidor e seleção/isolamento
+#           por SKU de imagens já existentes no servidor em /salvar.
 # ==============================================================================
 
 from io import BytesIO
@@ -47,7 +50,17 @@ import unicodedata
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from dotenv import load_dotenv
-from flask import Flask, render_template, request, redirect, url_for, flash, session
+from flask import (
+    Flask,
+    jsonify,
+    render_template,
+    request,
+    redirect,
+    send_from_directory,
+    url_for,
+    flash,
+    session,
+)
 import mysql.connector
 from PIL import Image, ImageEnhance, ImageOps
 from werkzeug.utils import secure_filename
@@ -172,6 +185,14 @@ def _melhorar_qualidade_rgba(img_rgba: Image.Image) -> Image.Image:
     return Image.merge("RGBA", (r2, g2, b2, a))
 
 
+def _gerar_nome_isolado_sku(sku: str, titulo: str, indice: int, extensao: str = "png") -> str:
+    sku_slug = slugify(sku or "sem-sku")[:24]
+    titulo_slug = slugify(titulo or "produto")[:32]
+    sufixo_unico = uuid.uuid4().hex[:6]
+    ext_limpa = (extensao or "png").lstrip(".").lower()
+    return secure_filename(f"{sku_slug}-{titulo_slug}-{indice}-{sufixo_unico}.{ext_limpa}")
+
+
 def tratar_e_salvar_imagem_isolada(
     arquivo_upload,
     sku: str,
@@ -181,11 +202,7 @@ def tratar_e_salvar_imagem_isolada(
     pasta_site: str,
 ) -> str:
     """Trata a imagem enviada e salva um .png isolado por SKU na pasta mestre e na vitrine."""
-    sku_slug = slugify(sku or "sem-sku")[:24]
-    titulo_slug = slugify(titulo or "produto")[:32]
-    sufixo_unico = uuid.uuid4().hex[:6]
-    nome_final = secure_filename(f"{sku_slug}-{titulo_slug}-{indice}-{sufixo_unico}.png")
-
+    nome_final = _gerar_nome_isolado_sku(sku, titulo, indice, "png")
     destino_mestre = os.path.join(pasta_mestre, nome_final)
     destino_site = os.path.join(pasta_site, nome_final)
 
@@ -217,6 +234,38 @@ def tratar_e_salvar_imagem_isolada(
     return nome_final
 
 
+def clonar_imagem_servidor_isolada(
+    nome_origem: str,
+    sku: str,
+    titulo: str,
+    indice: int,
+    pasta_mestre: str,
+    pasta_site: str,
+) -> str:
+    """Cria uma cópia isolada por SKU a partir de uma imagem já existente na pasta do servidor."""
+    nome_seguro = secure_filename(os.path.basename(nome_origem or ""))
+    if not nome_seguro or not allowed_file(nome_seguro):
+        raise ValueError("Nome de arquivo inválido.")
+
+    origem_mestre = os.path.join(pasta_mestre, nome_seguro)
+    origem_site = os.path.join(pasta_site, nome_seguro)
+    if os.path.isfile(origem_mestre):
+        caminho_fonte = origem_mestre
+    elif os.path.isfile(origem_site):
+        caminho_fonte = origem_site
+    else:
+        raise FileNotFoundError("Arquivo não encontrado na pasta do servidor.")
+
+    ext_original = nome_seguro.rsplit(".", 1)[1].lower()
+    nome_final = _gerar_nome_isolado_sku(sku, titulo, indice, ext_original)
+    destino_mestre = os.path.join(pasta_mestre, nome_final)
+    destino_site = os.path.join(pasta_site, nome_final)
+
+    shutil.copy2(caminho_fonte, destino_mestre)
+    shutil.copy2(destino_mestre, destino_site)
+    return nome_final
+
+
 def _remover_arquivos_orfaos(cursor, nomes_candidatos: set, pasta_mestre: str, pasta_site: str):
     for nome_arq in nomes_candidatos:
         if not nome_arq:
@@ -243,7 +292,12 @@ def _remover_arquivos_orfaos(cursor, nomes_candidatos: set, pasta_mestre: str, p
 def create_app() -> Flask:
     base_dir = os.path.abspath(os.path.dirname(__file__))
     project_root = os.path.abspath(os.path.join(base_dir, ".."))
-    upload_folder = os.path.join(base_dir, "static", "assets", "produtos")
+    pasta_env = os.getenv("PASTA_IMAGENS_PRODUTOS", "").strip()
+    upload_folder = (
+        os.path.abspath(pasta_env)
+        if pasta_env
+        else os.path.join(base_dir, "static", "assets", "produtos")
+    )
     site_data_dir = os.path.join(project_root, "site", "data")
     site_img_dir = os.path.join(project_root, "site", "assets", "produtos")
 
@@ -301,7 +355,7 @@ def create_app() -> Flask:
     def verificar_seguranca_e_sessao():
         user_agent = request.headers.get("User-Agent", "")
 
-        if request.path.startswith("/api/"):
+        if request.path.startswith("/api/loja/"):
             return None
 
         if is_mobile_request(user_agent):
@@ -351,6 +405,8 @@ def create_app() -> Flask:
             return None
 
         if not session.get("admin_autenticado"):
+            if request.path.startswith("/api/"):
+                return jsonify({"erro": "Não autenticado."}), 401
             return redirect(url_for("login"))
 
     @app.route("/login", methods=["GET", "POST"])
@@ -381,6 +437,32 @@ def create_app() -> Flask:
     def logout():
         session.clear()
         return redirect(url_for("login"))
+
+    @app.route("/api/imagens-servidor", methods=["GET"])
+    def listar_imagens_servidor():
+        pasta = app.config["UPLOAD_FOLDER"]
+        busca = request.args.get("q", "").strip().lower()
+        arquivos = []
+
+        if os.path.isdir(pasta):
+            for nome in sorted(os.listdir(pasta), key=str.lower):
+                caminho = os.path.join(pasta, nome)
+                if not os.path.isfile(caminho) or not allowed_file(nome):
+                    continue
+                if busca and busca not in nome.lower():
+                    continue
+                arquivos.append({
+                    "arquivo": nome,
+                    "url": url_for("servir_imagem_servidor", filename=nome),
+                    "tamanho_kb": round(os.path.getsize(caminho) / 1024, 1),
+                })
+
+        return jsonify({"pasta": pasta, "total": len(arquivos), "imagens": arquivos})
+
+    @app.route("/imagens-servidor/<path:filename>", methods=["GET"])
+    def servir_imagem_servidor(filename: str):
+        pasta = app.config["UPLOAD_FOLDER"]
+        return send_from_directory(pasta, filename)
 
     @app.route("/", methods=["GET"])
     def home():
@@ -549,11 +631,32 @@ def create_app() -> Flask:
         imagens_remover = set(request.form.getlist("imagens_remover"))
         imagens_finais = [img for img in imagens_existentes if img not in imagens_remover]
 
+        novas_imagens_salvas = []
+        contador_img = 1
+
+        imagens_servidor_selecionadas = deduplicar_preservando_ordem(
+            request.form.getlist("imagens_servidor_selecionadas")
+        )
+        for nome_srv in imagens_servidor_selecionadas:
+            try:
+                nome_isolado = clonar_imagem_servidor_isolada(
+                    nome_origem=nome_srv,
+                    sku=sku,
+                    titulo=titulo,
+                    indice=contador_img,
+                    pasta_mestre=app.config["UPLOAD_FOLDER"],
+                    pasta_site=app.config["SITE_IMG_FOLDER"],
+                )
+                imagens_finais.append(nome_isolado)
+                novas_imagens_salvas.append(nome_isolado)
+                contador_img += 1
+            except Exception as exc:
+                flash(f"Falha ao usar imagem '{nome_srv}' do servidor: {exc}", "warning")
+
         arquivos_enviados = request.files.getlist("imagens_arquivos")
         arquivos_invalidos = []
-        novas_imagens_salvas = []
 
-        for idx, arquivo in enumerate(arquivos_enviados, start=1):
+        for arquivo in arquivos_enviados:
             if not arquivo or not arquivo.filename:
                 continue
             if allowed_file(arquivo.filename):
@@ -562,12 +665,13 @@ def create_app() -> Flask:
                         arquivo_upload=arquivo,
                         sku=sku,
                         titulo=titulo,
-                        indice=idx,
+                        indice=contador_img,
                         pasta_mestre=app.config["UPLOAD_FOLDER"],
                         pasta_site=app.config["SITE_IMG_FOLDER"],
                     )
                     imagens_finais.append(nome_tratado)
                     novas_imagens_salvas.append(nome_tratado)
+                    contador_img += 1
                 except Exception as exc:
                     flash(f"Falha ao tratar imagem '{arquivo.filename}': {exc}", "warning")
             else:
@@ -613,6 +717,11 @@ def create_app() -> Flask:
         }
 
         if not sku or not titulo or not categoria:
+            for nome_novo in novas_imagens_salvas:
+                for pasta in (app.config["UPLOAD_FOLDER"], app.config["SITE_IMG_FOLDER"]):
+                    caminho_novo = os.path.join(pasta, nome_novo)
+                    if os.path.isfile(caminho_novo):
+                        os.remove(caminho_novo)
             flash("Preencha os campos obrigatórios: SKU, Título e Categoria.", "danger")
             return render_cadastro_com_dados_form(
                 origem_tipo, produto_id, dados_form_preservados, variacoes_form, possui_grade, imagens_finais
