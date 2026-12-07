@@ -1,5 +1,5 @@
 {
-  "gerado_em": "2026-12-06 12:04:42",
+  "gerado_em": "2026-12-07 18:52:21",
   "origem_tipo": "ESTOQUE_PROPRIO",
   "origem_nome": "Cantinho da Boneca",
   "total": 18,
@@ -574,8 +574,19 @@
       "plataforma_afiliado": null,
       "link_afiliado": null,
       "aviso_legal": "Idade mínima recomendada: 3 anos. Garantia de fábrica: 30 dias.",
-      "imagem": null,
-      "imagens": [],
+      "imagem": "assets/produtos/1210ksmrs-m-kit-saida-de-maternidade-para-bo-10-39ee28.png",
+      "imagens": [
+        "assets/produtos/1210ksmrs-m-kit-saida-de-maternidade-para-bo-10-39ee28.png",
+        "assets/produtos/1210ksmrs-m-kit-saida-de-maternidade-para-bo-1-47f680.png",
+        "assets/produtos/1210ksmrs-m-kit-saida-de-maternidade-para-bo-2-e0f95b.png",
+        "assets/produtos/1210ksmrs-m-kit-saida-de-maternidade-para-bo-3-f885bf.png",
+        "assets/produtos/1210ksmrs-m-kit-saida-de-maternidade-para-bo-4-42ba78.png",
+        "assets/produtos/1210ksmrs-m-kit-saida-de-maternidade-para-bo-5-5e459c.png",
+        "assets/produtos/1210ksmrs-m-kit-saida-de-maternidade-para-bo-6-1d6aaf.png",
+        "assets/produtos/1210ksmrs-m-kit-saida-de-maternidade-para-bo-7-c6db56.png",
+        "assets/produtos/1210ksmrs-m-kit-saida-de-maternidade-para-bo-8-79b4d5.png",
+        "assets/produtos/1210ksmrs-m-kit-saida-de-maternidade-para-bo-9-fcf699.png"
+      ],
       "destaque": false
     },
     {
