@@ -5,9 +5,9 @@ PROJETO: Cantinho da Boneca (MyDoll)
 AUTOR: Antonio Verna Neto
 DATA CRIAÇÃO: 03/12/26
 DESCRIÇÃO: Vitrine principal estática (Cloudflare Pages) com paleta Dark-Contrast,
-           controle de acesso em modo manutenção, apresentação inicial das
-           3 frentes da loja pelo personagem do logo, filtro por categoria,
-           modal de detalhes, carrinho, checkout e consulta de Meus Pedidos.
+           controle de acesso em modo manutenção, carrossel dinâmico de
+           miniaturas por origem apresentado pelo personagem do logo, filtro por
+           categoria, modal de detalhes, carrinho, checkout e consulta de Meus Pedidos.
 HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/26: Criação inicial da estrutura HTML5 da vitrine definitiva.
   - 03/12/26: Ajuste visual do cabeçalho (logo em destaque + título branco +
@@ -73,9 +73,12 @@ HISTÓRICO DE MODIFICAÇÕES:
               no campo de senha de #overlayConstrucao e atualizado vitrine.js
               para (?v=20261205-2).
   - 07/12/26: Criada vitrine inicial (#vitrineEntradaOrigens) com logo ampliado
-              no desktop e mobile, apresentação interativa pelo personagem do
-              logo e 3 cartões animados das frentes (Cantinho da Boneca,
+              no desktop e mobile e 3 cartões das frentes (Cantinho da Boneca,
               Estampa e Parceiro), atualizando para (?v=20261207-1).
+  - 07/12/26: Ocultada barra superior na tela principal, destacado "Cantinho da
+              Boneca" no título principal e adicionado carrossel contínuo de
+              miniaturas por origem (#carrosselOrigensApresentacao) apresentado
+              pelo androide até a escolha de um cartão (?v=20261207-3).
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -88,7 +91,7 @@ HISTÓRICO DE MODIFICAÇÕES:
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261207-1">
+  <link rel="stylesheet" href="css/style.css?v=20261207-3">
 </head>
 <body>
 
@@ -133,59 +136,39 @@ HISTÓRICO DE MODIFICAÇÕES:
     </div>
   </div>
 
-  <!-- BARRA SUPERIOR EM DESTAQUE -->
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <a href="#inicio" id="brandHome" class="brand" aria-label="Voltar para a página inicial - Cantinho da Boneca" title="Voltar para a página inicial">
-        <img src="assets/logo/logo_android.png" alt="Logo Cantinho da Boneca" class="brand-logo">
-        <div class="brand-text">
-          <span class="brand-title">Cantinho da Boneca</span>
-          <span class="brand-email">cantinhodabonecacdb@gmail.com</span>
-        </div>
-      </a>
-
-      <div class="search-box">
-        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="8"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
-        <input type="search" id="campoBusca" placeholder="Buscar produto, tamanho ou SKU..." autocomplete="off">
-      </div>
-
-      <div class="topbar-actions">
-        <button type="button" id="btnAbrirCarrinho" class="btn-primary btn-carrinho" aria-label="Abrir carrinho">
-          <svg class="cart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="9" cy="21" r="1"></circle>
-            <circle cx="20" cy="21" r="1"></circle>
-            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
-          </svg>
-          <span>Carrinho</span>
-          <span id="badgeCarrinho" class="badge-count">0</span>
-        </button>
-        <button type="button" id="btnMeusPedidos" class="btn-ghost" title="Consultar pedidos">
-          Meus Pedidos
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- VITRINE DE ENTRADA: APRESENTAÇÃO DAS 3 FRENTES PELO PERSONAGEM DO LOGO -->
+  <!-- VITRINE DE ENTRADA: ANDROIDE APRESENTANDO CARROSSEL POR ORIGEM E OS 3 CARTÕES -->
   <section id="vitrineEntradaOrigens" class="vitrine-entrada" aria-labelledby="tituloEntradaFrentes">
     <div class="container">
       <div class="apresentador-hero">
         <div class="apresentador-avatar-wrap" id="apresentadorLogoWrap">
-          <div class="apresentador-halo" aria-hidden="true"></div>
-          <img src="assets/logo/logo_android.png" alt="Mascote Cantinho da Boneca apresentando as frentes da loja" id="apresentadorLogo" class="apresentador-logo">
-          <span class="apresentador-seta" id="apresentadorSeta" aria-hidden="true">➜</span>
+          <img src="assets/logo/logo_android.png" alt="Mascote Cantinho da Boneca" id="apresentadorLogo" class="apresentador-logo">
         </div>
 
         <div class="apresentador-dialogo">
-          <span class="apresentador-eyebrow">Bem-vindo(a) à Nossa Loja</span>
-          <h1 id="tituloEntradaFrentes" class="apresentador-titulo">Escolha uma das 3 frentes para explorar</h1>
-          <div class="apresentador-balao" id="balaoApresentador" role="status" aria-live="polite">
-            <p id="textoBalaoApresentador">
-              Olá! Eu sou o guia do <strong>Cantinho da Boneca</strong>. Passe o mouse ou toque em um dos cartões abaixo que eu te mostro o que cada frente oferece!
+          <h1 id="tituloEntradaFrentes" class="apresentador-titulo-destaque">Cantinho da Boneca</h1>
+          <p class="apresentador-subtitulo">Escolha uma das 3 frentes abaixo para entrar no catálogo</p>
+
+          <!-- QUADRO DINÂMICO: CARROSSEL DE MINIATURAS POR ORIGEM -->
+          <div id="carrosselOrigensApresentacao" class="carrossel-apresentacao" aria-live="polite">
+            <div class="carrossel-topo">
+              <div class="carrossel-frente-info">
+                <span id="carrosselBadgeOrigem" class="origem-badge origem-badge-propria">Produção Própria</span>
+                <strong id="carrosselTituloOrigem" class="carrossel-origem-nome">Cantinho da Boneca</strong>
+              </div>
+              <div class="carrossel-indicadores" id="carrosselIndicadores" aria-label="Frentes apresentadas">
+                <span class="carrossel-dot ativo" data-idx="0"></span>
+                <span class="carrossel-dot" data-idx="1"></span>
+                <span class="carrossel-dot" data-idx="2"></span>
+              </div>
+            </div>
+
+            <p id="textoCarrosselApresentacao" class="carrossel-descricao">
+              Roupinhas artesanais, sapatinhos, kits maternidade, kits alimentação e acessórios exclusivos de produção própria.
             </p>
+
+            <div id="carrosselMiniaturasGrid" class="carrossel-miniaturas-grid">
+              <!-- Preenchido dinamicamente via js/vitrine.js -->
+            </div>
           </div>
         </div>
       </div>
@@ -244,6 +227,42 @@ HISTÓRICO DE MODIFICAÇÕES:
 
   <!-- CATÁLOGO DE PRODUTOS DA FRENTE SELECIONADA -->
   <div id="secaoCatalogoProdutos" class="hidden">
+    <!-- BARRA SUPERIOR EM DESTAQUE (EXIBIDA NO CATÁLOGO) -->
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <a href="#inicio" id="brandHome" class="brand" aria-label="Voltar para a página inicial - Cantinho da Boneca" title="Voltar para a página inicial">
+          <img src="assets/logo/logo_android.png" alt="Logo Cantinho da Boneca" class="brand-logo">
+          <div class="brand-text">
+            <span class="brand-title">Cantinho da Boneca</span>
+            <span class="brand-email">cantinhodabonecacdb@gmail.com</span>
+          </div>
+        </a>
+
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="search" id="campoBusca" placeholder="Buscar produto, tamanho ou SKU..." autocomplete="off">
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" id="btnAbrirCarrinho" class="btn-primary btn-carrinho" aria-label="Abrir carrinho">
+            <svg class="cart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="9" cy="21" r="1"></circle>
+              <circle cx="20" cy="21" r="1"></circle>
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+            </svg>
+            <span>Carrinho</span>
+            <span id="badgeCarrinho" class="badge-count">0</span>
+          </button>
+          <button type="button" id="btnMeusPedidos" class="btn-ghost" title="Consultar pedidos">
+            Meus Pedidos
+          </button>
+        </div>
+      </div>
+    </header>
+
     <!-- BARRA DE NAVEGAÇÃO E FILTRO POR CATEGORIA -->
     <section class="filtros-bar">
       <div class="container filtros-inner">
@@ -502,6 +521,6 @@ HISTÓRICO DE MODIFICAÇÕES:
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="js/vitrine.js?v=20261207-1"></script>
+  <script src="js/vitrine.js?v=20261207-3"></script>
 </body>
 </html>
