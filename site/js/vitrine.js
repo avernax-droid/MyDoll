@@ -5,8 +5,8 @@ PROJETO: Cantinho da Boneca (MyDoll)
 AUTOR: Antonio Verna Neto
 DATA CRIAÇÃO: 03/12/26
 DESCRIÇÃO: Lógica da vitrine estática conectada aos arquivos data/produtos_*.json
-           e data/produtos.json, e aos endpoints de estoque em tempo real, frete,
-           checkout e Meus Pedidos (/api/...).
+           e data/produtos.json, e aos endpoints de acesso, estoque em tempo
+           real, frete, checkout e Meus Pedidos (/api/...).
 HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/26: Criação inicial com suporte ao schema do banco MyDoll.
   - 03/12/26: Conectado ao formato real de site/data/produtos.json.
@@ -73,10 +73,18 @@ HISTÓRICO DE MODIFICAÇÕES:
               imediatamente para manter a vitrine sempre ativa sem tempos mortos.
   - 07/12/26: Restringido extrairImagensDeProdutos() para exibir no carrossel
               exclusivamente a imagem marcada como capa de cada produto.
+  - 07/12/26: Vinculada navegação para a frente selecionada exclusivamente ao
+              clique no botão lupa (.origem-lupa-btn) de cada cartão e removida
+              referência ao botão redundante #btnVoltarFiltro.
+  - 07/12/26: Aplicado controle de exposição/venda por origem via .env
+              (origens_ativas retornadas por /api/acesso/status), ocultando
+              cartões, carrossel e produtos de origens desabilitadas.
 ================================================================================
 */
 
-const API_BASE_URL = 'https://api.cantinhodaboneca.com.br';
+const API_BASE_URL = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ? 'http://127.0.0.1:5000'
+  : 'https://api.cantinhodaboneca.com.br';
 const DATA_JSON_URL = 'data/produtos.json';
 const CHAVE_PIX_PADRAO = 'cantinhodabonecacdb@gmail.com';
 const PIX_RECEBEDOR_NOME = 'CANTINHO DA BONECA';
@@ -104,6 +112,11 @@ const ORIGENS_CONFIG = {
 const estado = {
   produtos: [],
   produtosPorOrigem: {},
+  origensAtivas: {
+    ESTOQUE_PROPRIO: true,
+    MYDOLL_DTF: true,
+    AFILIADO: true
+  },
   geradoEm: null,
   origemSelecionada: null,
   catalogoAberto: false,
@@ -119,6 +132,30 @@ const estado = {
   variacoesEscolhidas: {},
   ultimoCpfConsultadoCheckout: ''
 };
+
+function isOrigemHabilitada(origemKey) {
+  if (!origemKey) return true;
+  if (!estado.origensAtivas || typeof estado.origensAtivas[origemKey] === 'undefined') {
+    return true;
+  }
+  return Boolean(estado.origensAtivas[origemKey]);
+}
+
+function aplicarVisibilidadeCartoesOrigens() {
+  const grid = document.getElementById('gridOrigens');
+  if (!grid) return;
+
+  let visiveis = 0;
+  grid.querySelectorAll('.origem-card').forEach(card => {
+    const origemKey = card.getAttribute('data-origem');
+    const ativa = isOrigemHabilitada(origemKey);
+    card.classList.toggle('hidden', !ativa);
+    if (ativa) visiveis += 1;
+  });
+
+  grid.classList.toggle('cols-2', visiveis === 2);
+  grid.classList.toggle('cols-1', visiveis === 1);
+}
 
 function isMobileDispositivo() {
   return window.innerWidth <= 760 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
@@ -268,11 +305,19 @@ async function verificarAcessoVitrine() {
       if (resp.ok) {
         const json = await resp.json();
         emManutencao = Boolean(json.manutencao);
+        if (json.origens_ativas && typeof json.origens_ativas === 'object') {
+          estado.origensAtivas = {
+            ...estado.origensAtivas,
+            ...json.origens_ativas
+          };
+        }
       }
     } catch (_) {
       emManutencao = true;
     }
   }
+
+  aplicarVisibilidadeCartoesOrigens();
 
   if (!emManutencao) {
     sessionStorage.removeItem(STORAGE_KEY_ACESSO);
@@ -346,6 +391,13 @@ async function verificarAcessoVitrine() {
         const json = await resp.json();
 
         if (resp.ok && json.ok) {
+          if (json.origens_ativas && typeof json.origens_ativas === 'object') {
+            estado.origensAtivas = {
+              ...estado.origensAtivas,
+              ...json.origens_ativas
+            };
+            aplicarVisibilidadeCartoesOrigens();
+          }
           sessionStorage.setItem(STORAGE_KEY_ACESSO, '1');
           overlay.classList.add('hidden');
           resolve(true);
@@ -431,7 +483,10 @@ function extrairImagensDeProdutos(produtosLista) {
 
 function obterOrigensComImagens() {
   return ORDEM_ORIGENS_CARROSSEL.filter(
-    origemKey => Array.isArray(estado.produtosPorOrigem[origemKey]) && estado.produtosPorOrigem[origemKey].length > 0
+    origemKey =>
+      isOrigemHabilitada(origemKey) &&
+      Array.isArray(estado.produtosPorOrigem[origemKey]) &&
+      estado.produtosPorOrigem[origemKey].length > 0
   );
 }
 
@@ -448,6 +503,11 @@ async function prepararMiniaturasCarrosselOrigens() {
   }
 
   for (const origemKey of ORDEM_ORIGENS_CARROSSEL) {
+    if (!isOrigemHabilitada(origemKey)) {
+      estado.produtosPorOrigem[origemKey] = [];
+      continue;
+    }
+
     const cfg = ORIGENS_CONFIG[origemKey];
     let itensOrigem = [];
 
@@ -535,7 +595,7 @@ function renderizarSlideCarrossel(forcarMontagem = false) {
   const itensDuplicados = [...baseFaixa, ...baseFaixa];
 
   trilhoEl.innerHTML = itensDuplicados.map(img => `
-    <div class="carrossel-mini-item" onclick="abrirFrenteOrigem('${origemKey}')" title="${img.titulo}">
+    <div class="carrossel-mini-item" title="${img.titulo}">
       <img src="${img.src}" alt="${img.titulo}" loading="lazy">
       <span class="carrossel-mini-titulo">${img.titulo}</span>
     </div>
@@ -578,6 +638,8 @@ function mostrarTelaOrigens() {
   estado.filtroCategoria = 'TODAS';
   estado.termoBusca = '';
 
+  aplicarVisibilidadeCartoesOrigens();
+
   const entrada = document.getElementById('vitrineEntradaOrigens');
   const catalogo = document.getElementById('secaoCatalogoProdutos');
   if (entrada) entrada.classList.remove('hidden');
@@ -593,7 +655,7 @@ function mostrarTelaOrigens() {
 }
 
 async function abrirFrenteOrigem(origemKey) {
-  if (!ORIGENS_CONFIG[origemKey]) return;
+  if (!ORIGENS_CONFIG[origemKey] || !isOrigemHabilitada(origemKey)) return;
 
   pararCicloCarrossel();
   estado.origemSelecionada = origemKey;
@@ -636,14 +698,11 @@ function bindEventos() {
   const btnContinuarComprando = document.getElementById('btnContinuarComprando');
   if (btnContinuarComprando) btnContinuarComprando.addEventListener('click', window.voltarPaginaInicial);
 
-  document.querySelectorAll('#gridOrigens .origem-card').forEach(card => {
-    const origemKey = card.getAttribute('data-origem');
-    card.addEventListener('click', () => abrirFrenteOrigem(origemKey));
-    card.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        abrirFrenteOrigem(origemKey);
-      }
+  document.querySelectorAll('#gridOrigens .origem-lupa-btn').forEach(btnLupa => {
+    const origemKey = btnLupa.getAttribute('data-origem');
+    btnLupa.addEventListener('click', (e) => {
+      e.stopPropagation();
+      abrirFrenteOrigem(origemKey);
     });
   });
 
@@ -900,18 +959,30 @@ async function buscarCadastroPorCpfCheckout(cpfLimpo) {
 
 async function sincronizarEstoqueTempoReal(listaProdutos) {
   if (!API_BASE_URL || !Array.isArray(listaProdutos) || listaProdutos.length === 0) {
-    return listaProdutos;
+    return listaProdutos.filter(prod => isOrigemHabilitada(prod.origem_tipo));
   }
 
   try {
     const resp = await fetch(`${API_BASE_URL}/api/produtos/estoque?t=${Date.now()}`);
-    if (!resp.ok) return listaProdutos;
+    if (!resp.ok) {
+      return listaProdutos.filter(prod => isOrigemHabilitada(prod.origem_tipo));
+    }
     const json = await resp.json();
-    if (!json.ok || !json.estoque) return listaProdutos;
+    if (json.origens_ativas && typeof json.origens_ativas === 'object') {
+      estado.origensAtivas = {
+        ...estado.origensAtivas,
+        ...json.origens_ativas
+      };
+      aplicarVisibilidadeCartoesOrigens();
+    }
+    if (!json.ok || !json.estoque) {
+      return listaProdutos.filter(prod => isOrigemHabilitada(prod.origem_tipo));
+    }
 
     const mapa = json.estoque;
     return listaProdutos
       .filter(prod => {
+        if (!isOrigemHabilitada(prod.origem_tipo)) return false;
         const info = mapa[String(prod.id)];
         return !info || info.ativo !== false;
       })
@@ -936,7 +1007,7 @@ async function sincronizarEstoqueTempoReal(listaProdutos) {
         return atualizado;
       });
   } catch (_) {
-    return listaProdutos;
+    return listaProdutos.filter(prod => isOrigemHabilitada(prod.origem_tipo));
   }
 }
 
@@ -950,6 +1021,11 @@ function sanitizarCarrinhoComEstoqueAtual() {
     const prod = estado.produtos.find(p => Number(p.id) === Number(item.produto_id));
     if (!prod) {
       carrinhoAjustado.push(item);
+      continue;
+    }
+
+    if (!isOrigemHabilitada(prod.origem_tipo)) {
+      alterou = true;
       continue;
     }
 
@@ -974,6 +1050,11 @@ function sanitizarCarrinhoComEstoqueAtual() {
 
 async function carregarProdutosDaOrigem(origemKey) {
   const grid = document.getElementById('gridProdutos');
+  if (origemKey && !isOrigemHabilitada(origemKey)) {
+    mostrarTelaOrigens();
+    return;
+  }
+
   if (grid) {
     grid.innerHTML = `<p style="color: var(--text-muted); grid-column: 1 / -1;">Carregando produtos...</p>`;
   }
@@ -1001,6 +1082,8 @@ async function carregarProdutosDaOrigem(origemKey) {
       if (filtradosOrigem.length > 0 || (payload && payload.origem_tipo === origemKey)) {
         lista = filtradosOrigem;
       }
+    } else {
+      lista = lista.filter(p => isOrigemHabilitada(p.origem_tipo));
     }
 
     estado.geradoEm = payload.gerado_em || null;
@@ -1069,7 +1152,6 @@ function obterEstadoCompraProduto(prod) {
 function renderizarVitrine() {
   const grid = document.getElementById('gridProdutos');
   const tituloSecao = document.getElementById('tituloSecao');
-  const btnVoltarFiltro = document.getElementById('btnVoltarFiltro');
   const termo = estado.termoBusca;
   const nomeOrigem = estado.origemSelecionada && ORIGENS_CONFIG[estado.origemSelecionada]
     ? ORIGENS_CONFIG[estado.origemSelecionada].titulo
@@ -1085,11 +1167,8 @@ function renderizarVitrine() {
     }
   }
 
-  if (btnVoltarFiltro) {
-    btnVoltarFiltro.classList.remove('hidden');
-  }
-
   const filtrados = estado.produtos.filter(p => {
+    if (!isOrigemHabilitada(p.origem_tipo)) return false;
     const matchCat = estado.filtroCategoria === 'TODAS' || p.categoria === estado.filtroCategoria;
     if (!matchCat) return false;
     if (!termo) return true;
@@ -1204,7 +1283,7 @@ window.abrirAfiliado = async function (produtoId) {
 
 window.adicionarCarrinho = function (produtoId) {
   const prod = estado.produtos.find(p => p.id === produtoId);
-  if (!prod) return;
+  if (!prod || !isOrigemHabilitada(prod.origem_tipo)) return;
 
   const { esgotado, semPreco, estoqueSelecionado } = obterEstadoCompraProduto(prod);
   if (esgotado || semPreco || estoqueSelecionado <= 0) return;

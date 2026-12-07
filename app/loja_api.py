@@ -5,11 +5,12 @@
 # TÍTULO: API Pública da Vitrine (Acesso, Estoque, Frete, Checkout e Pedidos)
 # FUNÇÃO: Disponibiliza endpoints JSON com suporte a CORS para a vitrine
 #         estática (cantinhodaboneca.com.br): controle de modo manutenção/
-#         produção (.env MODO / ADMIN_PASSWORD), consulta de estoque em tempo
-#         real, cotação de frete por CEP/peso, consulta e persistência de
-#         clientes por CPF (sem máscara), gravação de pedidos e itens nas
-#         tabelas normalizadas do MySQL (mydoll_db), envio de e-mail após o
-#         commit e consulta de Meus Pedidos.
+#         produção (.env MODO / ADMIN_PASSWORD), habilitação das 3 frentes
+#         comerciais (.env ORIGEM_CANTINHO_BONECA, ORIGEM_ESTAMPA,
+#         ORIGEM_PARCERIA), consulta de estoque em tempo real, cotação de frete
+#         por CEP/peso, consulta e persistência de clientes por CPF (sem máscara),
+#         gravação de pedidos e itens nas tabelas normalizadas do MySQL
+#         (mydoll_db), envio de e-mail após o commit e consulta de Meus Pedidos.
 #
 # HISTÓRICO DE ALTERAÇÕES:
 # 03/12/26: Criação inicial do Blueprint loja_bp (/api/frete/cotar,
@@ -33,6 +34,10 @@
 # 07/12/26: Adicionadas as origens http://localhost:8080 e http://127.0.0.1:8080
 #           na política de CORS (aplicar_cors) para permitir testes locais da
 #           vitrine estática sem bloqueio de origem.
+# 07/12/26: Adicionado controle por .env das 3 origens comerciais
+#           (ORIGEM_CANTINHO_BONECA, ORIGEM_ESTAMPA e ORIGEM_PARCERIA com
+#           valores sim/nao), retornando origens_ativas em /api/acesso/status
+#           e validando disponibilidade nas rotas /produtos/estoque e /pedidos.
 # ==============================================================================
 
 import hmac
@@ -65,6 +70,12 @@ STATUS_PAGAMENTO_LABELS = {
 
 EMAIL_REGEX = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$")
 
+ORIGENS_ENV_MAP = {
+    "ESTOQUE_PROPRIO": "ORIGEM_CANTINHO_BONECA",
+    "MYDOLL_DTF": "ORIGEM_ESTAMPA",
+    "AFILIADO": "ORIGEM_PARCERIA",
+}
+
 
 def get_db_connection():
     return mysql.connector.connect(
@@ -89,6 +100,15 @@ def normalizar_chave_env(valor: str) -> str:
 def em_modo_manutencao() -> bool:
     modo = normalizar_chave_env(os.getenv("MODO", "producao"))
     return modo in {"manutencao", "construcao", "em_construcao"}
+
+
+def obter_origens_ativas() -> dict:
+    """Lê do .env quais frentes estão habilitadas (sim = ativa, não = oculta)."""
+    resultado = {}
+    for origem_key, env_nome in ORIGENS_ENV_MAP.items():
+        val = normalizar_chave_env(os.getenv(env_nome, "sim"))
+        resultado[origem_key] = val in {"sim", "s", "true", "1", "yes"}
+    return resultado
 
 
 def validar_cpf(cpf_bruto: str) -> bool:
@@ -183,6 +203,7 @@ def status_acesso_vitrine():
         "ok": True,
         "manutencao": manutencao,
         "modo": "manutencao" if manutencao else "producao",
+        "origens_ativas": obter_origens_ativas(),
     })
 
 
@@ -192,7 +213,11 @@ def validar_acesso_vitrine():
         return ("", 204)
 
     if not em_modo_manutencao():
-        return jsonify({"ok": True, "manutencao": False})
+        return jsonify({
+            "ok": True,
+            "manutencao": False,
+            "origens_ativas": obter_origens_ativas(),
+        })
 
     dados = request.get_json(silent=True) or {}
     senha_digitada = str(dados.get("senha") or "")
@@ -204,7 +229,11 @@ def validar_acesso_vitrine():
     if not senha_digitada or not hmac.compare_digest(senha_digitada, senha_env):
         return jsonify({"ok": False, "erro": "Senha incorreta. Tente novamente."}), 401
 
-    return jsonify({"ok": True, "manutencao": True})
+    return jsonify({
+        "ok": True,
+        "manutencao": True,
+        "origens_ativas": obter_origens_ativas(),
+    })
 
 
 @loja_bp.route("/produtos/estoque", methods=["GET", "OPTIONS"])
@@ -212,6 +241,7 @@ def consultar_estoque_produtos():
     if request.method == "OPTIONS":
         return ("", 204)
 
+    origens_ativas = obter_origens_ativas()
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
 
@@ -242,14 +272,19 @@ def consultar_estoque_produtos():
         mapa_estoque = {}
         for p in produtos_rows:
             pid = str(p["id"])
+            origem_ok = origens_ativas.get(p["origem_tipo"], True)
             mapa_estoque[pid] = {
                 "origem_tipo": p["origem_tipo"],
                 "estoque_qtd": int(p["estoque_qtd"] or 0),
-                "ativo": bool(p["ativo"]),
+                "ativo": bool(p["ativo"]) and origem_ok,
                 "variacoes": variacoes_por_prod.get(pid, {}),
             }
 
-        return jsonify({"ok": True, "estoque": mapa_estoque})
+        return jsonify({
+            "ok": True,
+            "origens_ativas": origens_ativas,
+            "estoque": mapa_estoque,
+        })
     finally:
         cursor.close()
         conn.close()
@@ -373,6 +408,7 @@ def criar_pedido():
     if not itens_req:
         return jsonify({"ok": False, "erro": "O carrinho está vazio."}), 400
 
+    origens_ativas = obter_origens_ativas()
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
 
@@ -388,11 +424,11 @@ def criar_pedido():
             personalizacao = str(item.get("personalizacao_texto") or "").strip()[:100] or None
 
             cursor.execute(
-                "SELECT id, sku, titulo, preco, estoque_qtd, peso_gramas, ativo FROM produtos WHERE id = %s FOR UPDATE",
+                "SELECT id, sku, titulo, origem_tipo, preco, estoque_qtd, peso_gramas, ativo FROM produtos WHERE id = %s FOR UPDATE",
                 (prod_id,),
             )
             prod_db = cursor.fetchone()
-            if not prod_db or not prod_db["ativo"]:
+            if not prod_db or not prod_db["ativo"] or not origens_ativas.get(prod_db["origem_tipo"], True):
                 conn.rollback()
                 return jsonify({"ok": False, "erro": f"Produto ID {prod_id} indisponível no momento."}), 400
 

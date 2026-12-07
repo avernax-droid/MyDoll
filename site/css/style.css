@@ -46,6 +46,11 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 07/12/2026: Desacelerado giro do carrossel para 52s e ajustado estilo do
                 destaque da nova imagem assets/logo/lupa.png (.origem-lupa-img)
                 no canto superior direito dos 3 cartões.
+  - 07/12/2026: Removido quadro em volta da lupa (.origem-lupa-btn transparente)
+                e mantido cursor clicável exclusivamente no botão da lupa.
+  - 07/12/2026: Adicionadas classes .origens-grid.cols-2 e .origens-grid.cols-1
+                para adaptação proporcional da grade quando origens forem
+                desabilitadas no arquivo .env.
 ================================================================================
 */
 
@@ -328,12 +333,7 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 5px;
-  cursor: pointer;
   text-align: center;
-}
-
-.carrossel-mini-item:hover {
-  border-color: var(--primary);
 }
 
 .carrossel-mini-item img {
@@ -361,6 +361,16 @@ body {
   gap: 20px;
 }
 
+.origens-grid.cols-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.origens-grid.cols-1 {
+  grid-template-columns: 1fr;
+  max-width: 540px;
+  margin: 0 auto;
+}
+
 .origem-card {
   position: relative;
   background: var(--bg-card);
@@ -371,12 +381,9 @@ body {
   flex-direction: column;
   justify-content: flex-start;
   gap: 12px;
-  cursor: pointer;
-  outline: none;
+  cursor: default;
 }
 
-.origem-card:hover,
-.origem-card:focus-visible,
 .origem-card.ativo {
   border-color: var(--primary);
   background: var(--bg-elevated);
@@ -395,25 +402,25 @@ body {
   color: var(--text-muted);
 }
 
-.origem-lupa-badge {
+.origem-lupa-btn {
   width: 48px;
   height: 48px;
-  border-radius: 12px;
-  background: radial-gradient(circle, #2A303E 0%, #13161D 100%);
-  border: 1.5px solid var(--primary);
-  box-shadow: 0 4px 14px rgba(251, 191, 36, 0.22);
-  padding: 6px;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  outline: none;
 }
 
-.origem-card:hover .origem-lupa-badge,
-.origem-card:focus-visible .origem-lupa-badge,
-.origem-card.ativo .origem-lupa-badge {
-  border-color: #FFFFFF;
-  box-shadow: 0 6px 18px rgba(251, 191, 36, 0.42);
+.origem-lupa-btn:hover .origem-lupa-img,
+.origem-lupa-btn:focus-visible .origem-lupa-img {
+  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.85));
 }
 
 .origem-lupa-img {
@@ -421,6 +428,7 @@ body {
   height: 100%;
   object-fit: contain;
   display: block;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55));
 }
 
 .origem-card-titulo {
@@ -1369,8 +1377,11 @@ body {
     height: 56px;
   }
 
-  .origens-grid {
+  .origens-grid,
+  .origens-grid.cols-2,
+  .origens-grid.cols-1 {
     grid-template-columns: 1fr;
+    max-width: 100%;
     gap: 12px;
   }
 
@@ -1378,10 +1389,9 @@ body {
     padding: 16px;
   }
 
-  .origem-lupa-badge {
+  .origem-lupa-btn {
     width: 42px;
     height: 42px;
-    padding: 5px;
   }
 
   .filtros-bar {

@@ -92,6 +92,10 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 07/12/26: Aplicada nova imagem transparente assets/logo/lupa.png em
               destaque no canto superior direito dos 3 cartões e atualizado
               versionamento para (?v=20261207-8).
+  - 07/12/26: Exibida apenas a lupa sem quadro no canto superior direito dos
+              cartões, restringido disparo de navegação exclusivamente ao
+              clique na lupa e removido botão redundante #btnVoltarFiltro
+              (?v=20261207-9).
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -104,7 +108,7 @@ HISTÓRICO DE MODIFICAÇÕES:
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261207-8">
+  <link rel="stylesheet" href="css/style.css?v=20261207-9">
 </head>
 <body>
 
@@ -178,12 +182,12 @@ HISTÓRICO DE MODIFICAÇÕES:
 
       <div class="origens-grid" id="gridOrigens">
         <!-- FRENTE 1: CANTINHO DA BONECA -->
-        <article class="origem-card" data-origem="ESTOQUE_PROPRIO" tabindex="0" role="button" aria-label="Explorar Cantinho da Boneca">
+        <article class="origem-card" data-origem="ESTOQUE_PROPRIO">
           <div class="origem-card-top">
             <span class="origem-num">01</span>
-            <span class="origem-lupa-badge" aria-hidden="true">
+            <button type="button" class="origem-lupa-btn" data-origem="ESTOQUE_PROPRIO" aria-label="Abrir Cantinho da Boneca" title="Abrir Cantinho da Boneca">
               <img src="assets/logo/lupa.png" alt="" class="origem-lupa-img">
-            </span>
+            </button>
           </div>
           <h2 class="origem-card-titulo">Cantinho da Boneca</h2>
           <p class="origem-card-desc">
@@ -192,12 +196,12 @@ HISTÓRICO DE MODIFICAÇÕES:
         </article>
 
         <!-- FRENTE 2: ESTAMPA -->
-        <article class="origem-card" data-origem="MYDOLL_DTF" tabindex="0" role="button" aria-label="Explorar Estampa">
+        <article class="origem-card" data-origem="MYDOLL_DTF">
           <div class="origem-card-top">
             <span class="origem-num">02</span>
-            <span class="origem-lupa-badge" aria-hidden="true">
+            <button type="button" class="origem-lupa-btn" data-origem="MYDOLL_DTF" aria-label="Abrir Estampa" title="Abrir Estampa">
               <img src="assets/logo/lupa.png" alt="" class="origem-lupa-img">
-            </span>
+            </button>
           </div>
           <h2 class="origem-card-titulo">Estampa</h2>
           <p class="origem-card-desc">
@@ -206,12 +210,12 @@ HISTÓRICO DE MODIFICAÇÕES:
         </article>
 
         <!-- FRENTE 3: PARCEIRO -->
-        <article class="origem-card" data-origem="AFILIADO" tabindex="0" role="button" aria-label="Explorar Parceiro">
+        <article class="origem-card" data-origem="AFILIADO">
           <div class="origem-card-top">
             <span class="origem-num">03</span>
-            <span class="origem-lupa-badge" aria-hidden="true">
+            <button type="button" class="origem-lupa-btn" data-origem="AFILIADO" aria-label="Abrir Parceiro" title="Abrir Parceiro">
               <img src="assets/logo/lupa.png" alt="" class="origem-lupa-img">
-            </span>
+            </button>
           </div>
           <h2 class="origem-card-titulo">Parceiro</h2>
           <p class="origem-card-desc">
@@ -292,12 +296,7 @@ HISTÓRICO DE MODIFICAÇÕES:
     <!-- GRADE DE PRODUTOS -->
     <main class="container vitrine-main">
       <div class="vitrine-header" style="flex-wrap: wrap; gap: 10px;">
-        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-          <h2 id="tituloSecao" style="font-size:1.35rem; margin:0;">Catálogo de Produtos</h2>
-          <button type="button" id="btnVoltarFiltro" class="btn-secondary" onclick="voltarPaginaInicial()">
-            ← Trocar Frente / Página Inicial
-          </button>
-        </div>
+        <h2 id="tituloSecao" style="font-size:1.35rem; margin:0;">Catálogo de Produtos</h2>
       </div>
 
       <div id="gridProdutos" class="grid-produtos">
@@ -518,6 +517,6 @@ HISTÓRICO DE MODIFICAÇÕES:
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="js/vitrine.js?v=20261207-8"></script>
+  <script src="js/vitrine.js?v=20261207-9"></script>
 </body>
 </html>
