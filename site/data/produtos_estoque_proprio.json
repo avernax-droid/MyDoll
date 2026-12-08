@@ -1,5 +1,5 @@
 {
-  "gerado_em": "2026-12-08 14:58:35",
+  "gerado_em": "2026-12-08 15:00:41",
   "origem_tipo": "ESTOQUE_PROPRIO",
   "origem_nome": "Cantinho da Boneca",
   "total": 18,
@@ -665,8 +665,7 @@
       "aviso_legal": "Idade mínima recomendada: 3 anos. Garantia de fábrica: 30 dias.",
       "imagem": "assets/produtos/1904JC-kit-jardineira-corujinha-verde-poa-com-t.png",
       "imagens": [
-        "assets/produtos/1904JC-kit-jardineira-corujinha-verde-poa-com-t.png",
-        "assets/produtos/1904JC-kit-jardineira-corujinha-verde-poa-c-1-41a853.png"
+        "assets/produtos/1904JC-kit-jardineira-corujinha-verde-poa-com-t.png"
       ],
       "destaque": false
     },
