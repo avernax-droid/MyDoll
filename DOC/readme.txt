@@ -1,49 +1,134 @@
+=================================================================================================================
+PROJETO: Cantinho da Boneca (MyDoll)
+ARQUIVO: readme.txt
+OBJETIVO: Memória técnica e operacional do projeto para continuidade entre sessões de chat com a IA.
+          Sempre que o desenvolvedor iniciar um novo chat, este arquivo será anexado para contexto imediato.
+=================================================================================================================
+
 -----------------------------------------------------------------------------------------------------------------
-OBJETIVO DESTE ARQUIVO:
-- Manter a memória do projeto para ser utilizada principalmente pela IA.
-- Sempre que o desenvolvedor iniciar um novo chat com a IA, este arquivo será anexado para conhecimento da IA.
-------------------------------------------------------------------------------------------------------------------
+1. REGRAS INEGOCIÁVEIS E PROTOCOLO DE TRABALHO
+-----------------------------------------------------------------------------------------------------------------
+- NUNCA ALTERAR, EXCLUIR, MELHORAR OU MODIFICAR QUALQUER PARTE DO CÓDIGO, ESTRUTURA OU ARQUIVOS QUE NÃO SEJA O
+  FOCO DIRETO E ESTRITO DA ALTERAÇÃO OU PROBLEMA SOLICITADO, SEM AUTORIZAÇÃO EXPRESSA.
+- REGRA DE OURO: Nunca gerar código sem antes descrever o motivo/plano e receber autorização expressa do usuário.
+- IDIOMA OFICIAL: Português do Brasil.
+- METODOLOGIA "DESIGN FIRST": As interfaces visuais, regras de UX e estruturas de banco são definidas e validadas
+  antes da codificação.
+- INTEGRIDADE DE DADOS NO BANCO: Sempre inserir/atualizar registros na base de dados (`mydoll_db`) com campos
+  formatáveis (CPF, CEP, telefone/WhatsApp) SEM máscara de edição (apenas dígitos).
+- UX FLUIDA E RESPONSIVA: Evitar quebras de layout, adotar feedback visual (spinners/loaders/mensagens claras) e
+  prevenir toques ou cliques acidentais em dispositivos móveis.
+- CABEÇALHO OBRIGATÓRIO: Todos os módulos criados ou atualizados devem conter obrigatoriamente o cabeçalho
+  padronizado no topo do arquivo, com Data de Criação, Título, Função e Histórico de Alterações atualizados:
 
-NUNCA ALTERAR, EXCLUIR, MELHORAR OU MODIFICAR QUALQUER PARTE DO CÓDIGO, ESTRUTURA OU ARQUIVOS QUE NÃO SEJA O FOCO DIRETO E ESTRITO DA 
-ALTERAÇÃO OU PROBLEMA SOLICITADO, SEM AUTORIZAÇÃO EXPRESSA.
+  # ==============================================================================
+  # PROJETO: <nome do projeto>
+  # MÓDULO: <nome do modulo>
+  # DATA DE CRIAÇÃO: <DD/MM/AA>
+  # TÍTULO: <titulo do modulo>
+  # FUNÇÃO: <detalhar a função do modulo>
+  #
+  # HISTÓRICO DE ALTERAÇÕES:
+  # <DD/MM/AA: Descrição da correção/implementação>
+  # ==============================================================================
 
-Regra: Nunca gerar codigo sem antes descrever o motivo e ser autorizado.
+-----------------------------------------------------------------------------------------------------------------
+2. VISÃO GERAL DO PROJETO E REGRAS DE NEGÓCIO
+-----------------------------------------------------------------------------------------------------------------
+- PRODUTO: E-commerce híbrido "Cantinho da Boneca" (MyDoll) voltado a roupinhas, acessórios, kits e camisetas
+  interativas para bonecas, dividido em 3 frentes comerciais controladas por origem (`origem_tipo`):
+  1) `ESTOQUE_PROPRIO` ("Cantinho da Boneca"): Pronta entrega artesanal própria.
+  2) `MYDOLL_DTF` ("Estampa"): Camisetas personalizadas e moda interativa (com campo opcional de estampa).
+  3) `AFILIADO` ("Parceiro"): Curadoria com redirecionamento externo (Amazon, Mercado Livre, Shopee) e registro
+     de cliques (`/api/afiliados/clique`).
+- FLUXO DE PUBLICAÇÃO:
+  - O operador gerencia produtos, variações (P, M, G), estoques e fotos no painel administrativo local
+    (`run_admin.py` -> `app/admin.py`).
+  - Ao acionar "Atualizar Vitrine", o backoffice exporta os catálogos JSON (`site/data/produtos.json`,
+    `site/data/produtos_estoque_proprio.json`, `site/data/produtos_mydoll_dtf.json`,
+    `site/data/produtos_afiliado.json`), espelha as imagens PNG otimizadas em `site/assets/produtos/` e realiza
+    `git add`, `git commit` e `git push origin main` para publicação automática via Cloudflare Pages.
+- FLUXO DE CHECKOUT E PAGAMENTO:
+  - Carrinho persistido em `localStorage` (`mydoll_carrinho`), com validação de estoque em tempo real antes de
+    montar a vitrine (`GET /api/produtos/estoque`).
+  - Consulta de endereço via ViaCEP e autopreenchimento de cadastro prévio por CPF (`POST /api/clientes/buscar-cpf`).
+  - Formas de pagamento: `PIX` (gera BR Code EMV Copia e Cola com CRC16; exibe QR Code apenas no desktop e apenas
+    Copia e Cola no mobile) e `PAGSEGURO`.
+  - Após o `commit` no MySQL (`clientes`, `pedidos`, `pedido_itens`), dispara e-mail transacional assíncrono de
+    confirmação ao cliente e cópia para a loja (`app/notificacoes_email.py`).
 
-lingua oficial: portugues do Brasil.
-Sempre inserir/atualizar registros na base de dados os campos como: CEP, CPF... sem mascara de edção.
+-----------------------------------------------------------------------------------------------------------------
+3. ARQUITETURA, AMBIENTE E VARIÁVEIS DE CONFIGURAÇÃO (.env)
+-----------------------------------------------------------------------------------------------------------------
+- AMBIENTE DE DESENVOLVIMENTO:
+  - Host: Windows 11 com VS Code (Dark Mode) e terminal integrado Linux Ubuntu (WSL2).
+  - Backend: Python 3 + Flask (`run_admin.py` rodando na porta local `5000`).
+  - Banco de Dados: MySQL (`mydoll_db`) na porta `3307` (driver `mysql-connector-python`).
+  - Tratamento de Imagens: `rembg` / Pillow (`scripts/tratar_imagens_produtos.py`) gerando PNGs com fundo
+    transparente e auto-crop (máx. 1000x1000 px) em `app/static/assets/produtos/` e `site/assets/produtos/`.
+- INFRAESTRUTURA DE PRODUÇÃO:
+  - Vitrine Estática (CDN): Cloudflare Pages (`https://cantinhodaboneca.com.br`), conectada ao repositório
+    GitHub `avernax-droid/MyDoll` (branch `main`).
+  - API Pública: `https://api.cantinhodaboneca.com.br` -> roteada pelo Cloudflare Tunnel `mydoll-api`
+    (ID: `6901dd3a-9864-4773-932a-5ee0e3ea2980`) para `http://127.0.0.1:5000`.
+- CHAVES DO ARQUIVO `.env` (sem valores sensíveis):
+  - `DB_HOST`, `DB_PORT` (3307), `DB_USER`, `DB_PASSWORD`, `DB_NAME` (`mydoll_db`)
+  - `FLASK_SECRET_KEY`, `ADMIN_USER`, `ADMIN_PASSWORD`
+  - `MODO`: `manutencao` (exige senha no overlay `#overlayConstrucao`) ou `producao` (vitrine aberta)
+  - `ORIGEM_CANTINHO_BONECA`: `sim` | `nao` (habilita/oculta frente `ESTOQUE_PROPRIO`)
+  - `ORIGEM_ESTAMPA`: `sim` | `nao` (habilita/oculta frente `MYDOLL_DTF`)
+  - `ORIGEM_PARCERIA`: `sim` | `nao` (habilita/oculta frente `AFILIADO`)
+  - `PASTA_IMAGENS_PRODUTOS`: `/home/userverna/MyDoll/app/static/assets/produtos`
+  - `WHATSAPP_VENDAS`, `LOJA_CHAVE_PIX`, `LOJA_LINK_PAGSEGURO` e credenciais SMTP Gmail
 
-2. AMBIENTE E TECNOLOGIAS
-- Linguagem/Framework: Python com Flask.
-- Bibliotecas Core: mysql-connector-python, user-agents (detecção mobile), dotenv.
-- Banco de Dados: MySQL (Banco: mydoll_db).
-- Infraestrutura: Ngrok (para túnel de testes web/mobile).
-- Ambiente de Desenvolvimento: Host em Windows 11 utilizando VS Code (Tema Dark Mode) com terminal integrado em Linux - Ubuntu.
-- Metodologia: "Design First" (As interfaces visuais, regras de UX e estruturas de banco são definidas antes da codificação).
+-----------------------------------------------------------------------------------------------------------------
+4. CONTRATO DAS APIS PÚBLICAS (app/loja_api.py) E PADRÕES DE FRONTEND (site/)
+-----------------------------------------------------------------------------------------------------------------
+- ENDPOINTS REST (`/api` com CORS habilitado para `cantinhodaboneca.com.br`, `*.pages.dev` e `localhost:8080`):
+  - `GET  /api/acesso/status`     -> Retorna `manutencao` (bool), `modo` e mapa `origens_ativas`.
+  - `POST /api/acesso/validar`    -> Valida senha administrativa no modo manutenção via `hmac.compare_digest`.
+  - `GET  /api/produtos/estoque`  -> Retorna estoque atualizado por produto/variação e status ativo/origem.
+  - `POST /api/frete/cotar`       -> Calcula frete estimado e prazo por CEP (8 dígitos) e peso total em gramas.
+  - `POST /api/clientes/buscar-cpf` -> Busca cliente cadastrado pelo CPF (11 dígitos) para autopreenchimento.
+  - `POST /api/pedidos`           -> Valida CPF/e-mail/estoque/origem ativa, baixa estoque, grava cliente/pedido/
+                                     itens em transação e dispara e-mail assíncrono.
+  - `POST /api/pedidos/consultar` -> Consulta histórico e rastreio em "Meus Pedidos" por CPF ou `codigo_pedido`.
+  - `POST /api/afiliados/clique`  -> Registra clique de saída para marketplaces parceiros.
+- DECISÕES DE UX E CACHE CONSOLIDADAS NA VITRINE (`site/`):
+  - Paleta Dark-Contrast: fundo `#0F1115`, cards `#181B22`, destaque amarelo solar `#FBBF24`, âmbar `#D97706`.
+  - Página inicial (`#vitrineEntradaOrigens`): mascote/androide apresenta carrossel contínuo com as capas das
+    origens ativas; navegação para cada frente ocorre exclusivamente pelo botão lupa sem quadro (`.origem-lupa-btn`).
+  - Grades responsivas `.origens-grid.cols-2` e `.origens-grid.cols-1` ajustam os cartões quando frentes são
+    desativadas via `.env`.
+  - Versionamento de cache: sempre incrementar `?v=AAAAMMDD-N` nas tags `<link>` e `<script>` de `site/index.html`
+    ao alterar `style.css` ou `vitrine.js`.
 
-- Sempre atualize o cabeçalho de documentação dos módulos (Data de Criação, Título, Função e Histórico de Alterações) ao fornecer um código 
-  atualizado.
-- Siga a metodologia "Design First": planeje a UX/UI e a estrutura antes de codar a lógica profunda.
-- Mantenha a UX fluida: evite quebras de layout, adote feedback visual (spinners/loaders) e previna toques/cliques acidentais em dispositivos 
-  móveis.
+-----------------------------------------------------------------------------------------------------------------
+5. CATÁLOGO DE MÓDULOS DO PROJETO (Gerado por: python3 scripts/modulos.py)
+-----------------------------------------------------------------------------------------------------------------
+ARQUIVO                                    | TÍTULO                                           | FUNÇÃO
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+app/admin.py                               | Controlador do Painel Administrativo Local       | Gerencia as rotas locais em Flask para autenticação por login/senha, Hub pós-login com seleção de origem, cadastro de produtos por origem, grade de variações (P, M, G), galeria múltipla de imagens por produto, exclusão no MySQL, exportação para JSON estático e atualização da vitrine via Git.
+app/loja_api.py                            | API Pública da Vitrine (Acesso, Estoque, Frete, Checkout e Pedidos) | Disponibiliza endpoints JSON com suporte a CORS para a vitrine estática (cantinhodaboneca.com.br): controle de modo manutenção/ produção (.env MODO / ADMIN_PASSWORD), habilitação das 3 frentes comerciais (.env ORIGEM_CANTINHO_BONECA, ORIGEM_ESTAMPA, ORIGEM_PARCERIA), consulta de estoque em tempo real, cotação de frete por CEP/peso, consulta e persistência de clientes por CPF (sem máscara), gravação de pedidos e itens nas tabelas normalizadas do MySQL (mydoll_db), envio de e-mail após o commit e consulta de Meus Pedidos.
+app/notificacoes_email.py                  | Serviço de Envio de E-mails Transacionais (Confirmação de Pedido) | Gera o payload Pix Copia e Cola (BR Code EMV + CRC16) e envia e-mail HTML/Texto via SMTP Gmail (smtp.gmail.com:587) para o cliente e cópia para a loja imediatamente após a gravação do pedido no MySQL.
+app/templates/admin_cadastro.html          | Interface do Painel Administrativo Local         | Tela guiada para manutenção de produtos da origem selecionada: lista lateral de SKUs cadastrados com imagem e ficha completa para edição, inclusão ou exclusão de produtos, incluindo grade P, M e G e galeria de múltiplas imagens.
+app/templates/home.html                    | Tela Inicial Pós-Login (Hub Administrativo)      | Exibe menus suspensos verticais no topo esquerdo ("Origem" e "Backoffice", habilitado apenas após escolha da origem), botão "Sair" no topo direito e marca "MyDoll" em itálico grande no centro da tela.
+app/templates/login.html                   | Tela de Autenticação do Painel Administrativo    | Solicita usuário e senha configurados no arquivo .env antes de liberar o acesso ao painel Cadastro Produtos, mantendo o bloqueio visual para dispositivos móveis.
+run_admin.py                               | Inicializador do Painel Administrativo Local     | Carrega as variáveis de ambiente (.env) e inicia o servidor Flask local para gerenciamento do catálogo unificado do MyDoll.
+scripts/modulos.py                         | Gerador de Catálogo de Módulos do Projeto (Python, HTML, JS, CSS e SQL) | Varre recursivamente todas as pastas do projeto em ordem alfabética, extraindo caminho relativo, título/identificador e função/descrição dos cabeçalhos padronizados em arquivos .py, .html (Jinja2 e HTML estático), .js, .css e .sql, gerando saída tabulada para terminal ou redirecionamento (ex.: python3 modulos.py > modulos.txt).
+scripts/schema.py                          | Exportador de Schema das Tabelas da Base de Dados (mydoll_db) | Conecta ao banco de dados MySQL do projeto (mydoll_db) e consulta o INFORMATION_SCHEMA.COLUMNS para listar todas as tabelas, colunas, tipos de dados, restrições de chave (PK, AI, FK) e ordem estrutural, gerando saída formatada em colunas para terminal ou redirecionamento (ex.: python3 schema.py > schema.txt).
+scripts/tratar_imagens_produtos.py         | scripts/tratar_imagens_produtos.py               | Processa em lote as imagens dos produtos cadastrados: 1. Faz backup completo de app/static/assets/produtos/ em backup_imagens_originais/<timestamp>/. 2. Remove o fundo via rembg gerando PNG com transparência real. 3. Aplica auto-crop (recorte das bordas transparentes vazias), redimensiona para no máximo 1000x1000 px e aprimora nitidez/contraste. 4. Salva o .png otimizado na pasta mestre do backoffice e espelha em site/assets/produtos/, removendo os .jpeg/.jpg antigos. 5. Atualiza os nomes de arquivo nas tabelas produtos.imagem_principal e produto_imagens.arquivo no MySQL (mydoll_db).
+site/css/style.css                         | site/css/style.css                               | Folha de estilos Dark-Contrast baseada na identidade logo_android.png (#0F1115 grafite, #FBBF24 amarelo solar, #D97706 âmbar queimado).
+site/index.html                            | site/index.html                                  | Vitrine principal estática (Cloudflare Pages) com paleta Dark-Contrast, controle de acesso em modo manutenção, faixa contínua de miniaturas por origem apresentada pelo personagem do logo, filtro por categoria, modal de detalhes, carrinho, checkout e consulta de Meus Pedidos.
+site/js/vitrine.js                         | site/js/vitrine.js                               | Lógica da vitrine estática conectada aos arquivos data/produtos_*.json e data/produtos.json, e aos endpoints de acesso, estoque em tempo real, frete, checkout e Meus Pedidos (/api/...).
+sql/pedidos_schema.sql                     | Estrutura das Tabelas de Pedidos e Itens do Pedido | Cria as tabelas `pedidos` e `pedido_itens` no banco `mydoll_db`.
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-Todos os módulos criados ou atualizados devem conter obrigatoriamente o seguinte cabeçalho no topo do arquivo:[cite: 2]
-
-```
-# ==============================================================================
-# PROJETO: <nome do projeto>
-# MÓDULO: <nome do modulo>
-# DATA DE CRIAÇÃO: <DD/MM/AA>
-# TÍTULO: <titulo do modulo>
-# FUNÇÃO: <detalhar a função do modudo> 
-#
-# HISTÓRICO DE ALTERAÇÕES:
-# <DD/MM/AA: Descrição correção/implentação... da>
-# ==============================================================================
-```
-
-Base de Dados
-```text
+-----------------------------------------------------------------------------------------------------------------
+6. SCHEMA DA BASE DE DADOS mydoll_db (Gerado por: python3 scripts/schema.py)
+-----------------------------------------------------------------------------------------------------------------
 TABELA                    COLUNA                    TIPO                                                         CHAVE      ORD_TABELA           ORD_COLUNA   ORDEM_TIPO
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
 clientes                  id                        int                                                          PK,AI      clientes             1            0
                           nome_completo             varchar(150)                                                 -          clientes             2            0
                           cpf                       varchar(14)                                                  -          clientes             3            0
@@ -143,86 +228,37 @@ produtos                  id                        int                         
                           criado_em                 timestamp                                                    -          produtos             23           0
                           atualizado_em             timestamp                                                    -          produtos             24           0
 ----------                ----------                ----------                                                   ---------- produtos             999          1
-```
 
 -----------------------------------------------------------------------------------------------------------------
-INFRAESTRUTURA CLOUDFLARE TUNNEL (mydoll-api) & MODO MANUTENÇÃO (05/12/2026)
+7. OPERAÇÃO DIÁRIA E TROUBLESHOOTING
 -----------------------------------------------------------------------------------------------------------------
-1. RESUMO DA SOLUÇÃO APLICADA:
-- Vitrine Pública: hospedada na Cloudflare Pages (https://cantinhodaboneca.com.br).
-  - site/index.html: o overlay #overlayConstrucao ("Site em Construção") inicia visível por padrão (sem classe hidden),
-    garantindo bloqueio imediato antes mesmo da resposta da API.
-  - site/js/vitrine.js: a função verificarAcessoVitrine() utiliza sessionStorage ('mydoll_vitrine_acesso_liberado')
-    para exigir senha a cada nova sessão/aba e opera em modo fail-closed (mantém o bloqueio caso a API esteja
-    inacessível ou retorne MODO=manutencao no .env).
-- API Pública: https://api.cantinhodaboneca.com.br -> redirecionada pelo Cloudflare Tunnel 'mydoll-api' para
-  http://127.0.0.1:5000 (aplicação Flask iniciada por run_admin.py).
-- Correção do Cloudflare Tunnel (Erros 1033 e 503):
-  - O serviço systemd (cloudflared.service) estava apontando para um túnel antigo sem rotas ('mygym-wsl') e sem
-    o arquivo de ingress local.
-  - O serviço foi reinstalado com o token do túnel 'mydoll-api' (ID: 6901dd3a-9864-4773-932a-5ee0e3ea2980) e
-    configurado em /etc/systemd/system/cloudflared.service para carregar as regras locais:
-    ExecStart=/usr/bin/cloudflared --no-autoupdate --config /home/userverna/.cloudflared/config.yml tunnel run --token-file /etc/cloudflared/token
-  - Conteúdo ativo em /home/userverna/.cloudflared/config.yml:
-      tunnel: 6901dd3a-9864-4773-932a-5ee0e3ea2980
-      credentials-file: /home/userverna/.cloudflared/6901dd3a-9864-4773-932a-5ee0e3ea2980.json
-      ingress:
-        - hostname: api.cantinhodaboneca.com.br
-          service: http://127.0.0.1:5000
-        - service: http_status:404
-
-2. PROCEDIMENTO QUANDO O DESKTOP (WINDOWS 11) FOR REINICIADO:
-- O que JÁ volta automaticamente ao abrir o Ubuntu (WSL2):
-  - O serviço cloudflared.service (enabled no systemd) reconecta o túnel 'mydoll-api' automaticamente.
-  - O MySQL (porta 3307) reinicia como serviço.
-  - A vitrine estática na Cloudflare Pages permanece online 24h (e mantém a tela de login bloqueada enquanto o
-    túnel ou o backend não estiverem no ar).
-- O que DEVE ser feito manualmente ao ligar o computador:
-  1) Abrir o terminal Ubuntu no VS Code (isso inicializa o WSL2 e o systemd com o cloudflared.service).
-  2) Ativar o ambiente virtual e iniciar o servidor Flask (porta 5000):
-       cd ~/MyDoll
-       source venv/bin/activate
-       python run_admin.py
-  3) (Opcional) Confirmar que a API está acessível externamente:
+A) PROCEDIMENTO AO LIGAR/REINICIAR O COMPUTADOR (WINDOWS 11 / WSL2):
+- Serviços que iniciam automaticamente ao abrir o Ubuntu (WSL2):
+  - `cloudflared.service` (systemd) reconecta o túnel `mydoll-api` (`6901dd3a-9864-4773-932a-5ee0e3ea2980`)
+    usando `/home/userverna/.cloudflared/config.yml` -> `http://127.0.0.1:5000`.
+  - MySQL na porta `3307`.
+  - Vitrine estática na Cloudflare Pages permanece online 24h (e mantém `#overlayConstrucao` bloqueado em modo
+    fail-closed caso a API local ainda não esteja rodando).
+- Ação manual obrigatória ao abrir o terminal Ubuntu no VS Code:
+  1) Iniciar o servidor Flask local (porta 5000):
+       cd ~/MyDoll && source venv/bin/activate && python run_admin.py
+  2) (Opcional) Validar saúde externa da API:
        curl -i -sS "https://api.cantinhodaboneca.com.br/api/acesso/status" | head -n 20
-     (Deve retornar HTTP/2 200 com {"manutencao": true, "modo": "manutencao", "ok": true}).
------------------------------------------------------------------------------------------------------------------
 
------------------------------------------------------------------------------------------------------------------
-TROUBLESHOOTING: ALTERAÇÃO NA VITRINE NÃO APARECE EM PRODUÇÃO (CLOUDFLARE PAGES) (05/12/2026)
------------------------------------------------------------------------------------------------------------------
-1. COMO O DEPLOY FUNCIONA:
-- Ao clicar em "Atualizar Vitrine" no painel administrativo (rota /atualizar-vitrine em app/admin.py), o backend
-  executa automaticamente:
-    git add site/
-    git commit -m "Atualiza vitrine (...) - DD/MM/AAAA HH:MM"
-    git push origin main
-- O push para o repositório GitHub (avernax-droid/MyDoll) dispara o build automático do projeto 'cantinhodaboneca'
-  no Cloudflare Pages, que leva em média 15 a 45 segundos para entrar no ar em https://cantinhodaboneca.com.br.
-
-2. POR QUE A ALTERAÇÃO PODE NÃO APARECER APÓS ATUALIZAR A VITRINE:
-- Falha transitória de inicialização do build no Cloudflare Pages (ex.: etapa "initialize" falha com status
-  "failure" / "No deployment available" antes mesmo de clonar o repositório).
-- Por segurança, quando um build falha, o Cloudflare Pages mantém a produção apontando para o último deployment
-  verde bem-sucedido, fazendo com que https://cantinhodaboneca.com.br continue exibindo a versão anterior.
-- Cache local do navegador carregando HTML/JS antigo.
-
-3. PASSO A PASSO PARA DIAGNOSTICAR E RESOLVER:
-  1) Confirmar no terminal Ubuntu se o commit mais recente enviou os arquivos alterados em site/:
+B) TROUBLESHOOTING: ALTERAÇÃO NA VITRINE NÃO APARECE EM PRODUÇÃO (CLOUDFLARE PAGES):
+- Causas comuns: falha transitória na etapa "initialize" do build no Cloudflare Pages (que mantém o último deploy
+  verde no ar por segurança) ou cache local do navegador.
+- Passo a passo para resolver:
+  1) Confirmar commit local enviado ao GitHub:
        cd ~/MyDoll && git log -n 2 --stat
-     (Deve listar os arquivos modificados de site/, como site/index.html, site/js/vitrine.js ou site/data/produtos.json).
+  2) Verificar se a CDN já recebeu a alteração:
+       curl -sS "https://cantinhodaboneca.com.br/?nocache=$(date +%s)" | grep -n "20261207"
+  3) Se o `curl` ainda trouxer versão antiga, acessar no painel Cloudflare:
+     Workers & Pages -> `cantinhodaboneca` -> aba `Deployments` -> abrir o commit mais recente em `main` e clicar
+     em "Retry deployment" se estiver com falha.
+  4) Limpar cache do navegador na aba da loja com `Ctrl + Shift + R`.
 
-  2) Verificar se a versão publicada na CDN já contém a alteração (substituindo o termo buscado):
-       curl -sS "https://cantinhodaboneca.com.br/?nocache=$(date +%s)" | grep -n "20261205"
-
-  3) Se o curl não retornar a versão nova, abrir o painel do Cloudflare Pages:
-     - Acessar: Workers & Pages -> cantinhodaboneca -> aba Deployments.
-     - Verificar o status do commit mais recente da branch 'main':
-       * Se estiver em andamento (Building/Queued), aguardar a conclusão.
-       * Se estiver com alerta vermelho (failure / No deployment available), clicar em "Details" na linha do
-         commit e clicar no botão azul "Retry deployment" para reprocessar o build até ficar verde ("success").
-
-  4) Forçar recarregamento sem cache no navegador:
-     - Na aba de https://cantinhodaboneca.com.br, pressionar Ctrl + Shift + R (ou testar em janela anônima
-       com Ctrl + Shift + N).
------------------------------------------------------------------------------------------------------------------
+C) ATUALIZAÇÃO DESTE DOCUMENTO (readme.txt):
+- Sempre que novos módulos forem criados ou tabelas alteradas, atualizar as seções 5 e 6 rodando:
+    cd ~/MyDoll && source venv/bin/activate && python3 scripts/modulos.py && python3 scripts/schema.py
+=================================================================================================================

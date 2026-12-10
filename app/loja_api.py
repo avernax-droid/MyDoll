@@ -10,7 +10,9 @@
 #         ORIGEM_PARCERIA), consulta de estoque em tempo real, cotação de frete
 #         por CEP/peso, consulta e persistência de clientes por CPF (sem máscara),
 #         gravação de pedidos e itens nas tabelas normalizadas do MySQL
-#         (mydoll_db), envio de e-mail após o commit e consulta de Meus Pedidos.
+#         (mydoll_db), criação de checkout dinâmico via API PagBank/PagSeguro,
+#         recebimento de webhook de pagamento, envio de e-mail após o commit
+#         e consulta de Meus Pedidos.
 #
 # HISTÓRICO DE ALTERAÇÕES:
 # 03/12/26: Criação inicial do Blueprint loja_bp (/api/frete/cotar,
@@ -38,12 +40,18 @@
 #           (ORIGEM_CANTINHO_BONECA, ORIGEM_ESTAMPA e ORIGEM_PARCERIA com
 #           valores sim/nao), retornando origens_ativas em /api/acesso/status
 #           e validando disponibilidade nas rotas /produtos/estoque e /pedidos.
+# 10/12/26: Unificado checkout exclusivamente para PAGSEGURO, adicionada
+#           integração com a API PagBank (/checkouts) via PAGBANK_TOKEN e
+#           criado endpoint POST /api/pagseguro/webhook para baixa automática.
 # ==============================================================================
 
 import hmac
+import json
 import os
 import re
 import unicodedata
+import urllib.error
+import urllib.request
 import uuid
 from datetime import datetime
 from decimal import Decimal
@@ -168,6 +176,135 @@ def calcular_frete_por_cep_peso(cep_limpo: str, peso_total_gramas: int) -> dict:
         "prazo_dias": prazo,
         "valor": float(valor_final),
     }
+
+
+def criar_checkout_pagbank(
+    codigo_pedido: str,
+    cliente_dados: dict,
+    endereco_dados: dict,
+    itens_validados: list,
+    valor_frete: Decimal,
+) -> tuple[str | None, str | None]:
+    """
+    Cria uma sessão de Checkout na API PagBank/PagSeguro quando PAGBANK_TOKEN
+    estiver configurado no .env. Retorna (pagseguro_referencia, pagseguro_link).
+    """
+    token = os.getenv("PAGBANK_TOKEN", "").strip()
+    link_fallback = os.getenv("LOJA_LINK_PAGSEGURO", "").strip() or None
+
+    if not token:
+        return None, link_fallback
+
+    ambiente = normalizar_chave_env(os.getenv("PAGBANK_AMBIENTE", "sandbox"))
+    base_url = (
+        "https://api.pagseguro.com"
+        if ambiente in {"producao", "production", "prod"}
+        else "https://sandbox.api.pagseguro.com"
+    )
+
+    url_retorno = os.getenv("PAGBANK_URL_RETORNO", "https://cantinhodaboneca.com.br").strip()
+    url_notificacao = os.getenv(
+        "PAGBANK_URL_NOTIFICACAO",
+        "https://api.cantinhodaboneca.com.br/api/pagseguro/webhook",
+    ).strip()
+
+    itens_payload = []
+    for it in itens_validados:
+        nome_item = it["titulo_produto"]
+        if it.get("tamanho_selecionado"):
+            nome_item = f"{nome_item} ({it['tamanho_selecionado']})"
+        unit_centavos = int((Decimal(str(it["preco_unitario"])) * 100).quantize(Decimal("1")))
+        itens_payload.append({
+            "reference_id": str(it.get("sku_vendido") or it["produto_id"])[:64],
+            "name": nome_item[:100],
+            "quantity": int(it["quantidade"]),
+            "unit_amount": max(1, unit_centavos),
+        })
+
+    frete_centavos = int((valor_frete * 100).quantize(Decimal("1")))
+    if frete_centavos > 0:
+        itens_payload.append({
+            "reference_id": "FRETE",
+            "name": "Frete e Entrega",
+            "quantity": 1,
+            "unit_amount": frete_centavos,
+        })
+
+    whatsapp_limpo = somente_digitos(cliente_dados.get("whatsapp", ""))
+    ddd = whatsapp_limpo[:2] if len(whatsapp_limpo) >= 10 else "13"
+    numero_tel = whatsapp_limpo[2:] if len(whatsapp_limpo) >= 10 else "997111210"
+
+    payload = {
+        "reference_id": codigo_pedido,
+        "customer_modifiable": False,
+        "customer": {
+            "name": cliente_dados["nome"][:100],
+            "email": cliente_dados["email"][:100],
+            "tax_id": somente_digitos(cliente_dados["cpf"]),
+            "phone": {
+                "country": "+55",
+                "area": ddd,
+                "number": numero_tel,
+            },
+        },
+        "items": itens_payload,
+        "shipping": {
+            "type": "FIXED",
+            "amount": max(0, frete_centavos),
+            "address": {
+                "country": "BRA",
+                "region_code": endereco_dados["uf"][:2].upper(),
+                "city": endereco_dados["cidade"][:90],
+                "postal_code": somente_digitos(endereco_dados["cep"])[:8],
+                "street": endereco_dados["logradouro"][:160],
+                "number": endereco_dados["numero"][:20],
+                "locality": endereco_dados["bairro"][:60],
+                **(
+                    {"complement": endereco_dados["complemento"][:40]}
+                    if endereco_dados.get("complemento")
+                    else {}
+                ),
+            },
+        },
+        "payment_methods": [
+            {"type": "CREDIT_CARD"},
+            {"type": "DEBIT_CARD"},
+            {"type": "PIX"},
+            {"type": "BOLETO"},
+        ],
+        "redirect_url": url_retorno,
+        "return_url": url_retorno,
+        "notification_urls": [url_notificacao],
+    }
+
+    req = urllib.request.Request(
+        f"{base_url}/checkouts",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        },
+        method="POST",
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+            checkout_id = str(body.get("id") or "")[:100] or None
+            pay_url = None
+            for lk in body.get("links") or []:
+                if lk.get("rel") == "PAY" and lk.get("href"):
+                    pay_url = str(lk["href"]).strip()
+                    break
+            return checkout_id, (pay_url or link_fallback)
+    except urllib.error.HTTPError as http_err:
+        detalhe = http_err.read().decode("utf-8", errors="ignore")
+        print(f"[PAGBANK] HTTP {http_err.code} ao criar checkout para {codigo_pedido}: {detalhe}")
+        return None, link_fallback
+    except Exception as exc:
+        print(f"[PAGBANK] Falha ao criar checkout para {codigo_pedido}: {exc}")
+        return None, link_fallback
 
 
 @loja_bp.after_request
@@ -371,10 +508,7 @@ def criar_pedido():
     cliente = dados.get("cliente") or {}
     endereco = dados.get("endereco") or {}
     itens_req = dados.get("itens") or []
-    forma_pagamento = str(dados.get("forma_pagamento") or "PIX").upper().strip()
-
-    if forma_pagamento not in {"PIX", "PAGSEGURO"}:
-        forma_pagamento = "PIX"
+    forma_pagamento = "PAGSEGURO"
 
     nome = str(cliente.get("nome") or "").strip()[:150]
     cpf = somente_digitos(cliente.get("cpf") or "")
@@ -537,14 +671,27 @@ def criar_pedido():
             )
             cliente_id = cursor.lastrowid
 
-        # 2. Calcular frete e gravar pedido na tabela `pedidos`
+        # 2. Calcular frete, gerar checkout PagBank (se token configurado) e gravar pedido
         cotacao = calcular_frete_por_cep_peso(cep, peso_total)
         valor_frete = Decimal(str(cotacao["valor"])).quantize(Decimal("0.01"))
         valor_total = (subtotal + valor_frete).quantize(Decimal("0.01"))
 
         codigo_pedido = f"CDB-{datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:4].upper()}"
-        pix_txid = re.sub(r"[^A-Za-z0-9]", "", codigo_pedido)[:35] if forma_pagamento == "PIX" else None
-        link_pagseguro = os.getenv("LOJA_LINK_PAGSEGURO", "") or None
+        pagseguro_ref, link_pagseguro = criar_checkout_pagbank(
+            codigo_pedido=codigo_pedido,
+            cliente_dados={"nome": nome, "cpf": cpf, "whatsapp": whatsapp, "email": email},
+            endereco_dados={
+                "cep": cep,
+                "logradouro": logradouro,
+                "numero": numero,
+                "complemento": complemento,
+                "bairro": bairro,
+                "cidade": cidade,
+                "uf": uf,
+            },
+            itens_validados=itens_validados,
+            valor_frete=valor_frete,
+        )
 
         comp_txt = f", {complemento}" if complemento else ""
         endereco_resumo = f"{logradouro}, {numero}{comp_txt} - {bairro}, {cidade}/{uf} - CEP {cep}"[:255]
@@ -555,7 +702,7 @@ def criar_pedido():
                 codigo_pedido, cliente_id, subtotal_produtos, valor_frete, valor_total,
                 peso_total_gramas, transportadora_servico, prazo_entrega_dias,
                 cep_entrega, endereco_entrega_resumo, forma_pagamento,
-                status_pagamento, status_pedido, pix_txid, pagseguro_link,
+                status_pagamento, status_pedido, pagseguro_referencia, pagseguro_link,
                 observacoes_cliente
             ) VALUES (
                 %s, %s, %s, %s, %s,
@@ -569,7 +716,7 @@ def criar_pedido():
                 codigo_pedido, cliente_id, subtotal, valor_frete, valor_total,
                 peso_total, str(cotacao["servico"])[:60], int(cotacao["prazo_dias"]),
                 cep, endereco_resumo, forma_pagamento,
-                pix_txid, link_pagseguro,
+                pagseguro_ref, link_pagseguro,
                 observacoes_cliente,
             ),
         )
@@ -594,7 +741,6 @@ def criar_pedido():
 
         conn.commit()
 
-        chave_pix = os.getenv("LOJA_CHAVE_PIX", "cantinhodabonecacdb@gmail.com")
         endereco_email_fmt = f"{logradouro}, {numero}{comp_txt} — {bairro}, {cidade}/{uf} — CEP {cep}"
 
         disparar_email_confirmacao_pedido_async({
@@ -607,7 +753,6 @@ def criar_pedido():
             "valor_total": float(valor_total),
             "frete_servico": cotacao["servico"],
             "endereco_fmt": endereco_email_fmt,
-            "chave_pix": chave_pix,
             "link_pagseguro": link_pagseguro or "",
             "itens": [
                 {
@@ -634,7 +779,6 @@ def criar_pedido():
                 "valor_total": float(valor_total),
                 "frete_servico": cotacao["servico"],
                 "frete_prazo_dias": cotacao["prazo_dias"],
-                "chave_pix": chave_pix,
                 "link_pagseguro": link_pagseguro or "",
                 "criado_em": datetime.now().strftime("%d/%m/%Y %H:%M"),
             },
@@ -643,6 +787,54 @@ def criar_pedido():
     except Exception as exc:
         conn.rollback()
         return jsonify({"ok": False, "erro": f"Falha ao registrar pedido: {exc}"}), 500
+    finally:
+        cursor.close()
+        conn.close()
+
+
+@loja_bp.route("/pagseguro/webhook", methods=["POST", "OPTIONS"])
+def webhook_pagseguro():
+    """Recebe notificações assíncronas de pagamento da API PagBank/PagSeguro."""
+    if request.method == "OPTIONS":
+        return ("", 204)
+
+    dados = request.get_json(silent=True) or {}
+    reference_id = str(dados.get("reference_id") or "").strip().upper()
+    charges = dados.get("charges") or []
+
+    status_charge = ""
+    if charges and isinstance(charges, list):
+        status_charge = str(charges[0].get("status") or "").strip().upper()
+    elif dados.get("status"):
+        status_charge = str(dados.get("status") or "").strip().upper()
+
+    if not reference_id or not status_charge:
+        return jsonify({"ok": True, "ignorado": True}), 200
+
+    novo_status_pagamento = None
+    if status_charge in {"PAID", "AUTHORIZED"}:
+        novo_status_pagamento = "PAGO"
+    elif status_charge in {"DECLINED", "CANCELED"}:
+        novo_status_pagamento = "CANCELADO"
+
+    if not novo_status_pagamento:
+        return jsonify({"ok": True, "status_recebido": status_charge}), 200
+
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    try:
+        cursor.execute(
+            """
+            UPDATE pedidos
+            SET status_pagamento = %s
+            WHERE codigo_pedido = %s
+            """,
+            (novo_status_pagamento, reference_id),
+        )
+        conn.commit()
+        print(f"[PAGBANK WEBHOOK] Pedido {reference_id} atualizado para {novo_status_pagamento} ({status_charge}).")
+        return jsonify({"ok": True, "codigo_pedido": reference_id, "status_pagamento": novo_status_pagamento}), 200
     finally:
         cursor.close()
         conn.close()
@@ -738,6 +930,7 @@ def consultar_pedidos():
                 "valor_total": float(p["valor_total"]),
                 "frete_servico": p["transportadora_servico"],
                 "codigo_rastreio": p["codigo_rastreio"] or "",
+                "link_pagseguro": p["pagseguro_link"] or "",
                 "cidade_uf": f"{p['cidade']}/{p['uf']}",
                 "criado_em": p["criado_em"].strftime("%d/%m/%Y %H:%M") if p["criado_em"] else "",
                 "itens": itens,

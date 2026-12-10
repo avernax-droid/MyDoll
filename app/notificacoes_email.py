@@ -3,77 +3,23 @@
 # MÓDULO: app/notificacoes_email.py
 # DATA DE CRIAÇÃO: 03/12/2026
 # TÍTULO: Serviço de Envio de E-mails Transacionais (Confirmação de Pedido)
-# FUNÇÃO: Gera o payload Pix Copia e Cola (BR Code EMV + CRC16) e envia e-mail
-#         HTML/Texto via SMTP Gmail (smtp.gmail.com:587) para o cliente e cópia
-#         para a loja imediatamente após a gravação do pedido no MySQL.
+# FUNÇÃO: Envia e-mail HTML/Texto via SMTP Gmail (smtp.gmail.com:587) para o
+#         cliente e cópia para a loja imediatamente após a gravação do pedido
+#         no MySQL, exibindo o link de pagamento PagSeguro e o resumo da compra.
 #
 # HISTÓRICO DE ALTERAÇÕES:
 # 03/12/2026: Criação inicial com suporte a envio assíncrono (threading),
 #             layout Dark-Contrast compatível com clientes de e-mail e
 #             geração de código Pix Copia e Cola EMV.
+# 10/12/2026: Removida geração de payload Pix EMV/CRC16; fluxo de pagamento do
+#             e-mail unificado exclusivamente para PagSeguro.
 # ==============================================================================
 
 import os
-import re
 import smtplib
 import threading
-import unicodedata
-from decimal import Decimal
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
-
-
-def _emv_campo(campo_id: str, valor: str) -> str:
-    texto = str(valor)
-    return f"{campo_id}{len(texto):02d}{texto}"
-
-
-def _calcular_crc16_pix(payload: str) -> str:
-    crc = 0xFFFF
-    for ch in payload:
-        crc ^= ord(ch) << 8
-        for _ in range(8):
-            if (crc & 0x8000) != 0:
-                crc = ((crc << 1) ^ 0x1021) & 0xFFFF
-            else:
-                crc = (crc << 1) & 0xFFFF
-    return f"{crc:04X}"
-
-
-def gerar_payload_pix_emv(
-    chave: str,
-    valor: float,
-    txid: str,
-    nome_recebedor: str = "CANTINHO DA BONECA",
-    cidade_recebedor: str = "GUARUJA",
-) -> str:
-    gui = _emv_campo("00", "br.gov.bcb.pix")
-    chave_emv = _emv_campo("01", str(chave or "cantinhodabonecacdb@gmail.com").strip())
-    merchant_account = _emv_campo("26", f"{gui}{chave_emv}")
-
-    nome_ascii = unicodedata.normalize("NFKD", nome_recebedor).encode("ascii", "ignore").decode("ascii")
-    nome_limpo = re.sub(r"[^a-zA-Z0-9 ]", "", nome_ascii).upper().strip()[:25] or "CANTINHO DA BONECA"
-
-    cidade_ascii = unicodedata.normalize("NFKD", cidade_recebedor).encode("ascii", "ignore").decode("ascii")
-    cidade_limpa = re.sub(r"[^a-zA-Z0-9 ]", "", cidade_ascii).upper().strip()[:15] or "GUARUJA"
-
-    txid_limpo = re.sub(r"[^a-zA-Z0-9]", "", str(txid or "***")).upper()[:25] or "***"
-    valor_fmt = f"{Decimal(str(valor)):.2f}"
-    additional_data = _emv_campo("62", _emv_campo("05", txid_limpo))
-
-    sem_crc = "".join([
-        _emv_campo("00", "01"),
-        merchant_account,
-        _emv_campo("52", "0000"),
-        _emv_campo("53", "986"),
-        _emv_campo("54", valor_fmt) if float(valor) > 0 else "",
-        _emv_campo("58", "BR"),
-        _emv_campo("59", nome_limpo),
-        _emv_campo("60", cidade_limpa),
-        additional_data,
-        "6304",
-    ])
-    return f"{sem_crc}{_calcular_crc16_pix(sem_crc)}"
 
 
 def _formatar_brl(valor) -> str:
@@ -95,23 +41,13 @@ def enviar_email_confirmacao_pedido(dados_email: dict) -> bool:
     codigo = dados_email["codigo_pedido"]
     cliente_nome = dados_email["cliente_nome"]
     cliente_email = dados_email["cliente_email"]
-    forma_pagamento = dados_email["forma_pagamento"]
     valor_subtotal = dados_email["valor_subtotal"]
     valor_frete = dados_email["valor_frete"]
     valor_total = dados_email["valor_total"]
     frete_servico = dados_email["frete_servico"]
     endereco_fmt = dados_email["endereco_fmt"]
     itens = dados_email["itens"]
-    chave_pix = dados_email.get("chave_pix") or "cantinhodabonecacdb@gmail.com"
-    link_pagseguro = dados_email.get("link_pagseguro") or ""
-
-    pix_copia_cola = ""
-    if forma_pagamento == "PIX":
-        pix_copia_cola = gerar_payload_pix_emv(
-            chave=chave_pix,
-            valor=valor_total,
-            txid=codigo,
-        )
+    link_pagseguro = str(dados_email.get("link_pagseguro") or "").strip()
 
     linhas_itens_html = []
     linhas_itens_txt = []
@@ -127,38 +63,22 @@ def enviar_email_confirmacao_pedido(dados_email: dict) -> bool:
         )
         linhas_itens_txt.append(f"- {it['quantidade']}x {it['titulo']}{var_txt}{pers_txt}: {sub_fmt}")
 
-    if forma_pagamento == "PIX":
-        bloco_pagamento_html = f"""
-        <div style="background:#0F1115; border:1px solid #FBBF24; border-radius:10px; padding:14px; margin:16px 0;">
-          <p style="margin:0 0 6px; color:#FBBF24; font-weight:700; font-size:15px;">Pagamento via Pix — {_formatar_brl(valor_total)}</p>
-          <p style="margin:0 0 8px; color:#CBD5E1; font-size:13px;">Copie o código <strong>Pix Copia e Cola</strong> abaixo e cole no aplicativo do seu banco (o valor e o código do pedido já vão preenchidos):</p>
-          <div style="background:#181B22; border:1px solid #2A2F3D; border-radius:6px; padding:10px; font-family:monospace; font-size:12px; color:#FFFFFF; word-break:break-all;">
-            {pix_copia_cola}
-          </div>
-          <p style="margin:8px 0 0; color:#94A3B8; font-size:12px;">Chave Pix (E-mail): <strong style="color:#FFFFFF;">{chave_pix}</strong></p>
-        </div>
-        """
-        bloco_pagamento_txt = (
-            f"\nPAGAMENTO VIA PIX ({_formatar_brl(valor_total)}):\n"
-            f"Chave Pix (E-mail): {chave_pix}\n"
-            f"Pix Copia e Cola:\n{pix_copia_cola}\n"
-        )
-    else:
-        link_html = (
-            f"<p style='margin:8px 0 0;'><a href='{link_pagseguro}' style='display:inline-block; background:#FBBF24; color:#0F1115; font-weight:700; padding:10px 16px; border-radius:8px; text-decoration:none;'>Abrir Pagamento PagSeguro</a></p>"
-            if link_pagseguro
-            else "<p style='margin:6px 0 0; color:#CBD5E1; font-size:13px;'>Em instantes enviaremos o link de pagamento PagSeguro para este e-mail e para o seu WhatsApp.</p>"
-        )
-        bloco_pagamento_html = f"""
-        <div style="background:#0F1115; border:1px solid #FBBF24; border-radius:10px; padding:14px; margin:16px 0;">
-          <p style="margin:0 0 6px; color:#FBBF24; font-weight:700; font-size:15px;">Pagamento via PagSeguro — {_formatar_brl(valor_total)}</p>
-          {link_html}
-        </div>
-        """
-        bloco_pagamento_txt = (
-            f"\nPAGAMENTO VIA PAGSEGURO ({_formatar_brl(valor_total)}):\n"
-            + (f"Link: {link_pagseguro}\n" if link_pagseguro else "Enviaremos o link de pagamento PagSeguro em instantes.\n")
-        )
+    link_html = (
+        f"<p style='margin:10px 0 0;'><a href='{link_pagseguro}' style='display:inline-block; background:#FBBF24; color:#0F1115; font-weight:700; padding:10px 18px; border-radius:8px; text-decoration:none;'>Pagar Agora via PagSeguro</a></p>"
+        if link_pagseguro
+        else "<p style='margin:6px 0 0; color:#CBD5E1; font-size:13px;'>Em instantes enviaremos o link de pagamento PagSeguro (Pix, Cartão ou Boleto) para este e-mail e para o seu WhatsApp.</p>"
+    )
+    bloco_pagamento_html = f"""
+    <div style="background:#0F1115; border:1px solid #FBBF24; border-radius:10px; padding:14px; margin:16px 0;">
+      <p style="margin:0 0 6px; color:#FBBF24; font-weight:700; font-size:15px;">Pagamento Seguro via PagSeguro — {_formatar_brl(valor_total)}</p>
+      <p style="margin:0; color:#CBD5E1; font-size:13px;">Pague com Pix, Cartão de Crédito ou Boleto em ambiente protegido PagSeguro:</p>
+      {link_html}
+    </div>
+    """
+    bloco_pagamento_txt = (
+        f"\nPAGAMENTO SEGURO VIA PAGSEGURO ({_formatar_brl(valor_total)}):\n"
+        + (f"Link para pagamento: {link_pagseguro}\n" if link_pagseguro else "Enviaremos o link de pagamento PagSeguro em instantes.\n")
+    )
 
     corpo_html = f"""
     <!DOCTYPE html>
