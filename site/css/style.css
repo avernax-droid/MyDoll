@@ -51,6 +51,11 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 07/12/2026: Adicionadas classes .origens-grid.cols-2 e .origens-grid.cols-1
                 para adaptação proporcional da grade quando origens forem
                 desabilitadas no arquivo .env.
+  - 10/12/2026: Adicionados estilos do rodapé (.footer-contato, .footer-whatsapp,
+                .whatsapp-icon, .footer-seguranca, .shield-icon e
+                .badge-pagseguro) para contato via WhatsApp e selo PagSeguro.
+  - 10/12/2026: Adicionados estilos .footer-email e .email-icon para o ícone
+                de envelope no rodapé e ampliado .shield-icon para 22x22px.
 ================================================================================
 */
 
@@ -1252,8 +1257,83 @@ body {
 .footer-inner {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
+}
+
+.footer-contato {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.footer-email {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.footer-email:hover {
+  color: var(--primary);
+}
+
+.email-icon {
+  width: 17px;
+  height: 17px;
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.footer-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #E2E8F0;
+  text-decoration: none;
+  font-weight: 600;
+  transition: color 0.15s ease;
+}
+
+.footer-whatsapp:hover {
+  color: #25D366;
+}
+
+.whatsapp-icon {
+  width: 16px;
+  height: 16px;
+  color: #25D366;
+  flex-shrink: 0;
+}
+
+.footer-seguranca {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.shield-icon {
+  width: 22px;
+  height: 22px;
+  color: var(--status-green);
+  flex-shrink: 0;
+}
+
+.badge-pagseguro {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #34D399;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.42);
 }
 
 /* AJUSTES RESPONSIVOS MOBILE-FIRST */
@@ -1505,5 +1585,9 @@ body {
   .form-row.two-cols,
   .pedidos-busca-row {
     grid-template-columns: 1fr;
+  }
+
+  .footer-contato {
+    gap: 12px;
   }
 }
