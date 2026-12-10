@@ -7,7 +7,8 @@ DATA CRIAÇÃO: 03/12/26
 DESCRIÇÃO: Vitrine principal estática (Cloudflare Pages) com paleta Dark-Contrast,
            controle de acesso em modo manutenção, faixa contínua de miniaturas
            por origem apresentada pelo personagem do logo, filtro por
-           categoria, modal de detalhes, carrinho, checkout e consulta de Meus Pedidos.
+           categoria, modal de detalhes, carrinho, checkout PagSeguro e
+           consulta de Meus Pedidos.
 HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/26: Criação inicial da estrutura HTML5 da vitrine definitiva.
   - 03/12/26: Ajuste visual do cabeçalho (logo em destaque + título branco +
@@ -102,6 +103,9 @@ HISTÓRICO DE MODIFICAÇÕES:
               (?v=20261210-1).
   - 10/12/26: Substituído texto "e-mail:" no rodapé por ícone SVG de envelope
               (.footer-email / .email-icon) e atualizado CSS para (?v=20261210-2).
+  - 10/12/26: Unificada seção "3. Forma de Pagamento" do checkout exclusivamente
+              para PagSeguro, removido script externo qrcode.min.js e
+              atualizado vitrine.js para (?v=20261210-1).
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -393,24 +397,20 @@ HISTÓRICO DE MODIFICAÇÕES:
             </div>
           </div>
 
-          <!-- COLUNA 2: PAGAMENTO + RESUMO COM AJUSTE DE QUANTIDADE -->
+          <!-- COLUNA 2: PAGAMENTO PAGSEGURO + RESUMO COM AJUSTE DE QUANTIDADE -->
           <div class="checkout-col checkout-summary-box">
             <h3 class="checkout-section-title">3. Forma de Pagamento</h3>
             <div class="pagamento-opcoes">
-              <label class="pagamento-card">
-                <input type="radio" name="formaPagamento" value="PIX" checked>
+              <div class="pagamento-card" style="cursor:default; border-color:var(--primary);">
+                <svg class="shield-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-top:2px;">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  <polyline points="9 12 11 14 15 10"></polyline>
+                </svg>
                 <div>
-                  <strong>Pix (Aprovação Imediata)</strong>
-                  <span>Pix Copia e Cola (e QR Code no computador) gerados na hora</span>
+                  <strong>Pagamento Seguro via PagSeguro</strong>
+                  <span>Escolha Pix, Cartão de Crédito ou Boleto diretamente no ambiente protegido PagSeguro</span>
                 </div>
-              </label>
-              <label class="pagamento-card">
-                <input type="radio" name="formaPagamento" value="PAGSEGURO">
-                <div>
-                  <strong>Cartão / Boleto via PagSeguro</strong>
-                  <span>Pagamento seguro em ambiente PagSeguro</span>
-                </div>
-              </label>
+              </div>
             </div>
 
             <h3 class="checkout-section-title" style="margin-top:8px;">4. Resumo do Pedido (ajuste quantidades ou exclua)</h3>
@@ -434,7 +434,7 @@ HISTÓRICO DE MODIFICAÇÕES:
             <div id="checkoutErroBox" class="alerta-erro hidden"></div>
 
             <button type="submit" id="btnConfirmarPedido" class="btn-primary btn-full" style="padding:11px; font-size:0.92rem;">
-              Confirmar Pedido
+              Confirmar Pedido e Ir para PagSeguro
             </button>
             <button type="button" class="btn-ghost btn-full" onclick="voltarPaginaInicial()">
               ← Voltar para a Página Inicial
@@ -544,7 +544,6 @@ HISTÓRICO DE MODIFICAÇÕES:
     </div>
   </footer>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="js/vitrine.js?v=20261207-9"></script>
+  <script src="js/vitrine.js?v=20261210-1"></script>
 </body>
 </html>

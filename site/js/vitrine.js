@@ -6,7 +6,7 @@ AUTOR: Antonio Verna Neto
 DATA CRIAÇÃO: 03/12/26
 DESCRIÇÃO: Lógica da vitrine estática conectada aos arquivos data/produtos_*.json
            e data/produtos.json, e aos endpoints de acesso, estoque em tempo
-           real, frete, checkout e Meus Pedidos (/api/...).
+           real, frete, checkout PagSeguro e Meus Pedidos (/api/...).
 HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/26: Criação inicial com suporte ao schema do banco MyDoll.
   - 03/12/26: Conectado ao formato real de site/data/produtos.json.
@@ -79,6 +79,9 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 07/12/26: Aplicado controle de exposição/venda por origem via .env
               (origens_ativas retornadas por /api/acesso/status), ocultando
               cartões, carrossel e produtos de origens desabilitadas.
+  - 10/12/26: Removida lógica de Pix EMV/QR Code e unificado checkout
+              exclusivamente para PAGSEGURO com botão direto para o link
+              gerado pela API PagBank/PagSeguro.
 ================================================================================
 */
 
@@ -86,9 +89,6 @@ const API_BASE_URL = (window.location.hostname === 'localhost' || window.locatio
   ? 'http://127.0.0.1:5000'
   : 'https://api.cantinhodaboneca.com.br';
 const DATA_JSON_URL = 'data/produtos.json';
-const CHAVE_PIX_PADRAO = 'cantinhodabonecacdb@gmail.com';
-const PIX_RECEBEDOR_NOME = 'CANTINHO DA BONECA';
-const PIX_RECEBEDOR_CIDADE = 'GUARUJA';
 const STORAGE_KEY_ACESSO = 'mydoll_vitrine_acesso_liberado';
 const INTERVALO_CARROSSEL_MS = 6000;
 
@@ -207,86 +207,19 @@ function validarCpf(cpfBruto) {
   }
   let resto = (soma * 10) % 11;
   if (resto === 10) resto = 0;
-  if (resto !== parseInt(cpf.charAt(9), 10)) return false;
+  if (resto !== parseInt(cpf[9], 10)) return false;
 
   soma = 0;
   for (let i = 0; i < 10; i++) {
-    soma += parseInt(cpf.charAt(i), 10) * (11 - i);
+    soma += parseInt(cpf[i], 10) * (11 - i);
   }
   resto = (soma * 10) % 11;
   if (resto === 10) resto = 0;
-  return resto === parseInt(cpf.charAt(10), 10);
+  return resto === parseInt(cpf[10], 10);
 }
 
 function validarEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(email || '').trim());
-}
-
-/* GERADOR DE PIX COPIA E COLA (BR CODE EMV / BANCO CENTRAL) */
-function emvCampo(id, valor) {
-  const str = String(valor);
-  const tam = String(str.length).padStart(2, '0');
-  return `${id}${tam}${str}`;
-}
-
-function calcularCrc16Pix(payload) {
-  let crc = 0xFFFF;
-  for (let i = 0; i < payload.length; i++) {
-    crc ^= payload.charCodeAt(i) << 8;
-    for (let j = 0; j < 8; j++) {
-      if ((crc & 0x8000) !== 0) {
-        crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
-      } else {
-        crc = (crc << 1) & 0xFFFF;
-      }
-    }
-  }
-  return crc.toString(16).toUpperCase().padStart(4, '0');
-}
-
-function gerarPayloadPixBrCode({ chave, valor, txid, nomeRecebedor, cidadeRecebedor }) {
-  const gui = emvCampo('00', 'br.gov.bcb.pix');
-  const chaveEmv = emvCampo('01', String(chave || CHAVE_PIX_PADRAO).trim());
-  const merchantAccount = emvCampo('26', `${gui}${chaveEmv}`);
-
-  const nomeLimpo = String(nomeRecebedor || PIX_RECEBEDOR_NOME)
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-zA-Z0-9 ]/g, '')
-    .toUpperCase()
-    .trim()
-    .slice(0, 25) || 'CANTINHO DA BONECA';
-
-  const cidadeLimpa = String(cidadeRecebedor || PIX_RECEBEDOR_CIDADE)
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-zA-Z0-9 ]/g, '')
-    .toUpperCase()
-    .trim()
-    .slice(0, 15) || 'GUARUJA';
-
-  const txidLimpo = String(txid || '***')
-    .replace(/[^a-zA-Z0-9]/g, '')
-    .toUpperCase()
-    .slice(0, 25) || '***';
-
-  const valorFormatado = Number(valor || 0).toFixed(2);
-  const additionalData = emvCampo('62', emvCampo('05', txidLimpo));
-
-  const semCrc = [
-    emvCampo('00', '01'),
-    merchantAccount,
-    emvCampo('52', '0000'),
-    emvCampo('53', '986'),
-    Number(valor) > 0 ? emvCampo('54', valorFormatado) : '',
-    emvCampo('58', 'BR'),
-    emvCampo('59', nomeLimpo),
-    emvCampo('60', cidadeLimpa),
-    additionalData,
-    '6304'
-  ].join('');
-
-  return `${semCrc}${calcularCrc16Pix(semCrc)}`;
 }
 
 async function verificarAcessoVitrine() {
@@ -1676,7 +1609,7 @@ async function submeterPedidoCheckout(e) {
   const complemento = document.getElementById('chkComplemento').value.trim();
   const bairro = document.getElementById('chkBairro').value.trim();
   const cidade = document.getElementById('chkCidade').value.trim();
-  const formaPagamento = document.querySelector('input[name="formaPagamento"]:checked')?.value || 'PIX';
+  const formaPagamento = 'PAGSEGURO';
 
   if (!validarCpf(cpf)) {
     apontarErroCampo('chkCpf', 'CPF inválido. Verifique os 11 dígitos digitados.');
@@ -1755,7 +1688,7 @@ async function submeterPedidoCheckout(e) {
       const json = await resp.json();
       if (!resp.ok || !json.ok) {
         btnConfirmar.disabled = false;
-        btnConfirmar.textContent = 'Confirmar Pedido';
+        btnConfirmar.textContent = 'Confirmar Pedido e Ir para PagSeguro';
         apontarErroCampo(null, json.erro || 'Não foi possível concluir o pedido.');
         return;
       }
@@ -1787,8 +1720,8 @@ async function submeterPedidoCheckout(e) {
       valor_total: Number((subtotal + freteVal).toFixed(2)),
       frete_servico: estado.freteSelecionado ? estado.freteSelecionado.servico : 'PAC',
       codigo_rastreio: '',
+      link_pagseguro: '',
       cidade_uf: `${cidade}/${uf}`,
-      chave_pix: CHAVE_PIX_PADRAO,
       criado_em: dataFmt,
       itens: estado.carrinho.map(i => ({ ...i }))
     };
@@ -1811,54 +1744,31 @@ async function submeterPedidoCheckout(e) {
 
 function renderizarConfirmacaoPedido(pedido) {
   const container = document.getElementById('checkoutConteudo');
-  const chavePix = pedido.chave_pix || CHAVE_PIX_PADRAO;
-  const mobile = isMobileDispositivo();
-  const pixCopiaECola = gerarPayloadPixBrCode({
-    chave: chavePix,
-    valor: pedido.valor_total,
-    txid: pedido.codigo_pedido,
-    nomeRecebedor: PIX_RECEBEDOR_NOME,
-    cidadeRecebedor: PIX_RECEBEDOR_CIDADE
-  });
+  const linkPagSeguro = String(pedido.link_pagseguro || '').trim();
 
-  const qrCodeBlocoHtml = mobile
-    ? ''
-    : `<div id="qrCodePixContainer" style="background:#FFFFFF; padding:10px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;"></div>`;
-
-  const instrucaoPixTexto = mobile
-    ? `Toque no botão abaixo para copiar o código <strong>Pix Copia e Cola</strong> (o valor e o número do pedido já vão preenchidos) e cole no aplicativo do seu banco:`
-    : `Escaneie o QR Code abaixo pelo aplicativo do seu banco ou copie o código <strong>Pix Copia e Cola</strong> (o valor e o número do pedido já vão preenchidos):`;
-
-  const blocoPagamento = pedido.forma_pagamento === 'PIX'
+  const acaoPagSeguroHtml = linkPagSeguro
     ? `
-      <div class="pix-box-confirmacao">
-        <strong style="color:var(--primary); font-size:0.95rem;">Pagamento via Pix — ${formatarMoeda(pedido.valor_total)}</strong>
-        <span style="font-size:0.82rem; color:var(--text-muted);">
-          ${instrucaoPixTexto}
-        </span>
-
-        <div style="display:flex; gap:16px; align-items:center; flex-wrap:wrap; margin-top:4px;">
-          ${qrCodeBlocoHtml}
-
-          <div style="flex:1; min-width:220px; display:flex; flex-direction:column; gap:8px;">
-            <div style="font-size:0.8rem; color:#E2E8F0;">
-              <strong>Chave Pix (E-mail):</strong> ${chavePix}
-            </div>
-            <label for="textoPixCopiaCola" style="font-size:0.75rem; color:var(--text-muted);">Código Pix Copia e Cola:</label>
-            <textarea id="textoPixCopiaCola" readonly rows="3" style="width:100%; background:var(--bg-card); color:#FFFFFF; border:1px solid var(--border-subtle); border-radius:6px; padding:7px 9px; font-size:0.75rem; font-family:monospace; resize:none;">${pixCopiaECola}</textarea>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" id="btnCopiarPix" class="btn-primary ${mobile ? 'btn-full' : ''}" onclick="copiarChavePix()">Copiar Código Pix</button>
-            </div>
-          </div>
-        </div>
+      <span style="font-size:0.84rem; color:#E2E8F0; line-height:1.45;">
+        Clique no botão abaixo para concluir o pagamento (Pix, Cartão de Crédito ou Boleto) no ambiente protegido do <strong>PagSeguro</strong>:
+      </span>
+      <div style="margin-top:4px;">
+        <a href="${linkPagSeguro}" target="_blank" rel="noopener" class="btn-primary" style="display:inline-flex; align-items:center; justify-content:center; padding:11px 18px; text-decoration:none; font-size:0.92rem;">
+          Pagar Agora via PagSeguro ↗
+        </a>
       </div>
     `
     : `
-      <div class="pix-box-confirmacao">
-        <strong style="color:var(--primary); font-size:0.92rem;">Pagamento via PagSeguro — ${formatarMoeda(pedido.valor_total)}</strong>
-        <span style="font-size:0.82rem; color:var(--text-muted);">Seu pedido foi registrado. Você receberá o link de pagamento PagSeguro no e-mail e WhatsApp informados.</span>
-      </div>
+      <span style="font-size:0.82rem; color:var(--text-muted); line-height:1.45;">
+        Seu pedido foi registrado com sucesso. Em instantes enviaremos o link oficial de pagamento <strong>PagSeguro</strong> (Pix, Cartão ou Boleto) no e-mail e WhatsApp informados.
+      </span>
     `;
+
+  const blocoPagamento = `
+    <div class="pix-box-confirmacao">
+      <strong style="color:var(--primary); font-size:0.96rem;">Pagamento Seguro via PagSeguro — ${formatarMoeda(pedido.valor_total)}</strong>
+      ${acaoPagSeguroHtml}
+    </div>
+  `;
 
   container.innerHTML = `
     <span class="checkout-eyebrow">Pedido Registrado com Sucesso</span>
@@ -1872,71 +1782,7 @@ function renderizarConfirmacaoPedido(pedido) {
       <button type="button" class="btn-primary" onclick="voltarPaginaInicial()">← Voltar para a Página Inicial</button>
     </div>
   `;
-
-  if (pedido.forma_pagamento === 'PIX' && !mobile) {
-    const qrBox = document.getElementById('qrCodePixContainer');
-    if (qrBox && typeof QRCode !== 'undefined') {
-      qrBox.innerHTML = '';
-      new QRCode(qrBox, {
-        text: pixCopiaECola,
-        width: 156,
-        height: 156,
-        colorDark: '#0F1115',
-        colorLight: '#FFFFFF',
-        correctLevel: QRCode.CorrectLevel.M
-      });
-    }
-  }
 }
-
-function copiarTextoComFallback(texto, botaoId, textoConfirmacao) {
-  const finalizarFeedback = () => {
-    const btn = document.getElementById(botaoId);
-    if (!btn) return;
-    const original = btn.textContent;
-    btn.textContent = textoConfirmacao;
-    btn.style.background = '#10B981';
-    btn.style.color = '#0F1115';
-    btn.style.borderColor = '#10B981';
-    setTimeout(() => {
-      btn.textContent = original;
-      btn.style.background = '';
-      btn.style.color = '';
-      btn.style.borderColor = '';
-    }, 3000);
-  };
-
-  if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(texto).then(finalizarFeedback).catch(() => {
-      copiarViaTextareaTemporario(texto, finalizarFeedback);
-    });
-  } else {
-    copiarViaTextareaTemporario(texto, finalizarFeedback);
-  }
-}
-
-function copiarViaTextareaTemporario(texto, callback) {
-  const aux = document.createElement('textarea');
-  aux.value = texto;
-  aux.style.position = 'fixed';
-  aux.style.opacity = '0';
-  document.body.appendChild(aux);
-  aux.focus();
-  aux.select();
-  try {
-    document.execCommand('copy');
-    if (callback) callback();
-  } catch (_) {
-    // ignore
-  }
-  document.body.removeChild(aux);
-}
-
-window.copiarChavePix = function () {
-  const el = document.getElementById('textoPixCopiaCola');
-  if (!el) return;
-  copiarTextoComFallback(el.value.trim(), 'btnCopiarPix', '✓ Código Pix Copiado!');
-};
 
 function abrirMeusPedidos() {
   const modal = document.getElementById('modalMeusPedidos');
@@ -2047,6 +1893,13 @@ async function consultarPedidosCliente(e) {
         Total: <strong style="color:var(--primary);">${formatarMoeda(p.valor_total)}</strong>
         ${p.codigo_rastreio ? ` • Rastreio: <strong style="color:#10B981;">${p.codigo_rastreio}</strong>` : ''}
       </div>
+      ${p.link_pagseguro && p.status_pagamento === 'AGUARDANDO' ? `
+        <div style="margin-top:4px;">
+          <a href="${p.link_pagseguro}" target="_blank" rel="noopener" class="btn-secondary" style="display:inline-block; text-decoration:none; font-size:0.76rem; padding:5px 10px;">
+            Concluir Pagamento no PagSeguro ↗
+          </a>
+        </div>
+      ` : ''}
       <div style="font-size:0.78rem; color:#CBD5E1; border-top:1px solid var(--border-subtle); padding-top:6px;">
         ${(p.itens || []).map(it => `${it.quantidade}x ${it.titulo}${it.variacao_nome ? ` (${it.variacao_nome})` : ''}`).join(' • ')}
       </div>
