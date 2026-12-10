@@ -43,6 +43,8 @@
 # 10/12/26: Unificado checkout exclusivamente para PAGSEGURO, adicionada
 #           integração com a API PagBank (/checkouts) via PAGBANK_TOKEN e
 #           criado endpoint POST /api/pagseguro/webhook para baixa automática.
+# 10/12/26: Adicionado cabeçalho User-Agent customizado na chamada HTTP ao
+#           PagBank (/checkouts) para evitar bloqueio WAF Cloudflare Error 1010.
 # ==============================================================================
 
 import hmac
@@ -284,6 +286,7 @@ def criar_checkout_pagbank(
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
             "Accept": "application/json",
+            "User-Agent": "MyDoll-CantinhoDaBoneca/1.0",
         },
         method="POST",
     )

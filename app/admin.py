@@ -39,6 +39,10 @@
 # 07/12/26: Liberadas as rotas públicas /api/acesso/status e /api/acesso/validar
 #           no before_request para permitir validação de acesso da vitrine sem
 #           exigir sessão de login administrativo.
+# 10/12/26: Liberadas todas as rotas públicas do Blueprint loja_bp (/api/*,
+#           exceto /api/imagens-servidor) no before_request para permitir
+#           checkout, cotação de frete, consulta de pedidos e webhook PagBank
+#           sem exigir sessão de login administrativo.
 # ==============================================================================
 
 from io import BytesIO
@@ -358,10 +362,7 @@ def create_app() -> Flask:
     def verificar_seguranca_e_sessao():
         user_agent = request.headers.get("User-Agent", "")
 
-        if request.path.startswith("/api/loja/") or request.path in (
-            "/api/acesso/status",
-            "/api/acesso/validar",
-        ):
+        if request.path.startswith("/api/") and request.path != "/api/imagens-servidor":
             return None
 
         if is_mobile_request(user_agent):
