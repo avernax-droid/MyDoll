@@ -97,6 +97,10 @@ HISTÓRICO DE MODIFICAÇÕES:
               produtos afiliados e alterado o botão do modal de detalhes de
               "← Voltar para a Página Inicial" para "← Voltar" (fechando o modal
               para retornar à tela anterior).
+  - 11/12/26: Implementado controle de navegação via History API (history.pushState
+              e evento popstate) para que o botão Voltar (<) do celular retroceda
+              entre zoom, modais, gaveta do carrinho, catálogo e página inicial
+              antes de encerrar o site.
 ================================================================================
 */
 
@@ -168,6 +172,123 @@ const estado = {
     titulo: ''
   }
 };
+
+// Controle de pilha de navegação SPA para interceptar o botão Voltar (<) do celular
+const pilhaHistoricoSpa = [];
+let ignorarProximoPopstate = 0;
+
+function inicializarHistoricoSpa() {
+  if (!window.history || typeof window.history.replaceState !== 'function') return;
+  try {
+    window.history.replaceState({ mydollSpa: true, nivel: 0, tela: 'inicio' }, '');
+  } catch (_) {
+    // Ambientes sem suporte a History API
+  }
+}
+
+function registrarPassoHistorico(tela, dados = {}) {
+  if (!window.history || typeof window.history.pushState !== 'function') return;
+  if (pilhaHistoricoSpa.length > 0 && pilhaHistoricoSpa[pilhaHistoricoSpa.length - 1].tela === tela) {
+    return;
+  }
+  const nivel = pilhaHistoricoSpa.length + 1;
+  pilhaHistoricoSpa.push({ tela, ...dados });
+  try {
+    window.history.pushState({ mydollSpa: true, nivel, tela, ...dados }, '');
+  } catch (_) {
+    // Fallback silencioso
+  }
+}
+
+function sincronizarVoltarHistorico(qtdPassos = 1) {
+  if (!window.history || typeof window.history.back !== 'function') return;
+  const passos = Math.min(qtdPassos, pilhaHistoricoSpa.length);
+  if (passos <= 0) return;
+  for (let i = 0; i < passos; i++) {
+    pilhaHistoricoSpa.pop();
+  }
+  ignorarProximoPopstate += 1;
+  try {
+    window.history.go(-passos);
+  } catch (_) {
+    ignorarProximoPopstate = Math.max(0, ignorarProximoPopstate - 1);
+  }
+}
+
+function executarFechamentoZoomVisual() {
+  const overlay = document.getElementById('modalZoomImagemOverlay');
+  if (overlay) {
+    overlay.classList.add('hidden');
+    overlay.style.display = 'none';
+  }
+}
+
+function executarFechamentoModalVisual() {
+  executarFechamentoZoomVisual();
+  const modal = document.getElementById('modalProduto');
+  if (modal) modal.classList.add('hidden');
+}
+
+function executarFechamentoCarrinhoVisual() {
+  const drawer = document.getElementById('drawerCarrinho');
+  if (drawer) drawer.classList.add('hidden');
+}
+
+function executarFechamentoCheckoutVisual() {
+  const modal = document.getElementById('modalCheckout');
+  if (modal) modal.classList.add('hidden');
+}
+
+function executarFechamentoMeusPedidosVisual() {
+  const modal = document.getElementById('modalMeusPedidos');
+  if (modal) modal.classList.add('hidden');
+}
+
+window.addEventListener('popstate', () => {
+  if (ignorarProximoPopstate > 0) {
+    ignorarProximoPopstate -= 1;
+    return;
+  }
+
+  if (pilhaHistoricoSpa.length > 0) {
+    pilhaHistoricoSpa.pop();
+  }
+
+  const zoomOverlay = document.getElementById('modalZoomImagemOverlay');
+  if (zoomOverlay && !zoomOverlay.classList.contains('hidden')) {
+    executarFechamentoZoomVisual();
+    return;
+  }
+
+  const modalProd = document.getElementById('modalProduto');
+  if (modalProd && !modalProd.classList.contains('hidden')) {
+    executarFechamentoModalVisual();
+    return;
+  }
+
+  const modalChk = document.getElementById('modalCheckout');
+  if (modalChk && !modalChk.classList.contains('hidden')) {
+    executarFechamentoCheckoutVisual();
+    return;
+  }
+
+  const modalPed = document.getElementById('modalMeusPedidos');
+  if (modalPed && !modalPed.classList.contains('hidden')) {
+    executarFechamentoMeusPedidosVisual();
+    return;
+  }
+
+  const drawerCar = document.getElementById('drawerCarrinho');
+  if (drawerCar && !drawerCar.classList.contains('hidden')) {
+    executarFechamentoCarrinhoVisual();
+    return;
+  }
+
+  if (estado.catalogoAberto) {
+    mostrarTelaOrigens();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+});
 
 function isOrigemHabilitada(origemKey) {
   if (!origemKey) return true;
@@ -413,6 +534,7 @@ async function verificarAcessoVitrine() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  inicializarHistoricoSpa();
   await verificarAcessoVitrine();
   bindEventos();
   habilitarEnterComoTab();
@@ -672,6 +794,7 @@ async function abrirFrenteOrigem(origemKey) {
   estado.filtroCategoria = 'TODAS';
   estado.termoBusca = '';
 
+  registrarPassoHistorico('catalogo', { origem: origemKey });
   atualizarOpcoesCategoriaPorOrigem(origemKey);
 
   const campoBusca = document.getElementById('campoBusca');
@@ -688,10 +811,13 @@ async function abrirFrenteOrigem(origemKey) {
 
 window.voltarPaginaInicial = function (e) {
   if (e) e.preventDefault();
-  fecharModal();
-  fecharCheckout();
-  fecharMeusPedidos();
-  fecharCarrinho();
+  executarFechamentoModalVisual();
+  executarFechamentoCheckoutVisual();
+  executarFechamentoMeusPedidosVisual();
+  executarFechamentoCarrinhoVisual();
+  if (pilhaHistoricoSpa.length > 0) {
+    sincronizarVoltarHistorico(pilhaHistoricoSpa.length);
+  }
   mostrarTelaOrigens();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
@@ -732,6 +858,7 @@ function bindEventos() {
         pararCicloCarrossel();
         estado.catalogoAberto = true;
         estado.origemSelecionada = null;
+        registrarPassoHistorico('catalogo', { origem: 'BUSCA' });
         atualizarOpcoesCategoriaPorOrigem(null);
         const entrada = document.getElementById('vitrineEntradaOrigens');
         const catalogo = document.getElementById('secaoCatalogoProdutos');
@@ -1284,7 +1411,7 @@ window.selecionarVariacao = function (produtoId, tamanho, atualizarModal = false
   estado.variacoesEscolhidas[produtoId] = tamanho;
   renderizarVitrine();
   if (atualizarModal) {
-    abrirDetalhes(produtoId);
+    abrirDetalhes(produtoId, false);
   }
 };
 
@@ -1354,8 +1481,14 @@ window.adicionarCarrinho = function (produtoId) {
   }
 
   salvarCarrinho();
-  fecharModal();
-  abrirCarrinho();
+  executarFechamentoModalVisual();
+  if (pilhaHistoricoSpa.length > 0 && pilhaHistoricoSpa[pilhaHistoricoSpa.length - 1].tela === 'produto') {
+    pilhaHistoricoSpa[pilhaHistoricoSpa.length - 1] = { tela: 'carrinho' };
+    renderizarCarrinho();
+    document.getElementById('drawerCarrinho').classList.remove('hidden');
+  } else {
+    abrirCarrinho();
+  }
 };
 
 function salvarCarrinho() {
@@ -1370,11 +1503,20 @@ function atualizarBadgeCarrinho() {
 
 function abrirCarrinho() {
   renderizarCarrinho();
-  document.getElementById('drawerCarrinho').classList.remove('hidden');
+  const drawer = document.getElementById('drawerCarrinho');
+  if (drawer && drawer.classList.contains('hidden')) {
+    registrarPassoHistorico('carrinho');
+  }
+  if (drawer) drawer.classList.remove('hidden');
 }
 
 function fecharCarrinho() {
-  document.getElementById('drawerCarrinho').classList.add('hidden');
+  const drawer = document.getElementById('drawerCarrinho');
+  const estavaAberto = drawer && !drawer.classList.contains('hidden');
+  executarFechamentoCarrinhoVisual();
+  if (estavaAberto && pilhaHistoricoSpa.length > 0 && pilhaHistoricoSpa[pilhaHistoricoSpa.length - 1].tela === 'carrinho') {
+    sincronizarVoltarHistorico(1);
+  }
 }
 
 function renderizarCarrinho() {
@@ -1601,9 +1743,15 @@ function limparDestaquesErroCheckout() {
 function abrirCheckout() {
   if (estado.carrinho.length === 0) return;
 
-  fecharCarrinho();
+  executarFechamentoCarrinhoVisual();
   const modal = document.getElementById('modalCheckout');
   if (!modal) return;
+
+  if (pilhaHistoricoSpa.length > 0 && pilhaHistoricoSpa[pilhaHistoricoSpa.length - 1].tela === 'carrinho') {
+    pilhaHistoricoSpa[pilhaHistoricoSpa.length - 1] = { tela: 'checkout' };
+  } else if (modal.classList.contains('hidden')) {
+    registrarPassoHistorico('checkout');
+  }
 
   limparDestaquesErroCheckout();
   const erroBox = document.getElementById('checkoutErroBox');
@@ -1627,7 +1775,11 @@ function abrirCheckout() {
 
 function fecharCheckout() {
   const modal = document.getElementById('modalCheckout');
-  if (modal) modal.classList.add('hidden');
+  const estavaAberto = modal && !modal.classList.contains('hidden');
+  executarFechamentoCheckoutVisual();
+  if (estavaAberto && pilhaHistoricoSpa.length > 0 && pilhaHistoricoSpa[pilhaHistoricoSpa.length - 1].tela === 'checkout') {
+    sincronizarVoltarHistorico(1);
+  }
 }
 
 function atualizarResumoCheckout() {
@@ -1870,7 +2022,7 @@ function renderizarConfirmacaoPedido(pedido) {
     </p>
     ${blocoPagamento}
     <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
-      <button type="button" class="btn-secondary" onclick="fecharCheckout(); abrirMeusPedidos();">Acompanhar em Meus Pedidos</button>
+      <button type="button" class="btn-secondary" onclick="executarFechamentoCheckoutVisual(); abrirMeusPedidos();">Acompanhar em Meus Pedidos</button>
       <button type="button" class="btn-primary" onclick="voltarPaginaInicial()">← Voltar para a Página Inicial</button>
     </div>
   `;
@@ -1879,6 +2031,12 @@ function renderizarConfirmacaoPedido(pedido) {
 function abrirMeusPedidos() {
   const modal = document.getElementById('modalMeusPedidos');
   if (!modal) return;
+
+  if (pilhaHistoricoSpa.length > 0 && pilhaHistoricoSpa[pilhaHistoricoSpa.length - 1].tela === 'checkout') {
+    pilhaHistoricoSpa[pilhaHistoricoSpa.length - 1] = { tela: 'pedidos' };
+  } else if (modal.classList.contains('hidden')) {
+    registrarPassoHistorico('pedidos');
+  }
 
   const inputCpf = document.getElementById('buscaPedidoCpf');
   const inputCod = document.getElementById('buscaPedidoCodigo');
@@ -1906,7 +2064,11 @@ function abrirMeusPedidos() {
 
 function fecharMeusPedidos() {
   const modal = document.getElementById('modalMeusPedidos');
-  if (modal) modal.classList.add('hidden');
+  const estavaAberto = modal && !modal.classList.contains('hidden');
+  executarFechamentoMeusPedidosVisual();
+  if (estavaAberto && pilhaHistoricoSpa.length > 0 && pilhaHistoricoSpa[pilhaHistoricoSpa.length - 1].tela === 'pedidos') {
+    sincronizarVoltarHistorico(1);
+  }
 }
 
 async function consultarPedidosCliente(e) {
@@ -2049,6 +2211,7 @@ window.abrirZoomImagemModal = function () {
 
   const srcAtual = fotos[indiceAtual] || fotos[0];
   let overlay = document.getElementById('modalZoomImagemOverlay');
+  const estavaFechado = !overlay || overlay.classList.contains('hidden');
 
   if (!overlay) {
     overlay = document.createElement('div');
@@ -2092,17 +2255,21 @@ window.abrirZoomImagemModal = function () {
   `;
   overlay.classList.remove('hidden');
   overlay.style.display = 'flex';
+  if (estavaFechado) {
+    registrarPassoHistorico('zoom');
+  }
 };
 
 window.fecharZoomImagemModal = function () {
   const overlay = document.getElementById('modalZoomImagemOverlay');
-  if (overlay) {
-    overlay.classList.add('hidden');
-    overlay.style.display = 'none';
+  const estavaAberto = overlay && !overlay.classList.contains('hidden');
+  executarFechamentoZoomVisual();
+  if (estavaAberto && pilhaHistoricoSpa.length > 0 && pilhaHistoricoSpa[pilhaHistoricoSpa.length - 1].tela === 'zoom') {
+    sincronizarVoltarHistorico(1);
   }
 };
 
-window.abrirDetalhes = function (produtoId) {
+window.abrirDetalhes = function (produtoId, registrarHistorico = true) {
   const prod = estado.produtos.find(p => p.id === produtoId);
   if (!prod) return;
 
@@ -2244,10 +2411,30 @@ window.abrirDetalhes = function (produtoId) {
       </div>
     </div>
   `;
-  document.getElementById('modalProduto').classList.remove('hidden');
+
+  const modalEl = document.getElementById('modalProduto');
+  const estavaFechado = modalEl && modalEl.classList.contains('hidden');
+  if (modalEl) modalEl.classList.remove('hidden');
+  if (registrarHistorico && estavaFechado) {
+    registrarPassoHistorico('produto', { id: prod.id });
+  }
 };
 
 function fecharModal() {
-  window.fecharZoomImagemModal();
-  document.getElementById('modalProduto').classList.add('hidden');
+  const modalEl = document.getElementById('modalProduto');
+  const estavaAberto = modalEl && !modalEl.classList.contains('hidden');
+  const temZoomNaPilha = pilhaHistoricoSpa.length > 0 && pilhaHistoricoSpa[pilhaHistoricoSpa.length - 1].tela === 'zoom';
+  executarFechamentoModalVisual();
+
+  if (estavaAberto) {
+    let passos = 0;
+    if (temZoomNaPilha) passos += 1;
+    const idxProd = pilhaHistoricoSpa.length - 1 - passos;
+    if (idxProd >= 0 && pilhaHistoricoSpa[idxProd].tela === 'produto') {
+      passos += 1;
+    }
+    if (passos > 0) {
+      sincronizarVoltarHistorico(passos);
+    }
+  }
 }
