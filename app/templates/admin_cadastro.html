@@ -59,6 +59,10 @@ HISTÓRICO DE ALTERAÇÕES:
 06/12/26: Habilitada seleção múltipla em lote no modal de imagens do servidor e
           corrigido o envio do formulário para não bloquear o POST ao clicar
           em Salvar Alterações.
+11/12/26: Ajustada a lista de categorias do cadastro para exibir Bonecas,
+          Acessórios, Brinquedos e Jogos quando a origem selecionada for
+          Parceiro (AFILIADO), mantendo as categorias originais nas demais
+          origens.
 ==============================================================================
 -->
 <!DOCTYPE html>
@@ -723,9 +727,9 @@ HISTÓRICO DE ALTERAÇÕES:
           </h2>
 
           {% set cat_atual = produto_edicao.categoria if produto_edicao and produto_edicao.categoria else '' %}
-          {% set cat_padroes = ['Acessórios', 'Roupinhas', 'Sapatinhos'] %}
+          {% set cat_padroes = ['Bonecas', 'Acessórios', 'Brinquedos', 'Jogos'] if tipo_selecionado == 'AFILIADO' else ['Acessórios', 'Roupinhas', 'Sapatinhos'] %}
           {% set kits_sub_padroes = ['Maternidade', 'Alimentação', 'Roupinhas'] %}
-          {% set eh_kit = cat_atual.startswith('Kits - ') %}
+          {% set eh_kit = (tipo_selecionado != 'AFILIADO') and cat_atual.startswith('Kits - ') %}
           {% set subkit_atual = cat_atual.replace('Kits - ', '', 1) if eh_kit else '' %}
           {% set eh_legada = cat_atual and (cat_atual not in cat_padroes) and (not eh_kit) %}
 
@@ -752,10 +756,17 @@ HISTÓRICO DE ALTERAÇÕES:
                   <label for="categoria_principal">Categoria *</label>
                   <select id="categoria_principal" required onchange="atualizarCategoriaFinal()">
                     <option value="" {{ 'selected' if not cat_atual else '' }}>-- Selecione --</option>
-                    <option value="Kits" {{ 'selected' if eh_kit else '' }}>Kits</option>
-                    <option value="Acessórios" {{ 'selected' if cat_atual == 'Acessórios' else '' }}>Acessórios</option>
-                    <option value="Roupinhas" {{ 'selected' if cat_atual == 'Roupinhas' else '' }}>Roupinhas</option>
-                    <option value="Sapatinhos" {{ 'selected' if cat_atual == 'Sapatinhos' else '' }}>Sapatinhos</option>
+                    {% if tipo_selecionado == 'AFILIADO' %}
+                      <option value="Bonecas" {{ 'selected' if cat_atual == 'Bonecas' else '' }}>Bonecas</option>
+                      <option value="Acessórios" {{ 'selected' if cat_atual == 'Acessórios' else '' }}>Acessórios</option>
+                      <option value="Brinquedos" {{ 'selected' if cat_atual == 'Brinquedos' else '' }}>Brinquedos</option>
+                      <option value="Jogos" {{ 'selected' if cat_atual == 'Jogos' else '' }}>Jogos</option>
+                    {% else %}
+                      <option value="Kits" {{ 'selected' if eh_kit else '' }}>Kits</option>
+                      <option value="Acessórios" {{ 'selected' if cat_atual == 'Acessórios' else '' }}>Acessórios</option>
+                      <option value="Roupinhas" {{ 'selected' if cat_atual == 'Roupinhas' else '' }}>Roupinhas</option>
+                      <option value="Sapatinhos" {{ 'selected' if cat_atual == 'Sapatinhos' else '' }}>Sapatinhos</option>
+                    {% endif %}
                     {% if eh_legada %}
                       <option value="{{ cat_atual }}" selected>{{ cat_atual }} (atual)</option>
                     {% endif %}

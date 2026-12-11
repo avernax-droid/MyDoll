@@ -262,3 +262,5 @@ C) ATUALIZAÇÃO DESTE DOCUMENTO (readme.txt):
 - Sempre que novos módulos forem criados ou tabelas alteradas, atualizar as seções 5 e 6 rodando:
     cd ~/MyDoll && source venv/bin/activate && python3 scripts/modulos.py && python3 scripts/schema.py
 =================================================================================================================
+
+para executar localmente: cd ~/MyDoll && python3 -m http.server 8080 -d site
