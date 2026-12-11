@@ -82,6 +82,8 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 10/12/26: Removida lógica de Pix EMV/QR Code e unificado checkout
               exclusivamente para PAGSEGURO com botão direto para o link
               gerado pela API PagBank/PagSeguro.
+  - 11/12/26: Alterado texto do botão de ação dos produtos afiliados no
+              modal de detalhes de "Ver na <plataforma>" para "Ver oferta ↗".
 ================================================================================
 */
 
@@ -1956,7 +1958,7 @@ window.abrirDetalhes = function (produtoId) {
   if (prod.origem_tipo === 'AFILIADO') {
     acaoModalHtml = `
       ${!semPreco ? `<div style="font-size:${mobile ? '1.15rem' : '1.35rem'}; font-weight:800;">${formatarMoeda(precoEfetivo)}</div>` : ''}
-      <button type="button" class="btn-secondary btn-full" onclick="abrirAfiliado(${prod.id})">Ver na ${prod.plataforma_afiliado || 'Loja Parceira'} ↗</button>
+      <button type="button" class="btn-secondary btn-full" onclick="abrirAfiliado(${prod.id})">Ver oferta ↗</button>
     `;
   } else if (esgotado || estoqueSelecionado <= 0) {
     acaoModalHtml = `
