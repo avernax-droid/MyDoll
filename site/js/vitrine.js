@@ -101,6 +101,15 @@ HISTÓRICO DE MODIFICAÇÕES:
               e evento popstate) para que o botão Voltar (<) do celular retroceda
               entre zoom, modais, gaveta do carrinho, catálogo e página inicial
               antes de encerrar o site.
+  - 11/12/26: Renomeada frente AFILIADO para "Guia de Compras", exibindo o
+              painel explicativo #guiaComprasIntro antes de listar produtos e
+              liberando a grade após seleção de categoria (com suporte ao botão
+              Voltar do celular para retornar à introdução do Guia de Compras).
+  - 11/12/26: Implementada função voltarTelaAnterior() ligada ao botão
+              #btnPaginaInicial ("← Voltar") para retornar à tela
+              imediatamente anterior (introdução do Guia de Compras quando em
+              categoria filtrada, ou Página Inicial nos demais casos) e
+              removidos listeners dos botões extras de categoria.
 ================================================================================
 */
 
@@ -123,7 +132,7 @@ const ORIGENS_CONFIG = {
     arquivoJson: 'data/produtos_mydoll_dtf.json'
   },
   AFILIADO: {
-    titulo: 'Parceiro',
+    titulo: 'Guia de Compras',
     arquivoJson: 'data/produtos_afiliado.json'
   }
 };
@@ -244,14 +253,26 @@ function executarFechamentoMeusPedidosVisual() {
   if (modal) modal.classList.add('hidden');
 }
 
+function retornarParaIntroGuiaCompras() {
+  estado.filtroCategoria = 'TODAS';
+  estado.termoBusca = '';
+  const selectCat = document.getElementById('selectCategoria');
+  if (selectCat) selectCat.value = 'TODAS';
+  const campoBusca = document.getElementById('campoBusca');
+  if (campoBusca) campoBusca.value = '';
+  renderizarVitrine();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 window.addEventListener('popstate', () => {
   if (ignorarProximoPopstate > 0) {
     ignorarProximoPopstate -= 1;
     return;
   }
 
+  let telaRemovida = null;
   if (pilhaHistoricoSpa.length > 0) {
-    pilhaHistoricoSpa.pop();
+    telaRemovida = pilhaHistoricoSpa.pop();
   }
 
   const zoomOverlay = document.getElementById('modalZoomImagemOverlay');
@@ -281,6 +302,16 @@ window.addEventListener('popstate', () => {
   const drawerCar = document.getElementById('drawerCarrinho');
   if (drawerCar && !drawerCar.classList.contains('hidden')) {
     executarFechamentoCarrinhoVisual();
+    return;
+  }
+
+  if (
+    telaRemovida &&
+    telaRemovida.tela === 'guia_categoria' &&
+    estado.catalogoAberto &&
+    estado.origemSelecionada === 'AFILIADO'
+  ) {
+    retornarParaIntroGuiaCompras();
     return;
   }
 
@@ -327,6 +358,27 @@ function atualizarOpcoesCategoriaPorOrigem(origemKey) {
     ...listaCategorias.map(cat => `<option value="${cat}">${cat}</option>`)
   ].join('');
   selectCat.value = 'TODAS';
+}
+
+function selecionarCategoriaVitrine(categoria) {
+  const selectCat = document.getElementById('selectCategoria');
+  const valorCategoria = categoria || 'TODAS';
+
+  if (
+    estado.origemSelecionada === 'AFILIADO' &&
+    valorCategoria !== 'TODAS' &&
+    estado.filtroCategoria === 'TODAS' &&
+    !estado.termoBusca
+  ) {
+    registrarPassoHistorico('guia_categoria', { categoria: valorCategoria });
+  }
+
+  estado.filtroCategoria = valorCategoria;
+  if (selectCat) {
+    selectCat.value = valorCategoria;
+  }
+  renderizarVitrine();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function isMobileDispositivo() {
@@ -776,8 +828,10 @@ function mostrarTelaOrigens() {
 
   const entrada = document.getElementById('vitrineEntradaOrigens');
   const catalogo = document.getElementById('secaoCatalogoProdutos');
+  const guiaIntro = document.getElementById('guiaComprasIntro');
   if (entrada) entrada.classList.remove('hidden');
   if (catalogo) catalogo.classList.add('hidden');
+  if (guiaIntro) guiaIntro.classList.add('hidden');
 
   const campoBusca = document.getElementById('campoBusca');
   if (campoBusca) campoBusca.value = '';
@@ -822,12 +876,37 @@ window.voltarPaginaInicial = function (e) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
+window.voltarTelaAnterior = function (e) {
+  if (e) e.preventDefault();
+  executarFechamentoModalVisual();
+  executarFechamentoCheckoutVisual();
+  executarFechamentoMeusPedidosVisual();
+  executarFechamentoCarrinhoVisual();
+
+  if (
+    estado.catalogoAberto &&
+    estado.origemSelecionada === 'AFILIADO' &&
+    (estado.filtroCategoria !== 'TODAS' || Boolean(estado.termoBusca))
+  ) {
+    if (
+      pilhaHistoricoSpa.length > 0 &&
+      pilhaHistoricoSpa[pilhaHistoricoSpa.length - 1].tela === 'guia_categoria'
+    ) {
+      sincronizarVoltarHistorico(1);
+    }
+    retornarParaIntroGuiaCompras();
+    return;
+  }
+
+  window.voltarPaginaInicial();
+};
+
 function bindEventos() {
   const brandHome = document.getElementById('brandHome');
   if (brandHome) brandHome.addEventListener('click', window.voltarPaginaInicial);
 
   const btnPaginaInicial = document.getElementById('btnPaginaInicial');
-  if (btnPaginaInicial) btnPaginaInicial.addEventListener('click', window.voltarPaginaInicial);
+  if (btnPaginaInicial) btnPaginaInicial.addEventListener('click', window.voltarTelaAnterior);
 
   const btnContinuarComprando = document.getElementById('btnContinuarComprando');
   if (btnContinuarComprando) btnContinuarComprando.addEventListener('click', window.voltarPaginaInicial);
@@ -843,8 +922,7 @@ function bindEventos() {
   const selectCat = document.getElementById('selectCategoria');
   if (selectCat) {
     selectCat.addEventListener('change', (e) => {
-      estado.filtroCategoria = e.target.value;
-      renderizarVitrine();
+      selecionarCategoriaVitrine(e.target.value);
     });
   }
 
@@ -852,7 +930,18 @@ function bindEventos() {
   if (campoBusca) {
     const atualizarBusca = async () => {
       const novoTermo = normalizarTexto(campoBusca.value);
+      const termoAnterior = estado.termoBusca;
       estado.termoBusca = novoTermo;
+
+      if (
+        estado.catalogoAberto &&
+        estado.origemSelecionada === 'AFILIADO' &&
+        estado.filtroCategoria === 'TODAS' &&
+        !termoAnterior &&
+        novoTermo
+      ) {
+        registrarPassoHistorico('guia_categoria', { busca: novoTermo });
+      }
 
       if (!estado.catalogoAberto && novoTermo) {
         pararCicloCarrossel();
@@ -1186,13 +1275,24 @@ function sanitizarCarrinhoComEstoqueAtual() {
 
 async function carregarProdutosDaOrigem(origemKey) {
   const grid = document.getElementById('gridProdutos');
+  const guiaIntro = document.getElementById('guiaComprasIntro');
   if (origemKey && !isOrigemHabilitada(origemKey)) {
     mostrarTelaOrigens();
     return;
   }
 
-  if (grid) {
-    grid.innerHTML = `<p style="color: var(--text-muted); grid-column: 1 / -1;">Carregando produtos...</p>`;
+  if (origemKey === 'AFILIADO') {
+    if (guiaIntro) guiaIntro.classList.remove('hidden');
+    if (grid) {
+      grid.innerHTML = '';
+      grid.classList.add('hidden');
+    }
+  } else {
+    if (guiaIntro) guiaIntro.classList.add('hidden');
+    if (grid) {
+      grid.classList.remove('hidden');
+      grid.innerHTML = `<p style="color: var(--text-muted); grid-column: 1 / -1;">Carregando produtos...</p>`;
+    }
   }
 
   try {
@@ -1233,7 +1333,7 @@ async function carregarProdutosDaOrigem(origemKey) {
     renderizarVitrine();
   } catch (err) {
     console.error('Erro ao carregar produtos:', err);
-    if (grid) {
+    if (grid && origemKey !== 'AFILIADO') {
       grid.innerHTML = `<p style="color: var(--text-muted); grid-column: 1 / -1;">Catálogo em atualização. Tente novamente em instantes.</p>`;
     }
   }
@@ -1288,15 +1388,22 @@ function obterEstadoCompraProduto(prod) {
 function renderizarVitrine() {
   const grid = document.getElementById('gridProdutos');
   const tituloSecao = document.getElementById('tituloSecao');
+  const guiaIntro = document.getElementById('guiaComprasIntro');
+  const contadorEl = document.getElementById('contadorProdutos');
   const termo = estado.termoBusca;
-  const isParceiro = estado.origemSelecionada === 'AFILIADO';
+  const isGuiaCompras = estado.origemSelecionada === 'AFILIADO';
+  const exibirSomenteIntroGuia = isGuiaCompras && estado.filtroCategoria === 'TODAS' && !termo;
   const nomeOrigem = estado.origemSelecionada && ORIGENS_CONFIG[estado.origemSelecionada]
     ? ORIGENS_CONFIG[estado.origemSelecionada].titulo
     : 'Catálogo de Produtos';
 
+  if (guiaIntro) {
+    guiaIntro.classList.toggle('hidden', !exibirSomenteIntroGuia);
+  }
+
   if (tituloSecao) {
     const headerVitrine = tituloSecao.closest('.vitrine-header');
-    if (isParceiro && estado.filtroCategoria === 'TODAS' && !termo) {
+    if (exibirSomenteIntroGuia) {
       tituloSecao.textContent = '';
       tituloSecao.classList.add('hidden');
       if (headerVitrine) headerVitrine.classList.add('hidden');
@@ -1305,7 +1412,7 @@ function renderizarVitrine() {
       if (headerVitrine) headerVitrine.classList.remove('hidden');
 
       if (estado.filtroCategoria !== 'TODAS') {
-        tituloSecao.textContent = isParceiro
+        tituloSecao.textContent = isGuiaCompras
           ? estado.filtroCategoria
           : `${nomeOrigem} — ${estado.filtroCategoria}`;
       } else if (termo) {
@@ -1315,6 +1422,21 @@ function renderizarVitrine() {
       }
     }
   }
+
+  if (exibirSomenteIntroGuia) {
+    if (contadorEl) {
+      contadorEl.textContent = '';
+      contadorEl.classList.add('hidden');
+    }
+    if (grid) {
+      grid.innerHTML = '';
+      grid.classList.add('hidden');
+    }
+    return;
+  }
+
+  if (contadorEl) contadorEl.classList.remove('hidden');
+  if (grid) grid.classList.remove('hidden');
 
   const filtrados = estado.produtos.filter(p => {
     if (!isOrigemHabilitada(p.origem_tipo)) return false;
@@ -1328,8 +1450,9 @@ function renderizarVitrine() {
     return textoIndexado.includes(termo);
   });
 
-  document.getElementById('contadorProdutos').textContent =
-    `${filtrados.length} ${filtrados.length === 1 ? 'item' : 'itens'}`;
+  if (contadorEl) {
+    contadorEl.textContent = `${filtrados.length} ${filtrados.length === 1 ? 'item' : 'itens'}`;
+  }
 
   if (filtrados.length === 0) {
     grid.innerHTML = `<p style="color: var(--text-muted); grid-column: 1 / -1;">Nenhum produto encontrado para esta seleção ou pesquisa.</p>`;

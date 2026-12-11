@@ -56,6 +56,14 @@ HISTÓRICO DE MODIFICAÇÕES:
                 .badge-pagseguro) para contato via WhatsApp e selo PagSeguro.
   - 10/12/2026: Adicionados estilos .footer-email e .email-icon para o ícone
                 de envelope no rodapé e ampliado .shield-icon para 22x22px.
+  - 11/12/2026: Adicionados estilos do painel explicativo #guiaComprasIntro
+                (.guia-intro-box, .guia-intro-eyebrow, .guia-intro-titulo,
+                .guia-intro-subtitulo, .guia-intro-lista, .guia-intro-cta,
+                .guia-intro-categorias e .guia-cat-btn) com adaptação mobile.
+  - 11/12/2026: Removido estilo .origem-num, alinhado .origem-card-titulo no
+                topo ao lado da lupa com tipografia convidativa e aprimorado
+                destaque visual de #guiaComprasIntro (removendo estilos não
+                utilizados dos botões extras de categoria).
 ================================================================================
 */
 
@@ -378,38 +386,42 @@ body {
 
 .origem-card {
   position: relative;
-  background: var(--bg-card);
+  background: linear-gradient(165deg, #1E232E 0%, #161920 100%);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: 22px;
+  padding: 20px 22px 22px;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 12px;
+  gap: 10px;
   cursor: default;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.origem-card:hover {
+  border-color: rgba(251, 191, 36, 0.55);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
 }
 
 .origem-card.ativo {
   border-color: var(--primary);
-  background: var(--bg-elevated);
+  background: linear-gradient(165deg, #242A37 0%, #191D26 100%);
+  box-shadow: 0 14px 34px rgba(251, 191, 36, 0.14);
 }
 
 .origem-card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-}
-
-.origem-num {
-  font-size: 0.85rem;
-  font-weight: 800;
-  color: var(--text-muted);
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .origem-lupa-btn {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   margin: 0;
   background: transparent;
@@ -437,16 +449,88 @@ body {
 }
 
 .origem-card-titulo {
-  font-size: 1.25rem;
+  font-size: 1.32rem;
   font-weight: 800;
-  color: #FFFFFF;
-  line-height: 1.25;
+  color: var(--primary);
+  letter-spacing: -0.015em;
+  line-height: 1.2;
 }
 
 .origem-card-desc {
-  font-size: 0.88rem;
-  color: var(--text-muted);
-  line-height: 1.5;
+  font-size: 0.93rem;
+  font-weight: 500;
+  color: #E2E8F0;
+  line-height: 1.58;
+  letter-spacing: 0.005em;
+}
+
+/* PAINEL INTRODUTÓRIO DO GUIA DE COMPRAS */
+.guia-intro-box {
+  background: linear-gradient(155deg, #1E2430 0%, #161A22 65%, #1A1815 100%);
+  border: 1px solid rgba(251, 191, 36, 0.38);
+  border-left: 5px solid var(--primary);
+  border-radius: var(--radius-lg);
+  padding: 28px 30px;
+  margin-bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+}
+
+.guia-intro-titulo {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--primary);
+  letter-spacing: -0.015em;
+  line-height: 1.22;
+}
+
+.guia-intro-subtitulo {
+  font-size: 0.98rem;
+  font-weight: 500;
+  color: #F1F5F9;
+  line-height: 1.6;
+  max-width: 840px;
+}
+
+.guia-intro-lista {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.guia-intro-lista li {
+  position: relative;
+  padding-left: 22px;
+  font-size: 0.94rem;
+  color: #CBD5E1;
+  line-height: 1.55;
+}
+
+.guia-intro-lista li::before {
+  content: "✦";
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--primary);
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.guia-intro-lista li strong {
+  color: #FFFFFF;
+  font-weight: 700;
+}
+
+.guia-intro-lista li em {
+  color: var(--primary);
+  font-style: normal;
+  font-weight: 700;
 }
 
 /* BOTÕES */
@@ -1466,12 +1550,34 @@ body {
   }
 
   .origem-card {
-    padding: 16px;
+    padding: 15px 16px 16px;
+  }
+
+  .origem-card-titulo {
+    font-size: 1.15rem;
+  }
+
+  .origem-card-desc {
+    font-size: 0.86rem;
   }
 
   .origem-lupa-btn {
-    width: 42px;
-    height: 42px;
+    width: 38px;
+    height: 38px;
+  }
+
+  .guia-intro-box {
+    padding: 18px 16px;
+    gap: 11px;
+  }
+
+  .guia-intro-titulo {
+    font-size: 1.16rem;
+  }
+
+  .guia-intro-subtitulo,
+  .guia-intro-lista li {
+    font-size: 0.85rem;
   }
 
   .filtros-bar {

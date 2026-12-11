@@ -111,6 +111,17 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 11/12/26: Atualizado versionamento de vitrine.js para (?v=20261211-2) para
               carregar as setas de navegação, lupa de zoom e novo destaque do
               botão "Ver oferta ↗".
+  - 11/12/26: Atualizado versionamento de vitrine.js para (?v=20261211-3) para
+              suporte à navegação SPA com History API (pushState/popstate).
+  - 11/12/26: Renomeada a frente de afiliados de "Parceiro" para "Guia de
+              Compras", adicionado painel explicativo #guiaComprasIntro antes da
+              exibição dos produtos por categoria e atualizado versionamento
+              (style.css?v=20261211-1 e vitrine.js?v=20261211-4).
+  - 11/12/26: Removida numeração dos cartões da tela inicial elevando os
+              títulos ao lado da lupa, refinados textos e visual do painel
+              #guiaComprasIntro (removendo botões extras de categoria),
+              alterado botão "Página Inicial" para "← Voltar" e atualizado
+              versionamento (style.css?v=20261211-2 e vitrine.js?v=20261211-5).
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -123,7 +134,7 @@ HISTÓRICO DE MODIFICAÇÕES:
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261210-2">
+  <link rel="stylesheet" href="css/style.css?v=20261211-2">
 </head>
 <body>
 
@@ -199,12 +210,11 @@ HISTÓRICO DE MODIFICAÇÕES:
         <!-- FRENTE 1: CANTINHO DA BONECA -->
         <article class="origem-card" data-origem="ESTOQUE_PROPRIO">
           <div class="origem-card-top">
-            <span class="origem-num">01</span>
+            <h2 class="origem-card-titulo">Cantinho da Boneca</h2>
             <button type="button" class="origem-lupa-btn" data-origem="ESTOQUE_PROPRIO" aria-label="Abrir Cantinho da Boneca" title="Abrir Cantinho da Boneca">
               <img src="assets/logo/lupa.png" alt="" class="origem-lupa-img">
             </button>
           </div>
-          <h2 class="origem-card-titulo">Cantinho da Boneca</h2>
           <p class="origem-card-desc">
             Roupinhas artesanais, sapatinhos, kits maternidade, kits alimentação e acessórios exclusivos feitos com carinho para bonecas.
           </p>
@@ -213,28 +223,26 @@ HISTÓRICO DE MODIFICAÇÕES:
         <!-- FRENTE 2: ESTAMPA -->
         <article class="origem-card" data-origem="MYDOLL_DTF">
           <div class="origem-card-top">
-            <span class="origem-num">02</span>
+            <h2 class="origem-card-titulo">Estampa</h2>
             <button type="button" class="origem-lupa-btn" data-origem="MYDOLL_DTF" aria-label="Abrir Estampa" title="Abrir Estampa">
               <img src="assets/logo/lupa.png" alt="" class="origem-lupa-img">
             </button>
           </div>
-          <h2 class="origem-card-titulo">Estampa</h2>
           <p class="origem-card-desc">
             Camisetas personalizadas e moda interativa com estampas exclusivas e peças de vestir criativas para brincar e colecionar.
           </p>
         </article>
 
-        <!-- FRENTE 3: PARCEIRO -->
+        <!-- FRENTE 3: GUIA DE COMPRAS -->
         <article class="origem-card" data-origem="AFILIADO">
           <div class="origem-card-top">
-            <span class="origem-num">03</span>
-            <button type="button" class="origem-lupa-btn" data-origem="AFILIADO" aria-label="Abrir Parceiro" title="Abrir Parceiro">
+            <h2 class="origem-card-titulo">Guia de Compras</h2>
+            <button type="button" class="origem-lupa-btn" data-origem="AFILIADO" aria-label="Abrir Guia de Compras" title="Abrir Guia de Compras">
               <img src="assets/logo/lupa.png" alt="" class="origem-lupa-img">
             </button>
           </div>
-          <h2 class="origem-card-titulo">Parceiro</h2>
           <p class="origem-card-desc">
-            Curadoria especial de bonecas e itens selecionados com entrega garantida através dos nossos parceiros oficiais (Mercado Livre, Shopee e Amazon).
+            Seu atalho inteligente para achar bonecas, acessórios, brinquedos e jogos já selecionados nas maiores lojas do país.
           </p>
         </article>
       </div>
@@ -283,12 +291,12 @@ HISTÓRICO DE MODIFICAÇÕES:
     <section class="filtros-bar">
       <div class="container filtros-inner">
         <div class="filtros-left">
-          <button type="button" id="btnPaginaInicial" class="btn-home" title="Voltar para a escolha das 3 frentes">
+          <button type="button" id="btnPaginaInicial" class="btn-home" title="Voltar para a tela anterior">
             <svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-              <polyline points="9 22 9 12 15 12 15 22"></polyline>
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
             </svg>
-            <span>Página Inicial</span>
+            <span>Voltar</span>
           </button>
 
           <div class="filtro-categoria">
@@ -310,6 +318,18 @@ HISTÓRICO DE MODIFICAÇÕES:
 
     <!-- GRADE DE PRODUTOS -->
     <main class="container vitrine-main">
+      <!-- APRESENTAÇÃO DO GUIA DE COMPRAS (EXIBIDA ANTES DE ESCOLHER UMA CATEGORIA) -->
+      <section id="guiaComprasIntro" class="guia-intro-box hidden" aria-labelledby="tituloGuiaComprasIntro">
+        <h2 id="tituloGuiaComprasIntro" class="guia-intro-titulo">Por que usar o Guia de Compras</h2>
+        <p class="guia-intro-subtitulo">
+          Não perca tempo procurando em milhares de anúncios genéricos, pesquisamos e reunimos aqui boas opções pra você acertar na compra
+        </p>
+        <ul class="guia-intro-lista">
+          <li><strong>Selecione a categoria:</strong> confira produtos mais relevantes para a categoria selecionada</li>
+          <li><strong>Compra segura:</strong> ao clicar em <em>“Ver oferta”</em>, você finaliza a compra direto no anúncio oficial (Mercado Livre, Shopee, Amazon,...).</li>
+        </ul>
+      </section>
+
       <div class="vitrine-header" style="flex-wrap: wrap; gap: 10px;">
         <h2 id="tituloSecao" style="font-size:1.35rem; margin:0;">Catálogo de Produtos</h2>
       </div>
@@ -549,6 +569,6 @@ HISTÓRICO DE MODIFICAÇÕES:
     </div>
   </footer>
 
-  <script src="js/vitrine.js?v=20261211-3"></script>
+  <script src="js/vitrine.js?v=20261211-5"></script>
 </body>
 </html>
