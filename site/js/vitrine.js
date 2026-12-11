@@ -84,6 +84,15 @@ HISTÓRICO DE MODIFICAÇÕES:
               gerado pela API PagBank/PagSeguro.
   - 11/12/26: Alterado texto do botão de ação dos produtos afiliados no
               modal de detalhes de "Ver na <plataforma>" para "Ver oferta ↗".
+  - 11/12/26: No modal de detalhes do produto, removida a linha de categoria/SKU,
+              dado destaque principal (btn-primary) ao botão "Ver oferta ↗",
+              reposicionado o aviso legal antes do botão "Ver oferta ↗" e
+              adicionadas setas "←" "→" e lupa de zoom para ampliar as fotos.
+  - 11/12/26: Nos produtos afiliados, removidos selo da plataforma, contador de
+              fotos e texto "Preço em definição" dos cards; ocultado o título
+              "Parceiro" acima da grade; ajustado filtro de categorias para
+              Bonecas, Acessórios, Brinquedos e Jogos; suavizada tipografia do
+              botão "Ver oferta" com ícone de lupa após o texto.
 ================================================================================
 */
 
@@ -111,6 +120,22 @@ const ORIGENS_CONFIG = {
   }
 };
 
+const CATEGORIAS_PADRAO_LOJA = [
+  'Camisetas Interativas',
+  'Kits - Roupinhas',
+  'Acessórios',
+  'Sapatinhos',
+  'Kits - Alimentação',
+  'Kits - Maternidade'
+];
+
+const CATEGORIAS_PARCEIRO = [
+  'Bonecas',
+  'Acessórios',
+  'Brinquedos',
+  'Jogos'
+];
+
 const estado = {
   produtos: [],
   produtosPorOrigem: {},
@@ -132,7 +157,12 @@ const estado = {
   freteSelecionado: null,
   cepCotado: '',
   variacoesEscolhidas: {},
-  ultimoCpfConsultadoCheckout: ''
+  ultimoCpfConsultadoCheckout: '',
+  modalGaleria: {
+    fotos: [],
+    indiceAtual: 0,
+    titulo: ''
+  }
 };
 
 function isOrigemHabilitada(origemKey) {
@@ -157,6 +187,21 @@ function aplicarVisibilidadeCartoesOrigens() {
 
   grid.classList.toggle('cols-2', visiveis === 2);
   grid.classList.toggle('cols-1', visiveis === 1);
+}
+
+function atualizarOpcoesCategoriaPorOrigem(origemKey) {
+  const selectCat = document.getElementById('selectCategoria');
+  if (!selectCat) return;
+
+  const listaCategorias = (origemKey === 'AFILIADO')
+    ? CATEGORIAS_PARCEIRO
+    : CATEGORIAS_PADRAO_LOJA;
+
+  selectCat.innerHTML = [
+    '<option value="TODAS" selected disabled hidden>Categorias</option>',
+    ...listaCategorias.map(cat => `<option value="${cat}">${cat}</option>`)
+  ].join('');
+  selectCat.value = 'TODAS';
 }
 
 function isMobileDispositivo() {
@@ -374,6 +419,33 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 function habilitarEnterComoTab() {
   document.addEventListener('keydown', (e) => {
+    const zoomOverlay = document.getElementById('modalZoomImagemOverlay');
+    const zoomAberto = zoomOverlay && !zoomOverlay.classList.contains('hidden');
+    const modalProd = document.getElementById('modalProduto');
+    const modalProdAberto = modalProd && !modalProd.classList.contains('hidden');
+
+    if (e.key === 'Escape') {
+      if (zoomAberto) {
+        e.preventDefault();
+        window.fecharZoomImagemModal();
+        return;
+      }
+      if (modalProdAberto) {
+        e.preventDefault();
+        fecharModal();
+        return;
+      }
+    }
+
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && (zoomAberto || modalProdAberto)) {
+      const ativoTag = document.activeElement ? document.activeElement.tagName : '';
+      if (ativoTag !== 'INPUT' && ativoTag !== 'TEXTAREA') {
+        e.preventDefault();
+        window.navegarFotoModal(e.key === 'ArrowRight' ? 1 : -1);
+        return;
+      }
+    }
+
     if (e.key !== 'Enter') return;
     const alvo = e.target;
     if (!alvo || !alvo.classList || !alvo.classList.contains('enter-next')) return;
@@ -574,14 +646,12 @@ function mostrarTelaOrigens() {
   estado.termoBusca = '';
 
   aplicarVisibilidadeCartoesOrigens();
+  atualizarOpcoesCategoriaPorOrigem(null);
 
   const entrada = document.getElementById('vitrineEntradaOrigens');
   const catalogo = document.getElementById('secaoCatalogoProdutos');
   if (entrada) entrada.classList.remove('hidden');
   if (catalogo) catalogo.classList.add('hidden');
-
-  const selectCat = document.getElementById('selectCategoria');
-  if (selectCat) selectCat.value = 'TODAS';
 
   const campoBusca = document.getElementById('campoBusca');
   if (campoBusca) campoBusca.value = '';
@@ -598,8 +668,7 @@ async function abrirFrenteOrigem(origemKey) {
   estado.filtroCategoria = 'TODAS';
   estado.termoBusca = '';
 
-  const selectCat = document.getElementById('selectCategoria');
-  if (selectCat) selectCat.value = 'TODAS';
+  atualizarOpcoesCategoriaPorOrigem(origemKey);
 
   const campoBusca = document.getElementById('campoBusca');
   if (campoBusca) campoBusca.value = '';
@@ -659,6 +728,7 @@ function bindEventos() {
         pararCicloCarrossel();
         estado.catalogoAberto = true;
         estado.origemSelecionada = null;
+        atualizarOpcoesCategoriaPorOrigem(null);
         const entrada = document.getElementById('vitrineEntradaOrigens');
         const catalogo = document.getElementById('secaoCatalogoProdutos');
         if (entrada) entrada.classList.add('hidden');
@@ -1088,17 +1158,30 @@ function renderizarVitrine() {
   const grid = document.getElementById('gridProdutos');
   const tituloSecao = document.getElementById('tituloSecao');
   const termo = estado.termoBusca;
+  const isParceiro = estado.origemSelecionada === 'AFILIADO';
   const nomeOrigem = estado.origemSelecionada && ORIGENS_CONFIG[estado.origemSelecionada]
     ? ORIGENS_CONFIG[estado.origemSelecionada].titulo
     : 'Catálogo de Produtos';
 
   if (tituloSecao) {
-    if (estado.filtroCategoria !== 'TODAS') {
-      tituloSecao.textContent = `${nomeOrigem} — ${estado.filtroCategoria}`;
-    } else if (termo) {
-      tituloSecao.textContent = `Resultado da busca: "${termo}"`;
+    const headerVitrine = tituloSecao.closest('.vitrine-header');
+    if (isParceiro && estado.filtroCategoria === 'TODAS' && !termo) {
+      tituloSecao.textContent = '';
+      tituloSecao.classList.add('hidden');
+      if (headerVitrine) headerVitrine.classList.add('hidden');
     } else {
-      tituloSecao.textContent = nomeOrigem;
+      tituloSecao.classList.remove('hidden');
+      if (headerVitrine) headerVitrine.classList.remove('hidden');
+
+      if (estado.filtroCategoria !== 'TODAS') {
+        tituloSecao.textContent = isParceiro
+          ? estado.filtroCategoria
+          : `${nomeOrigem} — ${estado.filtroCategoria}`;
+      } else if (termo) {
+        tituloSecao.textContent = `Resultado da busca: "${termo}"`;
+      } else {
+        tituloSecao.textContent = nomeOrigem;
+      }
     }
   }
 
@@ -1128,12 +1211,13 @@ function renderizarVitrine() {
 function montarCardProduto(prod) {
   const { esgotado, semPreco, varEscolhida, precoEfetivo } = obterEstadoCompraProduto(prod);
   const imgPrincipal = prod.imagem || (prod.imagens && prod.imagens[0]) || 'assets/logo/logo_android.png';
+  const isAfiliado = prod.origem_tipo === 'AFILIADO';
 
   let badgeHtml = '';
   if (prod.origem_tipo === 'MYDOLL_DTF') {
     badgeHtml = `<span class="badge-origem badge-dtf">Personalizável</span>`;
-  } else if (prod.origem_tipo === 'AFILIADO') {
-    badgeHtml = `<span class="badge-origem badge-afiliado">${prod.plataforma_afiliado || 'Parceiro'}</span>`;
+  } else if (isAfiliado) {
+    badgeHtml = '';
   } else {
     badgeHtml = `<span class="badge-origem badge-proprio">${prod.destaque ? '★ Destaque' : 'Pronta Entrega'}</span>`;
   }
@@ -1159,7 +1243,7 @@ function montarCardProduto(prod) {
   if (esgotado) {
     precoHtml = `<div class="card-price" style="color:var(--text-muted); font-size:0.86rem;">Esgotado</div>`;
   } else if (semPreco) {
-    precoHtml = `<div class="card-price consulta">Preço em definição</div>`;
+    precoHtml = isAfiliado ? '' : `<div class="card-price consulta">Preço em definição</div>`;
   } else {
     precoHtml = `<div class="card-price">${formatarMoeda(precoEfetivo)}</div>`;
   }
@@ -1171,7 +1255,7 @@ function montarCardProduto(prod) {
       <div class="card-thumb" onclick="abrirDetalhes(${prod.id})">
         ${badgeHtml}
         <img src="${imgPrincipal}" alt="${prod.titulo}" loading="lazy" style="${esgotado ? 'opacity:0.45;' : ''}">
-        ${qtdFotos > 1 && !esgotado ? `<span style="position:absolute; bottom:6px; right:6px; background:rgba(15,17,21,0.82); color:#FFFFFF; font-size:0.68rem; padding:2px 6px; border-radius:5px; border:1px solid var(--border-subtle);">+${qtdFotos - 1} fotos</span>` : ''}
+        ${!isAfiliado && qtdFotos > 1 && !esgotado ? `<span style="position:absolute; bottom:6px; right:6px; background:rgba(15,17,21,0.82); color:#FFFFFF; font-size:0.68rem; padding:2px 6px; border-radius:5px; border:1px solid var(--border-subtle);">+${qtdFotos - 1} fotos</span>` : ''}
         ${esgotado ? '<div class="badge-esgotado">ESGOTADO</div>' : ''}
       </div>
       <div class="card-body">
@@ -1182,9 +1266,7 @@ function montarCardProduto(prod) {
         <h3 class="card-title" onclick="abrirDetalhes(${prod.id})">${prod.titulo}</h3>
         <div class="card-compat" title="${prod.tamanho_boneca || ''}">${prod.tamanho_boneca || ''}</div>
         ${variacoesHtml}
-        <div class="card-footer">
-          ${precoHtml}
-        </div>
+        ${precoHtml ? `<div class="card-footer">${precoHtml}</div>` : ''}
       </div>
     </article>
   `;
@@ -1909,6 +1991,109 @@ async function consultarPedidosCliente(e) {
   `).join('');
 }
 
+function atualizarVisualFotoModal() {
+  const { fotos, indiceAtual } = estado.modalGaleria;
+  if (!fotos || fotos.length === 0) return;
+
+  const srcAtual = fotos[indiceAtual] || fotos[0];
+  const imgPrincipal = document.getElementById('modalFotoPrincipal');
+  if (imgPrincipal) {
+    imgPrincipal.src = srcAtual;
+  }
+
+  const contadorEl = document.getElementById('modalFotoContador');
+  if (contadorEl && fotos.length > 1) {
+    contadorEl.textContent = `${indiceAtual + 1} / ${fotos.length}`;
+  }
+
+  document.querySelectorAll('.modal-thumb-item').forEach((thumb, idx) => {
+    const ativa = idx === indiceAtual;
+    thumb.style.borderColor = ativa ? 'var(--primary)' : 'var(--border-subtle)';
+    thumb.style.boxShadow = ativa ? '0 0 0 1px var(--primary)' : 'none';
+  });
+
+  const imgZoom = document.getElementById('modalZoomFotoAmpliada');
+  if (imgZoom) {
+    imgZoom.src = srcAtual;
+  }
+  const zoomContadorEl = document.getElementById('modalZoomContador');
+  if (zoomContadorEl && fotos.length > 1) {
+    zoomContadorEl.textContent = `${indiceAtual + 1} / ${fotos.length}`;
+  }
+}
+
+window.selecionarFotoModal = function (indice) {
+  const { fotos } = estado.modalGaleria;
+  if (!fotos || fotos.length === 0) return;
+  estado.modalGaleria.indiceAtual = ((indice % fotos.length) + fotos.length) % fotos.length;
+  atualizarVisualFotoModal();
+};
+
+window.navegarFotoModal = function (delta) {
+  const { fotos, indiceAtual } = estado.modalGaleria;
+  if (!fotos || fotos.length <= 1) return;
+  window.selecionarFotoModal(indiceAtual + delta);
+};
+
+window.abrirZoomImagemModal = function () {
+  const { fotos, indiceAtual, titulo } = estado.modalGaleria;
+  if (!fotos || fotos.length === 0) return;
+
+  const srcAtual = fotos[indiceAtual] || fotos[0];
+  let overlay = document.getElementById('modalZoomImagemOverlay');
+
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'modalZoomImagemOverlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Imagem ampliada');
+    overlay.style.cssText = 'position:fixed; inset:0; z-index:10050; background:rgba(10,12,16,0.95); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; padding:20px;';
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) {
+        window.fecharZoomImagemModal();
+      }
+    });
+    document.body.appendChild(overlay);
+  }
+
+  const temVarias = fotos.length > 1;
+  overlay.innerHTML = `
+    <div style="position:relative; max-width:92vw; max-height:92vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px;">
+      <button type="button" onclick="fecharZoomImagemModal()" aria-label="Fechar zoom" title="Fechar"
+        style="position:fixed; top:16px; right:18px; z-index:10060; width:38px; height:38px; border-radius:50%; border:1px solid var(--border-subtle); background:rgba(24,27,34,0.92); color:#FFFFFF; font-size:1.1rem; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center;">
+        ✕
+      </button>
+      ${temVarias ? `
+        <button type="button" onclick="navegarFotoModal(-1)" aria-label="Imagem anterior" title="Anterior"
+          style="position:fixed; left:16px; top:50%; transform:translateY(-50%); z-index:10060; width:42px; height:42px; border-radius:50%; border:1px solid var(--border-subtle); background:rgba(24,27,34,0.9); color:#FFFFFF; font-size:1.25rem; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center;">
+          ←
+        </button>
+        <button type="button" onclick="navegarFotoModal(1)" aria-label="Próxima imagem" title="Próxima"
+          style="position:fixed; right:16px; top:50%; transform:translateY(-50%); z-index:10060; width:42px; height:42px; border-radius:50%; border:1px solid var(--border-subtle); background:rgba(24,27,34,0.9); color:#FFFFFF; font-size:1.25rem; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center;">
+          →
+        </button>
+      ` : ''}
+      <img id="modalZoomFotoAmpliada" src="${srcAtual}" alt="${titulo}"
+        style="max-width:90vw; max-height:82vh; object-fit:contain; border-radius:14px; border:1px solid var(--border-subtle); background:radial-gradient(circle, #252A36 0%, #14171F 100%); box-shadow:0 24px 60px rgba(0,0,0,0.8);">
+      <div style="display:flex; align-items:center; gap:12px; color:#E2E8F0; font-size:0.84rem;">
+        <span>${titulo}</span>
+        ${temVarias ? `<span id="modalZoomContador" style="color:var(--primary); font-weight:700;">${indiceAtual + 1} / ${fotos.length}</span>` : ''}
+      </div>
+    </div>
+  `;
+  overlay.classList.remove('hidden');
+  overlay.style.display = 'flex';
+};
+
+window.fecharZoomImagemModal = function () {
+  const overlay = document.getElementById('modalZoomImagemOverlay');
+  if (overlay) {
+    overlay.classList.add('hidden');
+    overlay.style.display = 'none';
+  }
+};
+
 window.abrirDetalhes = function (produtoId) {
   const prod = estado.produtos.find(p => p.id === produtoId);
   if (!prod) return;
@@ -1920,16 +2105,49 @@ window.abrirDetalhes = function (produtoId) {
     ? prod.imagens
     : [prod.imagem || 'assets/logo/logo_android.png'];
 
+  estado.modalGaleria = {
+    fotos,
+    indiceAtual: 0,
+    titulo: prod.titulo || ''
+  };
+
+  const temVariasFotos = fotos.length > 1;
   const tamanhoThumb = mobile ? '42px' : '54px';
-  const miniaturasHtml = fotos.length > 1
+  const miniaturasHtml = temVariasFotos
     ? `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:${mobile ? '6px' : '10px'}; justify-content:${mobile ? 'center' : 'flex-start'};">
          ${fotos.map((src, idx) => `
-           <img src="${src}" alt="Foto ${idx + 1}"
-             onclick="document.getElementById('modalFotoPrincipal').src='${src}'"
-             style="width:${tamanhoThumb}; height:${tamanhoThumb}; object-fit:contain; padding:3px; background:radial-gradient(circle, #252A36 0%, #14171F 100%); border-radius:8px; cursor:pointer; border:1px solid var(--border-subtle);">
+           <img src="${src}" alt="Foto ${idx + 1}" class="modal-thumb-item"
+             onclick="selecionarFotoModal(${idx})"
+             style="width:${tamanhoThumb}; height:${tamanhoThumb}; object-fit:contain; padding:3px; background:radial-gradient(circle, #252A36 0%, #14171F 100%); border-radius:8px; cursor:pointer; border:1px solid ${idx === 0 ? 'var(--primary)' : 'var(--border-subtle)'}; ${idx === 0 ? 'box-shadow:0 0 0 1px var(--primary);' : ''}">
          `).join('')}
        </div>`
     : '';
+
+  const controlesImagemHtml = `
+    <button type="button" onclick="abrirZoomImagemModal()" aria-label="Ampliar imagem" title="Ampliar imagem"
+      style="position:absolute; top:10px; right:10px; z-index:3; width:36px; height:36px; border-radius:50%; border:1px solid var(--border-subtle); background:rgba(15,17,21,0.84); color:var(--primary); cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(0,0,0,0.45);">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        <line x1="11" y1="8" x2="11" y2="14"></line>
+        <line x1="8" y1="11" x2="14" y2="11"></line>
+      </svg>
+    </button>
+    ${temVariasFotos ? `
+      <button type="button" onclick="navegarFotoModal(-1)" aria-label="Foto anterior" title="Foto anterior"
+        style="position:absolute; left:10px; top:50%; transform:translateY(-50%); z-index:3; width:34px; height:34px; border-radius:50%; border:1px solid var(--border-subtle); background:rgba(15,17,21,0.84); color:#FFFFFF; font-size:1rem; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(0,0,0,0.45);">
+        ←
+      </button>
+      <button type="button" onclick="navegarFotoModal(1)" aria-label="Próxima foto" title="Próxima foto"
+        style="position:absolute; right:10px; top:50%; transform:translateY(-50%); z-index:3; width:34px; height:34px; border-radius:50%; border:1px solid var(--border-subtle); background:rgba(15,17,21,0.84); color:#FFFFFF; font-size:1rem; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(0,0,0,0.45);">
+        →
+      </button>
+      <span id="modalFotoContador"
+        style="position:absolute; bottom:10px; right:10px; z-index:3; background:rgba(15,17,21,0.84); color:#FFFFFF; font-size:0.72rem; font-weight:700; padding:2px 8px; border-radius:999px; border:1px solid var(--border-subtle);">
+        1 / ${fotos.length}
+      </span>
+    ` : ''}
+  `;
 
   const variacoesModalHtml = (prod.variacoes && prod.variacoes.length > 0)
     ? `<div style="margin-top:2px;">
@@ -1954,23 +2172,38 @@ window.abrirDetalhes = function (produtoId) {
        </div>`
     : '';
 
+  const avisoLegalHtml = prod.aviso_legal
+    ? `<p style="font-size:0.76rem; color:#CBD5E1; line-height:1.4; margin:0 0 4px 0;">${prod.aviso_legal}</p>`
+    : '';
+
   let acaoModalHtml = '';
   if (prod.origem_tipo === 'AFILIADO') {
     acaoModalHtml = `
       ${!semPreco ? `<div style="font-size:${mobile ? '1.15rem' : '1.35rem'}; font-weight:800;">${formatarMoeda(precoEfetivo)}</div>` : ''}
-      <button type="button" class="btn-secondary btn-full" onclick="abrirAfiliado(${prod.id})">Ver oferta ↗</button>
+      ${avisoLegalHtml}
+      <button type="button" class="btn-primary btn-full" onclick="abrirAfiliado(${prod.id})"
+        style="display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:${mobile ? '10px 16px' : '11px 20px'}; font-size:${mobile ? '0.92rem' : '0.96rem'}; font-weight:600; letter-spacing:0.03em; box-shadow:0 6px 18px rgba(251,191,36,0.26);">
+        <span>Ver oferta</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </button>
     `;
   } else if (esgotado || estoqueSelecionado <= 0) {
     acaoModalHtml = `
+      ${avisoLegalHtml}
       <div style="font-size:1rem; font-weight:700; color:#FCA5A5;">Produto Esgotado</div>
       <button type="button" class="btn-primary btn-full" disabled>Esgotado</button>
     `;
   } else if (semPreco) {
     acaoModalHtml = `
+      ${avisoLegalHtml}
       <div style="font-size:0.95rem; font-weight:700; color:var(--primary);">Preço em definição (cadastro em atualização)</div>
     `;
   } else {
     acaoModalHtml = `
+      ${avisoLegalHtml}
       <div style="font-size:${mobile ? '1.18rem' : '1.4rem'}; font-weight:800; color:#FFFFFF;">${formatarMoeda(precoEfetivo)}</div>
       <button type="button" class="btn-primary btn-full" onclick="adicionarCarrinho(${prod.id})">Adicionar ao Carrinho</button>
     `;
@@ -1980,11 +2213,15 @@ window.abrirDetalhes = function (produtoId) {
   box.innerHTML = `
     <div class="produto-modal-grid">
       <div>
-        <img id="modalFotoPrincipal" class="produto-modal-foto" src="${fotos[0]}" alt="${prod.titulo}" style="${esgotado ? 'opacity:0.5;' : ''}">
+        <div style="position:relative; width:100%;">
+          <img id="modalFotoPrincipal" class="produto-modal-foto" src="${fotos[0]}" alt="${prod.titulo}"
+            onclick="abrirZoomImagemModal()" title="Clique para ampliar"
+            style="cursor:zoom-in; ${esgotado ? 'opacity:0.5;' : ''}">
+          ${controlesImagemHtml}
+        </div>
         ${miniaturasHtml}
       </div>
       <div style="display:flex; flex-direction:column; gap:${mobile ? '6px' : '10px'};">
-        <span style="font-size:0.74rem; color:var(--primary); font-weight:700;">${prod.categoria} • SKU ${prod.sku}</span>
         <h2 style="font-size:${mobile ? '1.05rem' : '1.25rem'}; line-height:1.25;">${prod.titulo}</h2>
         ${prod.descricao ? `<p style="color:var(--text-muted); font-size:${mobile ? '0.8rem' : '0.88rem'};">${prod.descricao}</p>` : ''}
         ${prod.tamanho_boneca ? `<p style="font-size:${mobile ? '0.78rem' : '0.84rem'};"><strong>Compatibilidade:</strong> ${prod.tamanho_boneca}</p>` : ''}
@@ -1992,11 +2229,10 @@ window.abrirDetalhes = function (produtoId) {
         ${prod.conteudo_embalagem ? `<p style="font-size:${mobile ? '0.78rem' : '0.84rem'};"><strong>Conteúdo:</strong> ${prod.conteudo_embalagem}</p>` : ''}
         ${variacoesModalHtml}
         ${personalizacaoModalHtml}
-        <div style="margin-top:4px; padding-top:${mobile ? '8px' : '12px'}; border-top:1px solid var(--border-subtle); display:flex; flex-direction:column; gap:6px;">
+        <div style="margin-top:4px; padding-top:${mobile ? '8px' : '12px'}; border-top:1px solid var(--border-subtle); display:flex; flex-direction:column; gap:8px;">
           ${acaoModalHtml}
           <button type="button" class="btn-ghost btn-full" onclick="voltarPaginaInicial()">← Voltar para a Página Inicial</button>
         </div>
-        ${prod.aviso_legal ? `<p style="font-size:0.72rem; color:var(--text-muted);">${prod.aviso_legal}</p>` : ''}
       </div>
     </div>
   `;
@@ -2004,5 +2240,6 @@ window.abrirDetalhes = function (produtoId) {
 };
 
 function fecharModal() {
+  window.fecharZoomImagemModal();
   document.getElementById('modalProduto').classList.add('hidden');
 }
