@@ -93,6 +93,10 @@ HISTÓRICO DE MODIFICAÇÕES:
               "Parceiro" acima da grade; ajustado filtro de categorias para
               Bonecas, Acessórios, Brinquedos e Jogos; suavizada tipografia do
               botão "Ver oferta" com ícone de lupa após o texto.
+  - 11/12/26: Removida a linha de categoria e SKU (.card-meta) dos cards de
+              produtos afiliados e alterado o botão do modal de detalhes de
+              "← Voltar para a Página Inicial" para "← Voltar" (fechando o modal
+              para retornar à tela anterior).
 ================================================================================
 */
 
@@ -1248,6 +1252,13 @@ function montarCardProduto(prod) {
     precoHtml = `<div class="card-price">${formatarMoeda(precoEfetivo)}</div>`;
   }
 
+  const metaHtml = isAfiliado
+    ? ''
+    : `<div class="card-meta">
+         <span>${prod.categoria}</span>
+         <span>SKU: ${prod.sku}</span>
+       </div>`;
+
   const qtdFotos = prod.imagens ? prod.imagens.length : 0;
 
   return `
@@ -1259,10 +1270,7 @@ function montarCardProduto(prod) {
         ${esgotado ? '<div class="badge-esgotado">ESGOTADO</div>' : ''}
       </div>
       <div class="card-body">
-        <div class="card-meta">
-          <span>${prod.categoria}</span>
-          <span>SKU: ${prod.sku}</span>
-        </div>
+        ${metaHtml}
         <h3 class="card-title" onclick="abrirDetalhes(${prod.id})">${prod.titulo}</h3>
         <div class="card-compat" title="${prod.tamanho_boneca || ''}">${prod.tamanho_boneca || ''}</div>
         ${variacoesHtml}
@@ -2231,7 +2239,7 @@ window.abrirDetalhes = function (produtoId) {
         ${personalizacaoModalHtml}
         <div style="margin-top:4px; padding-top:${mobile ? '8px' : '12px'}; border-top:1px solid var(--border-subtle); display:flex; flex-direction:column; gap:8px;">
           ${acaoModalHtml}
-          <button type="button" class="btn-ghost btn-full" onclick="voltarPaginaInicial()">← Voltar para a Página Inicial</button>
+          <button type="button" class="btn-ghost btn-full" onclick="fecharModal()">← Voltar</button>
         </div>
       </div>
     </div>
