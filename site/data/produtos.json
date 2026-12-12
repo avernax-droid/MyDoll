@@ -1,5 +1,5 @@
 {
-  "gerado_em": "2026-12-12 08:32:43",
+  "gerado_em": "2026-12-12 08:40:46",
   "origem_tipo": "AFILIADO",
   "origem_nome": "Guia de Compras",
   "total": 6,
@@ -162,13 +162,14 @@
       "plataforma_afiliado": "MERCADO_LIVRE",
       "link_afiliado": "https://meli.la/2pAP1VX",
       "aviso_legal": "Idade mínima recomendada: crianças a partir de 3 anos.",
-      "imagem": "assets/produtos/mlb64531589-bebe-reborn-boneca-brastoy-silic-1-b8626e.png",
+      "imagem": "assets/produtos/mlb64531589-bebe-reborn-boneca-brastoy-silic-1-ae0547.webp",
       "imagens": [
-        "assets/produtos/mlb64531589-bebe-reborn-boneca-brastoy-silic-1-b8626e.png",
-        "assets/produtos/mlb64531589-bebe-reborn-boneca-brastoy-silic-2-834b57.png",
-        "assets/produtos/mlb64531589-bebe-reborn-boneca-brastoy-silic-3-47a5fd.png",
-        "assets/produtos/mlb64531589-bebe-reborn-boneca-brastoy-silic-5-314db9.png",
-        "assets/produtos/mlb64531589-bebe-reborn-boneca-brastoy-silic-1-a5f4f6.webp"
+        "assets/produtos/mlb64531589-bebe-reborn-boneca-brastoy-silic-1-ae0547.webp",
+        "assets/produtos/mlb64531589-bebe-reborn-boneca-brastoy-silic-2-7b287d.webp",
+        "assets/produtos/mlb64531589-bebe-reborn-boneca-brastoy-silic-3-8170a2.webp",
+        "assets/produtos/mlb64531589-bebe-reborn-boneca-brastoy-silic-4-6637ff.webp",
+        "assets/produtos/mlb64531589-bebe-reborn-boneca-brastoy-silic-5-e0d553.webp",
+        "assets/produtos/mlb64531589-bebe-reborn-boneca-brastoy-silic-6-31b99d.webp"
       ],
       "destaque": false
     },
