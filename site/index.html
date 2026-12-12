@@ -122,6 +122,12 @@ HISTÓRICO DE MODIFICAÇÕES:
               #guiaComprasIntro (removendo botões extras de categoria),
               alterado botão "Página Inicial" para "← Voltar" e atualizado
               versionamento (style.css?v=20261211-2 e vitrine.js?v=20261211-5).
+  - 12/12/26: Simplificado cabeçalho (.topbar) das páginas internas: alterado
+              título para "MyStore", removida linha de e-mail abaixo do título,
+              excluído quadro de busca e atualizado style.css?v=20261212-1.
+  - 12/12/26: Alterado título principal da tela inicial (#tituloEntradaFrentes)
+              de "Cantinho da Boneca" para "MyStore" unificando a marca em
+              todas as páginas e atualizado style.css?v=20261212-2.
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -133,8 +139,8 @@ HISTÓRICO DE MODIFICAÇÕES:
   <link rel="icon" type="image/png" href="assets/logo/logo_android.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261211-2">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=20261212-2">
 </head>
 <body>
 
@@ -184,11 +190,11 @@ HISTÓRICO DE MODIFICAÇÕES:
     <div class="container">
       <div class="apresentador-hero">
         <div class="apresentador-avatar-wrap" id="apresentadorLogoWrap">
-          <img src="assets/logo/logo_android.png" alt="Mascote Cantinho da Boneca" id="apresentadorLogo" class="apresentador-logo">
+          <img src="assets/logo/logo_android.png" alt="Mascote MyStore" id="apresentadorLogo" class="apresentador-logo">
         </div>
 
         <div class="apresentador-dialogo">
-          <h1 id="tituloEntradaFrentes" class="apresentador-titulo-destaque">Cantinho da Boneca</h1>
+          <h1 id="tituloEntradaFrentes" class="apresentador-titulo-destaque">MyStore</h1>
 
           <!-- QUADRO DINÂMICO: EXIBIDO CONTINUAMENTE PARA AS ORIGENS QUE POSSUEM IMAGENS -->
           <div id="carrosselOrigensApresentacao" class="carrossel-apresentacao hidden" aria-live="polite">
@@ -254,21 +260,12 @@ HISTÓRICO DE MODIFICAÇÕES:
     <!-- BARRA SUPERIOR EM DESTAQUE (EXIBIDA NO CATÁLOGO) -->
     <header class="topbar">
       <div class="container topbar-inner">
-        <a href="#inicio" id="brandHome" class="brand" aria-label="Voltar para a página inicial - Cantinho da Boneca" title="Voltar para a página inicial">
-          <img src="assets/logo/logo_android.png" alt="Logo Cantinho da Boneca" class="brand-logo">
+        <a href="#inicio" id="brandHome" class="brand" aria-label="Voltar para a página inicial - MyStore" title="Voltar para a página inicial">
+          <img src="assets/logo/logo_android.png" alt="Logo MyStore" class="brand-logo">
           <div class="brand-text">
-            <span class="brand-title">Cantinho da Boneca</span>
-            <span class="brand-email">cantinhodabonecacdb@gmail.com</span>
+            <span class="brand-title">MyStore</span>
           </div>
         </a>
-
-        <div class="search-box">
-          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input type="search" id="campoBusca" placeholder="Buscar produto, tamanho ou SKU..." autocomplete="off">
-        </div>
 
         <div class="topbar-actions">
           <button type="button" id="btnAbrirCarrinho" class="btn-primary btn-carrinho" aria-label="Abrir carrinho">

@@ -64,6 +64,13 @@ HISTÓRICO DE MODIFICAÇÕES:
                 topo ao lado da lupa com tipografia convidativa e aprimorado
                 destaque visual de #guiaComprasIntro (removendo estilos não
                 utilizados dos botões extras de categoria).
+  - 12/12/2026: Aplicado font-style: italic em .brand-title ("MyStore") e
+                removidos os estilos não utilizados de .brand-email, .search-box
+                e .search-icon na barra superior.
+  - 12/12/2026: Unificada identidade visual de "MyStore" (font-style: italic e
+                cor var(--primary) / #FBBF24) tanto na tela inicial
+                (.apresentador-titulo-destaque) quanto na barra superior
+                interna (.brand-title).
 ================================================================================
 */
 
@@ -134,7 +141,7 @@ body {
   align-items: center;
   gap: 16px;
   text-decoration: none;
-  color: #FFFFFF;
+  color: var(--primary);
   flex-shrink: 0;
   cursor: pointer;
 }
@@ -155,55 +162,12 @@ body {
 }
 
 .brand-title {
-  color: #FFFFFF;
+  color: var(--primary);
   font-weight: 800;
-  font-size: 1.38rem;
+  font-style: italic;
+  font-size: 1.55rem;
   letter-spacing: -0.02em;
   line-height: 1.15;
-}
-
-.brand-email {
-  color: var(--text-muted);
-  font-size: 0.82rem;
-  font-weight: 500;
-  margin-top: 3px;
-}
-
-/* CAMPO DE BUSCA COM ÍCONE LUPA */
-.search-box {
-  position: relative;
-  flex: 1;
-  max-width: 440px;
-}
-
-.search-icon {
-  position: absolute;
-  left: 13px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 17px;
-  height: 17px;
-  color: var(--text-muted);
-  pointer-events: none;
-}
-
-.search-box input {
-  width: 100%;
-  background: var(--bg-main);
-  border: 1px solid var(--border-subtle);
-  color: #FFFFFF;
-  padding: 9px 14px 9px 38px;
-  border-radius: var(--radius-sm);
-  font-size: 0.9rem;
-  outline: none;
-}
-
-.search-box input:focus {
-  border-color: var(--primary);
-}
-
-.search-box:focus-within .search-icon {
-  color: var(--primary);
 }
 
 .topbar-actions {
@@ -259,6 +223,7 @@ body {
 .apresentador-titulo-destaque {
   font-size: 2rem;
   font-weight: 800;
+  font-style: italic;
   color: var(--primary);
   letter-spacing: -0.02em;
   line-height: 1.15;
@@ -1448,13 +1413,9 @@ body {
   }
 
   .brand-title {
-    font-size: 0.98rem;
+    font-size: 1.15rem;
     line-height: 1.1;
     white-space: nowrap;
-  }
-
-  .brand-email {
-    display: none;
   }
 
   .topbar-actions {
@@ -1485,17 +1446,6 @@ body {
   .badge-count {
     font-size: 0.7rem;
     padding: 1px 6px;
-  }
-
-  .search-box {
-    order: 3;
-    max-width: 100%;
-    flex-basis: 100%;
-  }
-
-  .search-box input {
-    padding: 7px 12px 7px 34px;
-    font-size: 0.84rem;
   }
 
   .vitrine-entrada {

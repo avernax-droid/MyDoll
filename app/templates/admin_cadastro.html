@@ -63,6 +63,10 @@ HISTÓRICO DE ALTERAÇÕES:
           Acessórios, Brinquedos e Jogos quando a origem selecionada for
           Parceiro (AFILIADO), mantendo as categorias originais nas demais
           origens.
+12/12/26: Adicionada opção individual "Remover fundo (transparente)" por
+          imagem selecionada (tanto em "Selecionar Imagens" quanto em
+          "Escolher do Servidor"), desmarcada por padrão em AFILIADO para
+          preservar fotos ambientadas e marcada nas demais origens.
 ==============================================================================
 -->
 <!DOCTYPE html>
@@ -376,7 +380,7 @@ HISTÓRICO DE ALTERAÇÕES:
     }
     .galeria-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
       gap: 0.75rem;
     }
     .galeria-card {
@@ -456,7 +460,7 @@ HISTÓRICO DE ALTERAÇÕES:
       display: flex;
       align-items: center;
       gap: 0.35rem;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       color: var(--text);
       font-weight: 500;
       margin: 0;
@@ -464,6 +468,9 @@ HISTÓRICO DE ALTERAÇÕES:
     }
     .galeria-controles label.lbl-remover {
       color: #fca5a5;
+    }
+    .galeria-controles label.lbl-transp {
+      color: #fde68a;
     }
     .badge-capa {
       font-size: 0.68rem;
@@ -1076,8 +1083,12 @@ HISTÓRICO DE ALTERAÇÕES:
   })();
 
   const modoAtual = "{{ modo }}";
+  const origemAtual = "{{ tipo_selecionado }}";
+  const removerFundoPadrao = (origemAtual !== "AFILIADO");
   let estadoInicialForm = "";
   const imagensServidorEscolhidas = [];
+  const transparenciaArquivosMap = new Map();
+  const transparenciaServidorMap = new Map();
   const selecaoTemporariaModal = new Set();
 
   function capturarEstadoFormulario() {
@@ -1098,9 +1109,15 @@ HISTÓRICO DE ALTERAÇÕES:
       }
     });
 
-    const nomesNovasImagens = Array.from(filaNovosArquivos.files).map(f => f.name).join("|");
+    const nomesNovasImagens = Array.from(filaNovosArquivos.files)
+      .map(f => `${f.name}:${transparenciaArquivosMap.get(f.name) ? 1 : 0}`)
+      .join("|");
     entradas.push("novas_imagens=" + nomesNovasImagens);
-    entradas.push("servidor_imagens=" + imagensServidorEscolhidas.join("|"));
+
+    const nomesServidorImagens = imagensServidorEscolhidas
+      .map(nome => `${nome}:${transparenciaServidorMap.get(nome) ? 1 : 0}`)
+      .join("|");
+    entradas.push("servidor_imagens=" + nomesServidorImagens);
 
     return entradas.join("&");
   }
@@ -1195,6 +1212,9 @@ HISTÓRICO DE ALTERAÇÕES:
         if (!nomesExistentesFila.has(file.name)) {
           filaNovosArquivos.items.add(file);
           nomesExistentesFila.add(file.name);
+          if (!transparenciaArquivosMap.has(file.name)) {
+            transparenciaArquivosMap.set(file.name, removerFundoPadrao);
+          }
         }
       });
     }
@@ -1209,6 +1229,8 @@ HISTÓRICO DE ALTERAÇÕES:
     Array.from(filaNovosArquivos.files).forEach((file, idx) => {
       if (idx !== indice) {
         novaTransferencia.items.add(file);
+      } else {
+        transparenciaArquivosMap.delete(file.name);
       }
     });
     filaNovosArquivos.items.clear();
@@ -1256,6 +1278,9 @@ HISTÓRICO DE ALTERAÇÕES:
     selecaoTemporariaModal.forEach(nomeArquivo => {
       if (!imagensServidorEscolhidas.includes(nomeArquivo)) {
         imagensServidorEscolhidas.push(nomeArquivo);
+        if (!transparenciaServidorMap.has(nomeArquivo)) {
+          transparenciaServidorMap.set(nomeArquivo, removerFundoPadrao);
+        }
       }
     });
     selecaoTemporariaModal.clear();
@@ -1270,6 +1295,7 @@ HISTÓRICO DE ALTERAÇÕES:
     if (idx !== -1) {
       imagensServidorEscolhidas.splice(idx, 1);
     }
+    transparenciaServidorMap.delete(nomeArquivo);
     sincronizarInputsServidor();
     renderizarPreviewsNovas();
     verificarAlteracoesFormulario();
@@ -1279,12 +1305,27 @@ HISTÓRICO DE ALTERAÇÕES:
     const container = document.getElementById("inputsServidorSelecionadas");
     if (!container) return;
     container.innerHTML = "";
+
     imagensServidorEscolhidas.forEach(nome => {
       const inp = document.createElement("input");
       inp.type = "hidden";
       inp.name = "imagens_servidor_selecionadas";
       inp.value = nome;
       container.appendChild(inp);
+
+      const inpFlag = document.createElement("input");
+      inpFlag.type = "hidden";
+      inpFlag.name = "remover_fundo_servidor";
+      inpFlag.value = transparenciaServidorMap.get(nome) ? "1" : "0";
+      container.appendChild(inpFlag);
+    });
+
+    Array.from(filaNovosArquivos.files).forEach(file => {
+      const inpFlagArq = document.createElement("input");
+      inpFlagArq.type = "hidden";
+      inpFlagArq.name = "remover_fundo_arquivos";
+      inpFlagArq.value = transparenciaArquivosMap.get(file.name) ? "1" : "0";
+      container.appendChild(inpFlagArq);
     });
   }
 
@@ -1371,6 +1412,29 @@ HISTÓRICO DE ALTERAÇÕES:
     }
   }
 
+  function criarControleTransparencia(marcado, onChangeCallback) {
+    const controles = document.createElement("div");
+    controles.className = "galeria-controles";
+
+    const lbl = document.createElement("label");
+    lbl.className = "lbl-transp";
+    lbl.title = "Marque para recortar o fundo com transparência (PNG). Desmarque para manter o cenário original.";
+
+    const chk = document.createElement("input");
+    chk.type = "checkbox";
+    chk.checked = Boolean(marcado);
+    chk.onchange = () => {
+      onChangeCallback(chk.checked);
+      sincronizarInputsServidor();
+      verificarAlteracoesFormulario();
+    };
+
+    lbl.appendChild(chk);
+    lbl.appendChild(document.createTextNode("Remover fundo (transparente)"));
+    controles.appendChild(lbl);
+    return controles;
+  }
+
   function renderizarPreviewsNovas() {
     const blocoNovas = document.getElementById("blocoNovasPreviews");
     const gridNovas = document.getElementById("galeriaNovas");
@@ -1378,6 +1442,7 @@ HISTÓRICO DE ALTERAÇÕES:
     const msgVazia = document.getElementById("mensagemGaleriaVazia");
     const temSalvas = Boolean(document.getElementById("galeriaSalvas"));
 
+    sincronizarInputsServidor();
     gridNovas.innerHTML = "";
     const arquivos = Array.from(filaNovosArquivos.files);
     const totalSelecionadas = arquivos.length + imagensServidorEscolhidas.length;
@@ -1422,10 +1487,20 @@ HISTÓRICO DE ALTERAÇÕES:
         nome.title = file.name;
         nome.innerText = file.name;
 
+        const marcadoAtual = transparenciaArquivosMap.has(file.name)
+          ? transparenciaArquivosMap.get(file.name)
+          : removerFundoPadrao;
+        transparenciaArquivosMap.set(file.name, marcadoAtual);
+
+        const controles = criarControleTransparencia(marcadoAtual, (novoVal) => {
+          transparenciaArquivosMap.set(file.name, novoVal);
+        });
+
         card.appendChild(btnX);
         card.appendChild(badge);
         card.appendChild(img);
         card.appendChild(nome);
+        card.appendChild(controles);
         gridNovas.appendChild(card);
 
         const leitor = new FileReader();
@@ -1462,10 +1537,20 @@ HISTÓRICO DE ALTERAÇÕES:
         nome.title = nomeSrv;
         nome.innerText = nomeSrv;
 
+        const marcadoSrv = transparenciaServidorMap.has(nomeSrv)
+          ? transparenciaServidorMap.get(nomeSrv)
+          : removerFundoPadrao;
+        transparenciaServidorMap.set(nomeSrv, marcadoSrv);
+
+        const controles = criarControleTransparencia(marcadoSrv, (novoVal) => {
+          transparenciaServidorMap.set(nomeSrv, novoVal);
+        });
+
         card.appendChild(btnX);
         card.appendChild(badge);
         card.appendChild(img);
         card.appendChild(nome);
+        card.appendChild(controles);
         gridNovas.appendChild(card);
       });
     } else {
@@ -1490,6 +1575,7 @@ HISTÓRICO DE ALTERAÇÕES:
 
     formProduto.addEventListener("submit", function(e) {
       atualizarCategoriaFinal();
+      sincronizarInputsServidor();
       const campoCat = document.getElementById("categoria");
       if (campoCat && !campoCat.value) {
         e.preventDefault();

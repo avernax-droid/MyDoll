@@ -21,6 +21,8 @@ OBJETIVO: Memória técnica e operacional do projeto para continuidade entre ses
 - CABEÇALHO OBRIGATÓRIO: Todos os módulos criados ou atualizados devem conter obrigatoriamente o cabeçalho
   padronizado no topo do arquivo, com Data de Criação, Título, Função e Histórico de Alterações atualizados:
 
+- Sempre que reiniciar um chat DESCARTAR todos os anexos, fontes, scripts, templates... que tenham sido usados no último chat.
+
   # ==============================================================================
   # PROJETO: <nome do projeto>
   # MÓDULO: <nome do modulo>

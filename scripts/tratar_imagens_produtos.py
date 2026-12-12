@@ -8,15 +8,23 @@ DATA CRIAÇÃO: 03/12/2026
 DESCRIÇÃO: Processa em lote as imagens dos produtos cadastrados:
            1. Faz backup completo de app/static/assets/produtos/ em
               backup_imagens_originais/<timestamp>/.
-           2. Remove o fundo via rembg gerando PNG com transparência real.
-           3. Aplica auto-crop (recorte das bordas transparentes vazias),
+           2. Ignora automaticamente imagens vinculadas a produtos AFILIADO
+              (Guia de Compras) para não destruir fotos ambientadas, salvo
+              quando executado com --incluir-afiliados.
+           3. Remove o fundo via rembg (isnet-general-use/u2net com
+              alpha_matting) gerando PNG com transparência real.
+           4. Aplica auto-crop (recorte das bordas transparentes vazias),
               redimensiona para no máximo 1000x1000 px e aprimora nitidez/contraste.
-           4. Salva o .png otimizado na pasta mestre do backoffice e espelha em
+           5. Salva o .png otimizado na pasta mestre do backoffice e espelha em
               site/assets/produtos/, removendo os .jpeg/.jpg antigos.
-           5. Atualiza os nomes de arquivo nas tabelas produtos.imagem_principal
+           6. Atualiza os nomes de arquivo nas tabelas produtos.imagem_principal
               e produto_imagens.arquivo no MySQL (mydoll_db).
 HISTÓRICO DE MODIFICAÇÕES:
   - 03/12/2026: Criação inicial para tratamento visual em lote das fotos.
+  - 12/12/2026: Ignora automaticamente arquivos de produtos AFILIADO por
+                padrão (adicionado parâmetro --incluir-afiliados), aplica
+                modelo isnet-general-use com alpha_matting suave e ajusta
+                porta padrão do MySQL para 3307.
 ================================================================================
 """
 
@@ -45,13 +53,48 @@ TAMANHO_MAXIMO = 1000  # px no maior lado
 def conectar_mysql():
     load_dotenv(PROJECT_ROOT / ".env")
     return mysql.connector.connect(
-        host=os.getenv("DB_HOST", "localhost"),
-        port=int(os.getenv("DB_PORT", "3306")),
+        host=os.getenv("DB_HOST", "127.0.0.1"),
+        port=int(os.getenv("DB_PORT", "3307")),
         user=os.getenv("DB_USER", "root"),
         password=os.getenv("DB_PASSWORD", ""),
         database=os.getenv("DB_NAME", "mydoll_db"),
         charset="utf8mb4",
     )
+
+
+def obter_arquivos_afiliados() -> set[str]:
+    """Retorna os nomes de arquivos vinculados a produtos de origem AFILIADO."""
+    conn = conectar_mysql()
+    cursor = conn.cursor()
+    arquivos_afiliados: set[str] = set()
+    try:
+        cursor.execute(
+            """
+            SELECT imagem_principal
+            FROM produtos
+            WHERE origem_tipo = 'AFILIADO' AND imagem_principal IS NOT NULL AND imagem_principal != ''
+            """
+        )
+        for (arq,) in cursor.fetchall():
+            if arq:
+                arquivos_afiliados.add(arq.strip())
+
+        cursor.execute(
+            """
+            SELECT pi.arquivo
+            FROM produto_imagens pi
+            INNER JOIN produtos p ON p.id = pi.produto_id
+            WHERE p.origem_tipo = 'AFILIADO' AND pi.arquivo IS NOT NULL AND pi.arquivo != ''
+            """
+        )
+        for (arq,) in cursor.fetchall():
+            if arq:
+                arquivos_afiliados.add(arq.strip())
+    finally:
+        cursor.close()
+        conn.close()
+
+    return arquivos_afiliados
 
 
 def criar_backup() -> Path:
@@ -65,6 +108,32 @@ def criar_backup() -> Path:
 
     print(f"[BACKUP] {len(arquivos)} arquivo(s) salvos em: {destino_backup}")
     return destino_backup
+
+
+def carregar_sessao_rembg():
+    for modelo in ("isnet-general-use", "u2net"):
+        try:
+            sessao = new_session(modelo)
+            print(f"[INFO] Modelo rembg carregado: {modelo}")
+            return sessao
+        except Exception:
+            continue
+    raise RuntimeError("Não foi possível inicializar nenhum modelo do rembg.")
+
+
+def remover_fundo_suave(buf_png_bytes: bytes, sessao_rembg) -> Image.Image:
+    try:
+        saida_bytes = remove(
+            buf_png_bytes,
+            session=sessao_rembg,
+            alpha_matting=True,
+            alpha_matting_foreground_threshold=240,
+            alpha_matting_background_threshold=15,
+            alpha_matting_erode_size=5,
+        )
+    except Exception:
+        saida_bytes = remove(buf_png_bytes, session=sessao_rembg)
+    return Image.open(BytesIO(saida_bytes)).convert("RGBA")
 
 
 def recortar_bordas_transparentes(img_rgba: Image.Image, margem_pct: float = 0.04) -> Image.Image:
@@ -116,9 +185,7 @@ def processar_arquivo(caminho_origem: Path, sessao_rembg) -> str:
         buf_entrada = BytesIO()
         img_corrigida.save(buf_entrada, format="PNG")
 
-    saida_bytes = remove(buf_entrada.getvalue(), session=sessao_rembg)
-    img_sem_fundo = Image.open(BytesIO(saida_bytes)).convert("RGBA")
-
+    img_sem_fundo = remover_fundo_suave(buf_entrada.getvalue(), sessao_rembg)
     img_recortada = recortar_bordas_transparentes(img_sem_fundo, margem_pct=0.04)
 
     if max(img_recortada.size) > TAMANHO_MAXIMO:
@@ -182,6 +249,8 @@ def atualizar_banco(mapa_nomes: dict[str, str]):
 
 
 def main():
+    incluir_afiliados = "--incluir-afiliados" in sys.argv[1:]
+
     if not PASTA_MESTRE.exists():
         print(f"Pasta não encontrada: {PASTA_MESTRE}")
         sys.exit(1)
@@ -189,17 +258,26 @@ def main():
     PASTA_SITE.mkdir(parents=True, exist_ok=True)
     criar_backup()
 
+    ignorados_afiliados = set() if incluir_afiliados else obter_arquivos_afiliados()
+    if ignorados_afiliados:
+        print(
+            f"[INFO] {len(ignorados_afiliados)} arquivo(s) de produtos AFILIADO serão "
+            f"preservados sem remoção de fundo (use --incluir-afiliados para forçar)."
+        )
+
     arquivos = sorted(
         p for p in PASTA_MESTRE.iterdir()
-        if p.is_file() and p.suffix.lower() in EXTENSOES_SUPORTADAS
+        if p.is_file()
+        and p.suffix.lower() in EXTENSOES_SUPORTADAS
+        and p.name not in ignorados_afiliados
     )
 
     if not arquivos:
-        print("Nenhuma imagem encontrada para processar.")
+        print("Nenhuma imagem elegante para processar.")
         return
 
-    print(f"[INFO] Carregando modelo rembg (u2net) para processar {len(arquivos)} imagem(ns)...")
-    sessao = new_session("u2net")
+    print(f"[INFO] Preparando processamento de {len(arquivos)} imagem(ns)...")
+    sessao = carregar_sessao_rembg()
 
     mapa_nomes: dict[str, str] = {}
     for idx, arq in enumerate(arquivos, start=1):

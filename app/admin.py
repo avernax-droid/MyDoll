@@ -43,6 +43,11 @@
 #           exceto /api/imagens-servidor) no before_request para permitir
 #           checkout, cotação de frete, consulta de pedidos e webhook PagBank
 #           sem exigir sessão de login administrativo.
+# 12/12/26: Adicionado suporte ao parâmetro individual remover_fundo no upload e
+#           na escolha de imagens do servidor (preservando cenário original
+#           quando desmarcado e aplicando recorte com alpha_matting e modelo
+#           isnet-general-use/u2net quando marcado); atualizado ORIGENS_MAP
+#           de AFILIADO para "Guia de Compras".
 # ==============================================================================
 
 from io import BytesIO
@@ -85,7 +90,7 @@ ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 ORIGENS_MAP = {
     "ESTOQUE_PROPRIO": "Cantinho da Boneca",
     "MYDOLL_DTF": "Estampa",
-    "AFILIADO": "Parceiro",
+    "AFILIADO": "Guia de Compras",
 }
 TIPOS_VALIDOS = set(ORIGENS_MAP.keys())
 TAMANHOS_PADRAO = [
@@ -162,8 +167,29 @@ def _obter_sessao_rembg():
     if rembg_new_session is None:
         return None
     if _REMBG_SESSAO is None:
-        _REMBG_SESSAO = rembg_new_session("u2net")
+        for modelo in ("isnet-general-use", "u2net"):
+            try:
+                _REMBG_SESSAO = rembg_new_session(modelo)
+                break
+            except Exception:
+                continue
     return _REMBG_SESSAO
+
+
+def _remover_fundo_com_suavizacao(buf_png_bytes: bytes) -> Image.Image:
+    sessao = _obter_sessao_rembg()
+    try:
+        saida_bytes = rembg_remove(
+            buf_png_bytes,
+            session=sessao,
+            alpha_matting=True,
+            alpha_matting_foreground_threshold=240,
+            alpha_matting_background_threshold=15,
+            alpha_matting_erode_size=5,
+        )
+    except Exception:
+        saida_bytes = rembg_remove(buf_png_bytes, session=sessao)
+    return Image.open(BytesIO(saida_bytes)).convert("RGBA")
 
 
 def _recortar_bordas_transparentes(img_rgba: Image.Image, margem_pct: float = 0.04) -> Image.Image:
@@ -192,12 +218,85 @@ def _melhorar_qualidade_rgba(img_rgba: Image.Image) -> Image.Image:
     return Image.merge("RGBA", (r2, g2, b2, a))
 
 
+def _melhorar_qualidade_rgb(img_rgb: Image.Image) -> Image.Image:
+    rgb = ImageEnhance.Contrast(img_rgb).enhance(1.04)
+    rgb = ImageEnhance.Color(rgb).enhance(1.04)
+    rgb = ImageEnhance.Sharpness(rgb).enhance(1.12)
+    return rgb
+
+
 def _gerar_nome_isolado_sku(sku: str, titulo: str, indice: int, extensao: str = "png") -> str:
     sku_slug = slugify(sku or "sem-sku")[:24]
     titulo_slug = slugify(titulo or "produto")[:32]
     sufixo_unico = uuid.uuid4().hex[:6]
     ext_limpa = (extensao or "png").lstrip(".").lower()
     return secure_filename(f"{sku_slug}-{titulo_slug}-{indice}-{sufixo_unico}.{ext_limpa}")
+
+
+def _processar_imagem_pil_e_salvar(
+    img_raw: Image.Image,
+    ext_original: str,
+    sku: str,
+    titulo: str,
+    indice: int,
+    pasta_mestre: str,
+    pasta_site: str,
+    remover_fundo: bool = True,
+) -> str:
+    img_corrigida = ImageOps.exif_transpose(img_raw)
+
+    if remover_fundo:
+        nome_final = _gerar_nome_isolado_sku(sku, titulo, indice, "png")
+        destino_mestre = os.path.join(pasta_mestre, nome_final)
+        destino_site = os.path.join(pasta_site, nome_final)
+
+        if max(img_corrigida.size) > 1600:
+            img_corrigida.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
+
+        if rembg_remove is not None:
+            buf_entrada = BytesIO()
+            img_corrigida.convert("RGB").save(buf_entrada, format="PNG")
+            img_rgba = _remover_fundo_com_suavizacao(buf_entrada.getvalue())
+        else:
+            img_rgba = img_corrigida.convert("RGBA")
+
+        img_recortada = _recortar_bordas_transparentes(img_rgba, margem_pct=0.04)
+        if max(img_recortada.size) > TAMANHO_MAXIMO_IMAGEM:
+            img_recortada.thumbnail(
+                (TAMANHO_MAXIMO_IMAGEM, TAMANHO_MAXIMO_IMAGEM),
+                Image.Resampling.LANCZOS,
+            )
+
+        img_final = _melhorar_qualidade_rgba(img_recortada)
+        img_final.save(destino_mestre, format="PNG", optimize=True)
+        shutil.copy2(destino_mestre, destino_site)
+        return nome_final
+
+    # Preserva cenário/fundo original, padronizando resolução e nitidez
+    ext_segura = ext_original if ext_original in {"png", "jpg", "jpeg", "webp"} else "jpg"
+    nome_final = _gerar_nome_isolado_sku(sku, titulo, indice, ext_segura)
+    destino_mestre = os.path.join(pasta_mestre, nome_final)
+    destino_site = os.path.join(pasta_site, nome_final)
+
+    if max(img_corrigida.size) > TAMANHO_MAXIMO_IMAGEM:
+        img_corrigida.thumbnail(
+            (TAMANHO_MAXIMO_IMAGEM, TAMANHO_MAXIMO_IMAGEM),
+            Image.Resampling.LANCZOS,
+        )
+
+    if ext_segura == "png":
+        img_rgba = img_corrigida.convert("RGBA")
+        img_final = _melhorar_qualidade_rgba(img_rgba)
+        img_final.save(destino_mestre, format="PNG", optimize=True)
+    elif ext_segura == "webp":
+        img_rgb = _melhorar_qualidade_rgb(img_corrigida.convert("RGB"))
+        img_rgb.save(destino_mestre, format="WEBP", quality=92, method=6)
+    else:
+        img_rgb = _melhorar_qualidade_rgb(img_corrigida.convert("RGB"))
+        img_rgb.save(destino_mestre, format="JPEG", quality=92, optimize=True)
+
+    shutil.copy2(destino_mestre, destino_site)
+    return nome_final
 
 
 def tratar_e_salvar_imagem_isolada(
@@ -207,38 +306,26 @@ def tratar_e_salvar_imagem_isolada(
     indice: int,
     pasta_mestre: str,
     pasta_site: str,
+    remover_fundo: bool = True,
 ) -> str:
-    """Trata a imagem enviada e salva um .png isolado por SKU na pasta mestre e na vitrine."""
-    nome_final = _gerar_nome_isolado_sku(sku, titulo, indice, "png")
-    destino_mestre = os.path.join(pasta_mestre, nome_final)
-    destino_site = os.path.join(pasta_site, nome_final)
-
+    """Trata a imagem enviada (com ou sem transparência) e salva isolada por SKU."""
+    ext_original = (
+        arquivo_upload.filename.rsplit(".", 1)[1].lower()
+        if arquivo_upload.filename and "." in arquivo_upload.filename
+        else "jpg"
+    )
     arquivo_upload.stream.seek(0)
     with Image.open(arquivo_upload.stream) as img_raw:
-        img_corrigida = ImageOps.exif_transpose(img_raw)
-        if max(img_corrigida.size) > 1600:
-            img_corrigida.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
-
-        if rembg_remove is not None:
-            buf_entrada = BytesIO()
-            img_corrigida.convert("RGB").save(buf_entrada, format="PNG")
-            sessao = _obter_sessao_rembg()
-            saida_bytes = rembg_remove(buf_entrada.getvalue(), session=sessao)
-            img_rgba = Image.open(BytesIO(saida_bytes)).convert("RGBA")
-        else:
-            img_rgba = img_corrigida.convert("RGBA")
-
-    img_recortada = _recortar_bordas_transparentes(img_rgba, margem_pct=0.04)
-    if max(img_recortada.size) > TAMANHO_MAXIMO_IMAGEM:
-        img_recortada.thumbnail(
-            (TAMANHO_MAXIMO_IMAGEM, TAMANHO_MAXIMO_IMAGEM),
-            Image.Resampling.LANCZOS,
+        return _processar_imagem_pil_e_salvar(
+            img_raw=img_raw,
+            ext_original=ext_original,
+            sku=sku,
+            titulo=titulo,
+            indice=indice,
+            pasta_mestre=pasta_mestre,
+            pasta_site=pasta_site,
+            remover_fundo=remover_fundo,
         )
-
-    img_final = _melhorar_qualidade_rgba(img_recortada)
-    img_final.save(destino_mestre, format="PNG", optimize=True)
-    shutil.copy2(destino_mestre, destino_site)
-    return nome_final
 
 
 def clonar_imagem_servidor_isolada(
@@ -248,8 +335,9 @@ def clonar_imagem_servidor_isolada(
     indice: int,
     pasta_mestre: str,
     pasta_site: str,
+    remover_fundo: bool = False,
 ) -> str:
-    """Cria uma cópia isolada por SKU a partir de uma imagem já existente na pasta do servidor."""
+    """Cria uma cópia isolada por SKU a partir da pasta do servidor, aplicando transparência se solicitado."""
     nome_seguro = secure_filename(os.path.basename(nome_origem or ""))
     if not nome_seguro or not allowed_file(nome_seguro):
         raise ValueError("Nome de arquivo inválido.")
@@ -264,13 +352,26 @@ def clonar_imagem_servidor_isolada(
         raise FileNotFoundError("Arquivo não encontrado na pasta do servidor.")
 
     ext_original = nome_seguro.rsplit(".", 1)[1].lower()
-    nome_final = _gerar_nome_isolado_sku(sku, titulo, indice, ext_original)
-    destino_mestre = os.path.join(pasta_mestre, nome_final)
-    destino_site = os.path.join(pasta_site, nome_final)
 
-    shutil.copy2(caminho_fonte, destino_mestre)
-    shutil.copy2(destino_mestre, destino_site)
-    return nome_final
+    if not remover_fundo:
+        nome_final = _gerar_nome_isolado_sku(sku, titulo, indice, ext_original)
+        destino_mestre = os.path.join(pasta_mestre, nome_final)
+        destino_site = os.path.join(pasta_site, nome_final)
+        shutil.copy2(caminho_fonte, destino_mestre)
+        shutil.copy2(destino_mestre, destino_site)
+        return nome_final
+
+    with Image.open(caminho_fonte) as img_raw:
+        return _processar_imagem_pil_e_salvar(
+            img_raw=img_raw,
+            ext_original=ext_original,
+            sku=sku,
+            titulo=titulo,
+            indice=indice,
+            pasta_mestre=pasta_mestre,
+            pasta_site=pasta_site,
+            remover_fundo=True,
+        )
 
 
 def _remover_arquivos_orfaos(cursor, nomes_candidatos: set, pasta_mestre: str, pasta_site: str):
@@ -640,11 +741,23 @@ def create_app() -> Flask:
 
         novas_imagens_salvas = []
         contador_img = 1
+        padrao_remover_fundo = (origem_tipo != "AFILIADO")
 
-        imagens_servidor_selecionadas = deduplicar_preservando_ordem(
-            request.form.getlist("imagens_servidor_selecionadas")
-        )
-        for nome_srv in imagens_servidor_selecionadas:
+        imagens_servidor_brutas = request.form.getlist("imagens_servidor_selecionadas")
+        flags_servidor_brutas = request.form.getlist("remover_fundo_servidor")
+        mapa_srv_opcoes = {}
+        for idx_srv, nome_srv_raw in enumerate(imagens_servidor_brutas):
+            nome_limpo = (nome_srv_raw or "").strip()
+            if not nome_limpo or nome_limpo in mapa_srv_opcoes:
+                continue
+            flag_srv = (
+                flags_servidor_brutas[idx_srv].strip() == "1"
+                if idx_srv < len(flags_servidor_brutas)
+                else padrao_remover_fundo
+            )
+            mapa_srv_opcoes[nome_limpo] = flag_srv
+
+        for nome_srv, remover_fundo_srv in mapa_srv_opcoes.items():
             try:
                 nome_isolado = clonar_imagem_servidor_isolada(
                     nome_origem=nome_srv,
@@ -653,6 +766,7 @@ def create_app() -> Flask:
                     indice=contador_img,
                     pasta_mestre=app.config["UPLOAD_FOLDER"],
                     pasta_site=app.config["SITE_IMG_FOLDER"],
+                    remover_fundo=remover_fundo_srv,
                 )
                 imagens_finais.append(nome_isolado)
                 novas_imagens_salvas.append(nome_isolado)
@@ -660,12 +774,18 @@ def create_app() -> Flask:
             except Exception as exc:
                 flash(f"Falha ao usar imagem '{nome_srv}' do servidor: {exc}", "warning")
 
-        arquivos_enviados = request.files.getlist("imagens_arquivos")
+        arquivos_enviados = [
+            arq for arq in request.files.getlist("imagens_arquivos") if arq and arq.filename
+        ]
+        flags_arquivos_brutas = request.form.getlist("remover_fundo_arquivos")
         arquivos_invalidos = []
 
-        for arquivo in arquivos_enviados:
-            if not arquivo or not arquivo.filename:
-                continue
+        for idx_arq, arquivo in enumerate(arquivos_enviados):
+            flag_arq = (
+                flags_arquivos_brutas[idx_arq].strip() == "1"
+                if idx_arq < len(flags_arquivos_brutas)
+                else padrao_remover_fundo
+            )
             if allowed_file(arquivo.filename):
                 try:
                     nome_tratado = tratar_e_salvar_imagem_isolada(
@@ -675,6 +795,7 @@ def create_app() -> Flask:
                         indice=contador_img,
                         pasta_mestre=app.config["UPLOAD_FOLDER"],
                         pasta_site=app.config["SITE_IMG_FOLDER"],
+                        remover_fundo=flag_arq,
                     )
                     imagens_finais.append(nome_tratado)
                     novas_imagens_salvas.append(nome_tratado)
