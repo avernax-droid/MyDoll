@@ -114,6 +114,14 @@ HISTÓRICO DE MODIFICAÇÕES:
               ocultar os botões Carrinho e Meus Pedidos (.topbar-actions)
               quando a frente ativa for Guia de Compras (AFILIADO) e mantê-los
               visíveis nas demais frentes de venda direta.
+  - 13/12/26: Reposicionado bloco de ação (acaoModalHtml: preço, aviso legal e
+              botão Ver oferta / Adicionar ao Carrinho) na coluna esquerda do
+              modal de detalhes (abrirDetalhes) logo abaixo das miniaturas de
+              fotos, garantindo visibilidade imediata no desktop e posicionamento
+              entre miniaturas e título no mobile.
+  - 13/12/26: Removido botão redundante "← Voltar" na base da coluna direita
+              do modal de detalhes do produto (abrirDetalhes), mantendo o
+              fechamento pelo botão "✕" no topo, tecla Esc e Voltar do celular.
 ================================================================================
 */
 
@@ -2524,7 +2532,7 @@ window.abrirDetalhes = function (produtoId, registrarHistorico = true) {
   const box = document.getElementById('modalProdutoConteudo');
   box.innerHTML = `
     <div class="produto-modal-grid">
-      <div>
+      <div style="display:flex; flex-direction:column; gap:${mobile ? '8px' : '10px'};">
         <div style="position:relative; width:100%;">
           <img id="modalFotoPrincipal" class="produto-modal-foto" src="${fotos[0]}" alt="${prod.titulo}"
             onclick="abrirZoomImagemModal()" title="Clique para ampliar"
@@ -2532,6 +2540,9 @@ window.abrirDetalhes = function (produtoId, registrarHistorico = true) {
           ${controlesImagemHtml}
         </div>
         ${miniaturasHtml}
+        <div style="margin-top:2px; padding-top:${mobile ? '8px' : '10px'}; border-top:1px solid var(--border-subtle); display:flex; flex-direction:column; gap:8px;">
+          ${acaoModalHtml}
+        </div>
       </div>
       <div style="display:flex; flex-direction:column; gap:${mobile ? '6px' : '10px'};">
         <h2 style="font-size:${mobile ? '1.05rem' : '1.25rem'}; line-height:1.25;">${prod.titulo}</h2>
@@ -2541,10 +2552,6 @@ window.abrirDetalhes = function (produtoId, registrarHistorico = true) {
         ${prod.conteudo_embalagem ? `<p style="font-size:${mobile ? '0.78rem' : '0.84rem'};"><strong>Conteúdo:</strong> ${prod.conteudo_embalagem}</p>` : ''}
         ${variacoesModalHtml}
         ${personalizacaoModalHtml}
-        <div style="margin-top:4px; padding-top:${mobile ? '8px' : '12px'}; border-top:1px solid var(--border-subtle); display:flex; flex-direction:column; gap:8px;">
-          ${acaoModalHtml}
-          <button type="button" class="btn-ghost btn-full" onclick="fecharModal()">← Voltar</button>
-        </div>
       </div>
     </div>
   `;

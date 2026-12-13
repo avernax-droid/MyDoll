@@ -131,6 +131,12 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 13/12/26: Reposicionado seletor Categorias à esquerda e botão "← Voltar"
               alinhado à direita (.filtros-right) em todas as frentes internas,
               atualizando style.css?v=20261213-1 e vitrine.js?v=20261213-1.
+  - 13/12/26: Movido #contadorProdutos para logo após o seletor Categorias
+              (.filtros-left), deixando "← Voltar" isolado à direita, e
+              atualizado versionamento de vitrine.js?v=20261213-2.
+  - 13/12/26: Atualizado versionamento de vitrine.js?v=20261213-3 para
+              remoção do botão redundante "← Voltar" na base do modal de
+              detalhes do produto.
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -302,10 +308,10 @@ HISTÓRICO DE MODIFICAÇÕES:
               <option value="Kits - Maternidade">Kits - Maternidade</option>
             </select>
           </div>
+          <span id="contadorProdutos" class="contador-texto">0 itens</span>
         </div>
 
         <div class="filtros-right">
-          <span id="contadorProdutos" class="contador-texto">0 itens</span>
           <button type="button" id="btnPaginaInicial" class="btn-home" title="Voltar para a tela anterior">
             <svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="19" y1="12" x2="5" y2="12"></line>
@@ -570,6 +576,6 @@ HISTÓRICO DE MODIFICAÇÕES:
     </div>
   </footer>
 
-  <script src="js/vitrine.js?v=20261213-1"></script>
+  <script src="js/vitrine.js?v=20261213-3"></script>
 </body>
 </html>
