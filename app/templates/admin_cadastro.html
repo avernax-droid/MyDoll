@@ -67,6 +67,9 @@ HISTÓRICO DE ALTERAÇÕES:
           imagem selecionada (tanto em "Selecionar Imagens" quanto em
           "Escolher do Servidor"), desmarcada por padrão em AFILIADO para
           preservar fotos ambientadas e marcada nas demais origens.
+13/12/26: Ampliada lista de Material com opção explícita "-- Nenhum / Não informar --"
+          (salva None no banco) e os materiais Vinil, Madeira, Ferro e tecidos
+          em nylon e Silicone / Vinil siliconado, ajustando a coluna para 235px.
 ==============================================================================
 -->
 <!DOCTYPE html>
@@ -304,7 +307,7 @@ HISTÓRICO DE ALTERAÇÕES:
     }
     .material-compat-row {
       display: grid;
-      grid-template-columns: 165px 1fr;
+      grid-template-columns: 235px 1fr;
       gap: 0.85rem;
     }
 
@@ -741,7 +744,7 @@ HISTÓRICO DE ALTERAÇÕES:
           {% set eh_legada = cat_atual and (cat_atual not in cat_padroes) and (not eh_kit) %}
 
           {% set mat_atual = produto_edicao.material if produto_edicao and produto_edicao.material else '' %}
-          {% set mat_padroes = ['Tecido', 'Plástico', 'Courino'] %}
+          {% set mat_padroes = ['Tecido', 'Plástico', 'Courino', 'Vinil', 'Madeira', 'Ferro e tecidos em nylon', 'Silicone / Vinil siliconado'] %}
           {% set mat_legado = mat_atual and (mat_atual not in mat_padroes) %}
 
           <form id="formProduto" action="{{ url_for('salvar') }}" method="POST" enctype="multipart/form-data">
@@ -804,10 +807,14 @@ HISTÓRICO DE ALTERAÇÕES:
                 <div>
                   <label for="material">Material</label>
                   <select id="material" name="material">
-                    <option value="" {{ 'selected' if not mat_atual else '' }}>-- Selecione --</option>
+                    <option value="" {{ 'selected' if not mat_atual else '' }}>-- Nenhum / Não informar --</option>
                     <option value="Tecido" {{ 'selected' if mat_atual == 'Tecido' else '' }}>Tecido</option>
                     <option value="Plástico" {{ 'selected' if mat_atual == 'Plástico' else '' }}>Plástico</option>
                     <option value="Courino" {{ 'selected' if mat_atual == 'Courino' else '' }}>Courino</option>
+                    <option value="Vinil" {{ 'selected' if mat_atual == 'Vinil' else '' }}>Vinil</option>
+                    <option value="Madeira" {{ 'selected' if mat_atual == 'Madeira' else '' }}>Madeira</option>
+                    <option value="Ferro e tecidos em nylon" {{ 'selected' if mat_atual == 'Ferro e tecidos em nylon' else '' }}>Ferro e tecidos em nylon</option>
+                    <option value="Silicone / Vinil siliconado" {{ 'selected' if mat_atual == 'Silicone / Vinil siliconado' else '' }}>Silicone / Vinil siliconado</option>
                     {% if mat_legado %}
                       <option value="{{ mat_atual }}" selected>{{ mat_atual }} (atual)</option>
                     {% endif %}
