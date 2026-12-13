@@ -137,6 +137,20 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 13/12/26: Atualizado versionamento de vitrine.js?v=20261213-3 para
               remoção do botão redundante "← Voltar" na base do modal de
               detalhes do produto.
+  - 13/12/26: Reestruturada seção .apresentador-hero com .apresentador-topo-marca
+              (logo 1,5x à esquerda + título "MyStore" alinhado ao centro do
+              círculo) e carrossel animado em largura total abaixo, atualizando
+              style.css?v=20261213-2.
+  - 13/12/26: Atualizado versionamento para style.css?v=20261213-3 para
+              calibrar a altura do quadro superior (.apresentador-hero) no
+              desktop sem alterar o cartão Guia de Compras nem o rodapé.
+  - 13/12/26: Atualizado versionamento para style.css?v=20261213-4 para
+              fixar o rodapé no limite inferior da janela desktop (100vh) e
+              centralizar verticalmente o cartão Guia de Compras entre o quadro
+              superior e o rodapé.
+  - 13/12/26: Atualizado versionamento para style.css?v=20261213-5 para
+              centralizar verticalmente o quadro #guiaComprasIntro entre a
+              barra superior/filtros e o rodapé na versão desktop.
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -149,7 +163,7 @@ HISTÓRICO DE MODIFICAÇÕES:
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261213-1">
+  <link rel="stylesheet" href="css/style.css?v=20261213-5">
 </head>
 <body>
 
@@ -198,24 +212,23 @@ HISTÓRICO DE MODIFICAÇÕES:
   <section id="vitrineEntradaOrigens" class="vitrine-entrada" aria-labelledby="tituloEntradaFrentes">
     <div class="container">
       <div class="apresentador-hero">
-        <div class="apresentador-avatar-wrap" id="apresentadorLogoWrap">
-          <img src="assets/logo/logo_android.png" alt="Mascote MyStore" id="apresentadorLogo" class="apresentador-logo">
+        <div class="apresentador-topo-marca">
+          <div class="apresentador-avatar-wrap" id="apresentadorLogoWrap">
+            <img src="assets/logo/logo_android.png" alt="Mascote MyStore" id="apresentadorLogo" class="apresentador-logo">
+          </div>
+          <h1 id="tituloEntradaFrentes" class="apresentador-titulo-destaque">MyStore</h1>
         </div>
 
-        <div class="apresentador-dialogo">
-          <h1 id="tituloEntradaFrentes" class="apresentador-titulo-destaque">MyStore</h1>
+        <!-- QUADRO DINÂMICO: EXIBIDO CONTINUAMENTE PARA AS ORIGENS QUE POSSUEM IMAGENS -->
+        <div id="carrosselOrigensApresentacao" class="carrossel-apresentacao hidden" aria-live="polite">
+          <div class="carrossel-topo">
+            <strong id="carrosselTituloOrigem" class="carrossel-origem-nome">Cantinho da Boneca</strong>
+            <div class="carrossel-indicadores" id="carrosselIndicadores" aria-label="Origens com imagens"></div>
+          </div>
 
-          <!-- QUADRO DINÂMICO: EXIBIDO CONTINUAMENTE PARA AS ORIGENS QUE POSSUEM IMAGENS -->
-          <div id="carrosselOrigensApresentacao" class="carrossel-apresentacao hidden" aria-live="polite">
-            <div class="carrossel-topo">
-              <strong id="carrosselTituloOrigem" class="carrossel-origem-nome">Cantinho da Boneca</strong>
-              <div class="carrossel-indicadores" id="carrosselIndicadores" aria-label="Origens com imagens"></div>
-            </div>
-
-            <div class="carrossel-viewport">
-              <div id="carrosselTrilhoImagens" class="carrossel-trilho">
-                <!-- Preenchido dinamicamente via js/vitrine.js -->
-              </div>
+          <div class="carrossel-viewport">
+            <div id="carrosselTrilhoImagens" class="carrossel-trilho">
+              <!-- Preenchido dinamicamente via js/vitrine.js -->
             </div>
           </div>
         </div>
