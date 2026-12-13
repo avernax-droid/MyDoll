@@ -71,6 +71,9 @@ HISTÓRICO DE MODIFICAÇÕES:
                 cor var(--primary) / #FBBF24) tanto na tela inicial
                 (.apresentador-titulo-destaque) quanto na barra superior
                 interna (.brand-title).
+  - 13/12/2026: Adicionada classe .filtros-right e ajustado alinhamento da
+                barra de filtros para manter Categorias à esquerda e botão
+                "← Voltar" alinhado à direita (desktop e mobile).
 ================================================================================
 */
 
@@ -653,6 +656,14 @@ body {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.filtros-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 .btn-home {
@@ -1543,6 +1554,10 @@ body {
     flex-wrap: nowrap;
     flex: 1;
     min-width: 0;
+    gap: 6px;
+  }
+
+  .filtros-right {
     gap: 6px;
   }
 

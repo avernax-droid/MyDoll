@@ -110,6 +110,10 @@ HISTÓRICO DE MODIFICAÇÕES:
               imediatamente anterior (introdução do Guia de Compras quando em
               categoria filtrada, ou Página Inicial nos demais casos) e
               removidos listeners dos botões extras de categoria.
+  - 13/12/26: Adicionada função atualizarVisibilidadeAcoesTopbar() para
+              ocultar os botões Carrinho e Meus Pedidos (.topbar-actions)
+              quando a frente ativa for Guia de Compras (AFILIADO) e mantê-los
+              visíveis nas demais frentes de venda direta.
 ================================================================================
 */
 
@@ -327,6 +331,13 @@ function isOrigemHabilitada(origemKey) {
     return true;
   }
   return Boolean(estado.origensAtivas[origemKey]);
+}
+
+function atualizarVisibilidadeAcoesTopbar(origemKey) {
+  const topbarActions = document.querySelector('#secaoCatalogoProdutos .topbar-actions');
+  if (!topbarActions) return;
+  const ocultarAcoes = origemKey === 'AFILIADO';
+  topbarActions.classList.toggle('hidden', ocultarAcoes);
 }
 
 function aplicarVisibilidadeCartoesOrigens() {
@@ -825,6 +836,7 @@ function mostrarTelaOrigens() {
 
   aplicarVisibilidadeCartoesOrigens();
   atualizarOpcoesCategoriaPorOrigem(null);
+  atualizarVisibilidadeAcoesTopbar(null);
 
   const entrada = document.getElementById('vitrineEntradaOrigens');
   const catalogo = document.getElementById('secaoCatalogoProdutos');
@@ -850,6 +862,7 @@ async function abrirFrenteOrigem(origemKey) {
 
   registrarPassoHistorico('catalogo', { origem: origemKey });
   atualizarOpcoesCategoriaPorOrigem(origemKey);
+  atualizarVisibilidadeAcoesTopbar(origemKey);
 
   const campoBusca = document.getElementById('campoBusca');
   if (campoBusca) campoBusca.value = '';
@@ -949,6 +962,7 @@ function bindEventos() {
         estado.origemSelecionada = null;
         registrarPassoHistorico('catalogo', { origem: 'BUSCA' });
         atualizarOpcoesCategoriaPorOrigem(null);
+        atualizarVisibilidadeAcoesTopbar(null);
         const entrada = document.getElementById('vitrineEntradaOrigens');
         const catalogo = document.getElementById('secaoCatalogoProdutos');
         if (entrada) entrada.classList.add('hidden');
