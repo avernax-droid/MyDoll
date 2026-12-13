@@ -151,6 +151,15 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 13/12/26: Atualizado versionamento para style.css?v=20261213-5 para
               centralizar verticalmente o quadro #guiaComprasIntro entre a
               barra superior/filtros e o rodapé na versão desktop.
+  - 13/12/26: Adicionado seletor de Categorias (#selectCategoriaEntrada) à
+              direita no quadro superior da primeira página, movido o quadro
+              "Por que usar o Guia de Compras" para a primeira página no lugar
+              do cartão Guia de Compras e inseridos os logos em miniatura das
+              lojas (Mercado Livre, Shopee, Amazon e Magalu) na linha de compra
+              segura (style.css?v=20261213-6 e vitrine.js?v=20261213-4).
+  - 13/12/26: Atualizado versionamento para style.css?v=20261213-7 para
+              alinhar o seletor Categorias da primeira página à base do logo
+              (círculo) e ampliar as miniaturas dos logos das lojas.
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -163,7 +172,7 @@ HISTÓRICO DE MODIFICAÇÕES:
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261213-5">
+  <link rel="stylesheet" href="css/style.css?v=20261213-7">
 </head>
 <body>
 
@@ -213,10 +222,22 @@ HISTÓRICO DE MODIFICAÇÕES:
     <div class="container">
       <div class="apresentador-hero">
         <div class="apresentador-topo-marca">
-          <div class="apresentador-avatar-wrap" id="apresentadorLogoWrap">
-            <img src="assets/logo/logo_android.png" alt="Mascote MyStore" id="apresentadorLogo" class="apresentador-logo">
+          <div class="apresentador-marca-grupo">
+            <div class="apresentador-avatar-wrap" id="apresentadorLogoWrap">
+              <img src="assets/logo/logo_android.png" alt="Mascote MyStore" id="apresentadorLogo" class="apresentador-logo">
+            </div>
+            <h1 id="tituloEntradaFrentes" class="apresentador-titulo-destaque">MyStore</h1>
           </div>
-          <h1 id="tituloEntradaFrentes" class="apresentador-titulo-destaque">MyStore</h1>
+
+          <div class="apresentador-categoria-box">
+            <select id="selectCategoriaEntrada" aria-label="Selecionar categoria no Guia de Compras">
+              <option value="TODAS" selected disabled hidden>Categorias</option>
+              <option value="Bonecas">Bonecas</option>
+              <option value="Acessórios">Acessórios</option>
+              <option value="Brinquedos">Brinquedos</option>
+              <option value="Jogos">Jogos</option>
+            </select>
+          </div>
         </div>
 
         <!-- QUADRO DINÂMICO: EXIBIDO CONTINUAMENTE PARA AS ORIGENS QUE POSSUEM IMAGENS -->
@@ -234,7 +255,28 @@ HISTÓRICO DE MODIFICAÇÕES:
         </div>
       </div>
 
-      <div class="origens-grid" id="gridOrigens">
+      <!-- QUADRO "POR QUE USAR O GUIA DE COMPRAS" NA TELA INICIAL -->
+      <section id="guiaComprasIntroEntrada" class="guia-intro-box guia-intro-entrada" aria-labelledby="tituloGuiaComprasEntrada">
+        <h2 id="tituloGuiaComprasEntrada" class="guia-intro-titulo">Por que usar o Guia de Compras</h2>
+        <p class="guia-intro-subtitulo">
+          Não perca tempo procurando em milhares de anúncios genéricos, pesquisamos e reunimos aqui boas opções pra você acertar na compra
+        </p>
+        <ul class="guia-intro-lista">
+          <li><strong>Selecione a categoria:</strong> confira produtos mais relevantes para a categoria selecionada</li>
+          <li>
+            <strong>Compra segura:</strong> ao clicar em <em>“Ver oferta”</em>, você finaliza a compra direto no anúncio oficial
+            <span class="guia-lojas-logos" aria-label="Mercado Livre, Shopee, Amazon e Magalu">
+              <img src="assets/lojas/mercado_livre_logo.png" alt="Mercado Livre" class="guia-loja-logo" onerror="this.style.display='none'">
+              <img src="assets/lojas/shoppe_logo.png" alt="Shopee" class="guia-loja-logo" onerror="this.style.display='none'">
+              <img src="assets/lojas/amazon_logo.png" alt="Amazon" class="guia-loja-logo" onerror="this.style.display='none'">
+              <img src="assets/lojas/magalu_logo.png" alt="Magalu" class="guia-loja-logo" onerror="this.style.display='none'">
+            </span>.
+          </li>
+        </ul>
+      </section>
+
+      <!-- GRADE LEGADA DE ORIGENS (MANTIDA OCULTA NO MODO GUIA DE COMPRAS DIRETO) -->
+      <div class="origens-grid hidden" id="gridOrigens">
         <!-- FRENTE 1: CANTINHO DA BONECA -->
         <article class="origem-card" data-origem="ESTOQUE_PROPRIO">
           <div class="origem-card-top">
@@ -346,7 +388,15 @@ HISTÓRICO DE MODIFICAÇÕES:
         </p>
         <ul class="guia-intro-lista">
           <li><strong>Selecione a categoria:</strong> confira produtos mais relevantes para a categoria selecionada</li>
-          <li><strong>Compra segura:</strong> ao clicar em <em>“Ver oferta”</em>, você finaliza a compra direto no anúncio oficial (Mercado Livre, Shopee, Amazon,...).</li>
+          <li>
+            <strong>Compra segura:</strong> ao clicar em <em>“Ver oferta”</em>, você finaliza a compra direto no anúncio oficial
+            <span class="guia-lojas-logos" aria-label="Mercado Livre, Shopee, Amazon e Magalu">
+              <img src="assets/lojas/mercado_livre_logo.png" alt="Mercado Livre" class="guia-loja-logo" onerror="this.style.display='none'">
+              <img src="assets/lojas/shoppe_logo.png" alt="Shopee" class="guia-loja-logo" onerror="this.style.display='none'">
+              <img src="assets/lojas/amazon_logo.png" alt="Amazon" class="guia-loja-logo" onerror="this.style.display='none'">
+              <img src="assets/lojas/magalu_logo.png" alt="Magalu" class="guia-loja-logo" onerror="this.style.display='none'">
+            </span>.
+          </li>
         </ul>
       </section>
 
@@ -589,6 +639,6 @@ HISTÓRICO DE MODIFICAÇÕES:
     </div>
   </footer>
 
-  <script src="js/vitrine.js?v=20261213-3"></script>
+  <script src="js/vitrine.js?v=20261213-4"></script>
 </body>
 </html>

@@ -122,6 +122,10 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 13/12/26: Removido botão redundante "← Voltar" na base da coluna direita
               do modal de detalhes do produto (abrirDetalhes), mantendo o
               fechamento pelo botão "✕" no topo, tecla Esc e Voltar do celular.
+  - 13/12/26: Conectado seletor de categorias da página inicial
+              (#selectCategoriaEntrada) para abrir diretamente a categoria
+              selecionada no Guia de Compras e configurado retorno direto à
+              página inicial ao clicar em "← Voltar".
 ================================================================================
 */
 
@@ -265,26 +269,14 @@ function executarFechamentoMeusPedidosVisual() {
   if (modal) modal.classList.add('hidden');
 }
 
-function retornarParaIntroGuiaCompras() {
-  estado.filtroCategoria = 'TODAS';
-  estado.termoBusca = '';
-  const selectCat = document.getElementById('selectCategoria');
-  if (selectCat) selectCat.value = 'TODAS';
-  const campoBusca = document.getElementById('campoBusca');
-  if (campoBusca) campoBusca.value = '';
-  renderizarVitrine();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
 window.addEventListener('popstate', () => {
   if (ignorarProximoPopstate > 0) {
     ignorarProximoPopstate -= 1;
     return;
   }
 
-  let telaRemovida = null;
   if (pilhaHistoricoSpa.length > 0) {
-    telaRemovida = pilhaHistoricoSpa.pop();
+    pilhaHistoricoSpa.pop();
   }
 
   const zoomOverlay = document.getElementById('modalZoomImagemOverlay');
@@ -314,16 +306,6 @@ window.addEventListener('popstate', () => {
   const drawerCar = document.getElementById('drawerCarrinho');
   if (drawerCar && !drawerCar.classList.contains('hidden')) {
     executarFechamentoCarrinhoVisual();
-    return;
-  }
-
-  if (
-    telaRemovida &&
-    telaRemovida.tela === 'guia_categoria' &&
-    estado.catalogoAberto &&
-    estado.origemSelecionada === 'AFILIADO'
-  ) {
-    retornarParaIntroGuiaCompras();
     return;
   }
 
@@ -364,7 +346,7 @@ function aplicarVisibilidadeCartoesOrigens() {
   grid.classList.toggle('cols-1', visiveis === 1);
 }
 
-function atualizarOpcoesCategoriaPorOrigem(origemKey) {
+function atualizarOpcoesCategoriaPorOrigem(origemKey, categoriaInicial = 'TODAS') {
   const selectCat = document.getElementById('selectCategoria');
   if (!selectCat) return;
 
@@ -376,21 +358,24 @@ function atualizarOpcoesCategoriaPorOrigem(origemKey) {
     '<option value="TODAS" selected disabled hidden>Categorias</option>',
     ...listaCategorias.map(cat => `<option value="${cat}">${cat}</option>`)
   ].join('');
-  selectCat.value = 'TODAS';
+
+  if (categoriaInicial && categoriaInicial !== 'TODAS' && listaCategorias.includes(categoriaInicial)) {
+    selectCat.value = categoriaInicial;
+  } else {
+    selectCat.value = 'TODAS';
+  }
+}
+
+function resetarSeletorEntrada() {
+  const selectEntrada = document.getElementById('selectCategoriaEntrada');
+  if (selectEntrada) {
+    selectEntrada.value = 'TODAS';
+  }
 }
 
 function selecionarCategoriaVitrine(categoria) {
   const selectCat = document.getElementById('selectCategoria');
   const valorCategoria = categoria || 'TODAS';
-
-  if (
-    estado.origemSelecionada === 'AFILIADO' &&
-    valorCategoria !== 'TODAS' &&
-    estado.filtroCategoria === 'TODAS' &&
-    !estado.termoBusca
-  ) {
-    registrarPassoHistorico('guia_categoria', { categoria: valorCategoria });
-  }
 
   estado.filtroCategoria = valorCategoria;
   if (selectCat) {
@@ -842,8 +827,9 @@ function mostrarTelaOrigens() {
   estado.filtroCategoria = 'TODAS';
   estado.termoBusca = '';
 
+  resetarSeletorEntrada();
   aplicarVisibilidadeCartoesOrigens();
-  atualizarOpcoesCategoriaPorOrigem(null);
+  atualizarOpcoesCategoriaPorOrigem(null, 'TODAS');
   atualizarVisibilidadeAcoesTopbar(null);
 
   const entrada = document.getElementById('vitrineEntradaOrigens');
@@ -859,17 +845,17 @@ function mostrarTelaOrigens() {
   iniciarCicloCarrossel();
 }
 
-async function abrirFrenteOrigem(origemKey) {
+async function abrirFrenteOrigem(origemKey, categoriaInicial = 'TODAS') {
   if (!ORIGENS_CONFIG[origemKey] || !isOrigemHabilitada(origemKey)) return;
 
   pararCicloCarrossel();
   estado.origemSelecionada = origemKey;
   estado.catalogoAberto = true;
-  estado.filtroCategoria = 'TODAS';
+  estado.filtroCategoria = categoriaInicial || 'TODAS';
   estado.termoBusca = '';
 
-  registrarPassoHistorico('catalogo', { origem: origemKey });
-  atualizarOpcoesCategoriaPorOrigem(origemKey);
+  registrarPassoHistorico('catalogo', { origem: origemKey, categoria: estado.filtroCategoria });
+  atualizarOpcoesCategoriaPorOrigem(origemKey, estado.filtroCategoria);
   atualizarVisibilidadeAcoesTopbar(origemKey);
 
   const campoBusca = document.getElementById('campoBusca');
@@ -899,26 +885,6 @@ window.voltarPaginaInicial = function (e) {
 
 window.voltarTelaAnterior = function (e) {
   if (e) e.preventDefault();
-  executarFechamentoModalVisual();
-  executarFechamentoCheckoutVisual();
-  executarFechamentoMeusPedidosVisual();
-  executarFechamentoCarrinhoVisual();
-
-  if (
-    estado.catalogoAberto &&
-    estado.origemSelecionada === 'AFILIADO' &&
-    (estado.filtroCategoria !== 'TODAS' || Boolean(estado.termoBusca))
-  ) {
-    if (
-      pilhaHistoricoSpa.length > 0 &&
-      pilhaHistoricoSpa[pilhaHistoricoSpa.length - 1].tela === 'guia_categoria'
-    ) {
-      sincronizarVoltarHistorico(1);
-    }
-    retornarParaIntroGuiaCompras();
-    return;
-  }
-
   window.voltarPaginaInicial();
 };
 
@@ -931,6 +897,15 @@ function bindEventos() {
 
   const btnContinuarComprando = document.getElementById('btnContinuarComprando');
   if (btnContinuarComprando) btnContinuarComprando.addEventListener('click', window.voltarPaginaInicial);
+
+  const selectEntrada = document.getElementById('selectCategoriaEntrada');
+  if (selectEntrada) {
+    selectEntrada.addEventListener('change', async (e) => {
+      const categoriaEscolhida = e.target.value;
+      if (!categoriaEscolhida || categoriaEscolhida === 'TODAS') return;
+      await abrirFrenteOrigem('AFILIADO', categoriaEscolhida);
+    });
+  }
 
   document.querySelectorAll('#gridOrigens .origem-lupa-btn').forEach(btnLupa => {
     const origemKey = btnLupa.getAttribute('data-origem');
@@ -951,25 +926,14 @@ function bindEventos() {
   if (campoBusca) {
     const atualizarBusca = async () => {
       const novoTermo = normalizarTexto(campoBusca.value);
-      const termoAnterior = estado.termoBusca;
       estado.termoBusca = novoTermo;
-
-      if (
-        estado.catalogoAberto &&
-        estado.origemSelecionada === 'AFILIADO' &&
-        estado.filtroCategoria === 'TODAS' &&
-        !termoAnterior &&
-        novoTermo
-      ) {
-        registrarPassoHistorico('guia_categoria', { busca: novoTermo });
-      }
 
       if (!estado.catalogoAberto && novoTermo) {
         pararCicloCarrossel();
         estado.catalogoAberto = true;
         estado.origemSelecionada = null;
         registrarPassoHistorico('catalogo', { origem: 'BUSCA' });
-        atualizarOpcoesCategoriaPorOrigem(null);
+        atualizarOpcoesCategoriaPorOrigem(null, 'TODAS');
         atualizarVisibilidadeAcoesTopbar(null);
         const entrada = document.getElementById('vitrineEntradaOrigens');
         const catalogo = document.getElementById('secaoCatalogoProdutos');
