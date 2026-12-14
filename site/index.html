@@ -160,6 +160,14 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 13/12/26: Atualizado versionamento para style.css?v=20261213-7 para
               alinhar o seletor Categorias da primeira página à base do logo
               (círculo) e ampliar as miniaturas dos logos das lojas.
+  - 14/12/26: Removido o quadro fixo "Por que usar o Guia de Compras" da base
+              da primeira página, adicionado o botão #btnAbrirGuiaCompras entre
+              o quadro do logo e o carrossel, criado #modalGuiaCompras sem
+              título repetido e atualizado versionamento para
+              style.css?v=20261214-1 e vitrine.js?v=20261214-1.
+  - 14/12/26: Desmembrado vitrine.js em vitrine_core.js, vitrine_produto.js
+              e vitrine_carrinho_pedidos.js, atualizando versionamento para
+              style.css?v=20261214-2 e scripts ?v=20261214-2.
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -172,7 +180,7 @@ HISTÓRICO DE MODIFICAÇÕES:
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261213-7">
+  <link rel="stylesheet" href="css/style.css?v=20261214-2">
 </head>
 <body>
 
@@ -240,6 +248,13 @@ HISTÓRICO DE MODIFICAÇÕES:
           </div>
         </div>
 
+        <!-- BOTÃO ENTRE O QUADRO DO LOGO E O DISPLAY DO CARROSSEL -->
+        <div class="apresentador-guia-acao">
+          <button type="button" id="btnAbrirGuiaCompras" class="btn-guia-compras-info" aria-haspopup="dialog" aria-controls="modalGuiaCompras">
+            Por que usar o Guia de Compras
+          </button>
+        </div>
+
         <!-- QUADRO DINÂMICO: EXIBIDO CONTINUAMENTE PARA AS ORIGENS QUE POSSUEM IMAGENS -->
         <div id="carrosselOrigensApresentacao" class="carrossel-apresentacao hidden" aria-live="polite">
           <div class="carrossel-topo">
@@ -249,31 +264,11 @@ HISTÓRICO DE MODIFICAÇÕES:
 
           <div class="carrossel-viewport">
             <div id="carrosselTrilhoImagens" class="carrossel-trilho">
-              <!-- Preenchido dinamicamente via js/vitrine.js -->
+              <!-- Preenchido dinamicamente -->
             </div>
           </div>
         </div>
       </div>
-
-      <!-- QUADRO "POR QUE USAR O GUIA DE COMPRAS" NA TELA INICIAL -->
-      <section id="guiaComprasIntroEntrada" class="guia-intro-box guia-intro-entrada" aria-labelledby="tituloGuiaComprasEntrada">
-        <h2 id="tituloGuiaComprasEntrada" class="guia-intro-titulo">Por que usar o Guia de Compras</h2>
-        <p class="guia-intro-subtitulo">
-          Não perca tempo procurando em milhares de anúncios genéricos, pesquisamos e reunimos aqui boas opções pra você acertar na compra
-        </p>
-        <ul class="guia-intro-lista">
-          <li><strong>Selecione a categoria:</strong> confira produtos mais relevantes para a categoria selecionada</li>
-          <li>
-            <strong>Compra segura:</strong> ao clicar em <em>“Ver oferta”</em>, você finaliza a compra direto no anúncio oficial
-            <span class="guia-lojas-logos" aria-label="Mercado Livre, Shopee, Amazon e Magalu">
-              <img src="assets/lojas/mercado_livre_logo.png" alt="Mercado Livre" class="guia-loja-logo" onerror="this.style.display='none'">
-              <img src="assets/lojas/shoppe_logo.png" alt="Shopee" class="guia-loja-logo" onerror="this.style.display='none'">
-              <img src="assets/lojas/amazon_logo.png" alt="Amazon" class="guia-loja-logo" onerror="this.style.display='none'">
-              <img src="assets/lojas/magalu_logo.png" alt="Magalu" class="guia-loja-logo" onerror="this.style.display='none'">
-            </span>.
-          </li>
-        </ul>
-      </section>
 
       <!-- GRADE LEGADA DE ORIGENS (MANTIDA OCULTA NO MODO GUIA DE COMPRAS DIRETO) -->
       <div class="origens-grid hidden" id="gridOrigens">
@@ -318,6 +313,30 @@ HISTÓRICO DE MODIFICAÇÕES:
       </div>
     </div>
   </section>
+
+  <!-- MODAL EXPLICATIVO DO GUIA DE COMPRAS (SEM TÍTULO REPETIDO) -->
+  <div id="modalGuiaCompras" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Por que usar o Guia de Compras">
+    <div class="modal-card modal-guia-card">
+      <button type="button" id="btnFecharModalGuiaCompras" class="btn-close-modal" aria-label="Fechar">✕</button>
+      <div class="guia-modal-conteudo">
+        <p class="guia-intro-subtitulo">
+          Não perca tempo procurando em milhares de anúncios genéricos, pesquisamos e reunimos aqui boas opções pra você acertar na compra
+        </p>
+        <ul class="guia-intro-lista">
+          <li><strong>Selecione a categoria:</strong> confira produtos mais relevantes para a categoria selecionada</li>
+          <li>
+            <strong>Compra segura:</strong> ao clicar em <em>“Ver oferta”</em>, você finaliza a compra direto no anúncio oficial
+            <span class="guia-lojas-logos" aria-label="Mercado Livre, Shopee, Amazon e Magalu">
+              <img src="assets/lojas/mercado_livre_logo.png" alt="Mercado Livre" class="guia-loja-logo" onerror="this.style.display='none'">
+              <img src="assets/lojas/shoppe_logo.png" alt="Shopee" class="guia-loja-logo" onerror="this.style.display='none'">
+              <img src="assets/lojas/amazon_logo.png" alt="Amazon" class="guia-loja-logo" onerror="this.style.display='none'">
+              <img src="assets/lojas/magalu_logo.png" alt="Magalu" class="guia-loja-logo" onerror="this.style.display='none'">
+            </span>.
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
 
   <!-- CATÁLOGO DE PRODUTOS DA FRENTE SELECIONADA -->
   <div id="secaoCatalogoProdutos" class="hidden">
@@ -405,7 +424,7 @@ HISTÓRICO DE MODIFICAÇÕES:
       </div>
 
       <div id="gridProdutos" class="grid-produtos">
-        <!-- Renderizado dinamicamente via js/vitrine.js -->
+        <!-- Renderizado dinamicamente -->
       </div>
     </main>
   </div>
@@ -415,7 +434,7 @@ HISTÓRICO DE MODIFICAÇÕES:
     <div class="modal-card">
       <button type="button" id="btnFecharModal" class="btn-close-modal" aria-label="Fechar">✕</button>
       <div id="modalProdutoConteudo" class="modal-body-grid">
-        <!-- Preenchido via JS -->
+        <!-- Preenchido dinamicamente -->
       </div>
     </div>
   </div>
@@ -639,6 +658,8 @@ HISTÓRICO DE MODIFICAÇÕES:
     </div>
   </footer>
 
-  <script src="js/vitrine.js?v=20261213-4"></script>
+  <script src="js/vitrine_core.js?v=20261214-2"></script>
+  <script src="js/vitrine_produto.js?v=20261214-2"></script>
+  <script src="js/vitrine_carrinho_pedidos.js?v=20261214-2"></script>
 </body>
 </html>

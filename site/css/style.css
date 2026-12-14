@@ -99,6 +99,16 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 13/12/2026: Alinhado .apresentador-topo-marca à base do círculo do logo
                 (align-items: flex-end) e ampliadas as miniaturas .guia-loja-logo
                 para 30px de altura no desktop (24px no mobile).
+  - 14/12/2026: Adicionados estilos .apresentador-guia-acao,
+                .btn-guia-compras-info, .modal-guia-card e .guia-modal-conteudo,
+                e ampliado o carrossel (.carrossel-apresentacao, .carrossel-mini-item
+                195px e imagem 128px no desktop; 138px e 84px no mobile)
+                aproveitando o espaço liberado na tela inicial.
+  - 14/12/2026: Centralizado o botão #btnAbrirGuiaCompras (.apresentador-guia-acao
+                com justify-content: center), ampliadas as miniaturas
+                .guia-loja-logo (40px no desktop e 32px no mobile) e adicionada
+                classe .btn-oferta-loja-logo com pílula branca para preservar o
+                contraste do logotipo do parceiro dentro do botão amarelo.
 ================================================================================
 */
 
@@ -219,24 +229,25 @@ body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 14px 0 16px;
+  padding: 16px 0 18px;
 }
 
 .vitrine-entrada > .container {
   flex: 1;
   display: flex;
   flex-direction: column;
+  justify-content: center;
 }
 
 .apresentador-hero {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: 16px 24px;
-  margin-bottom: 12px;
+  padding: 20px 26px 24px;
+  margin: auto 0;
 }
 
 .apresentador-topo-marca {
@@ -278,6 +289,44 @@ body {
   box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.15);
 }
 
+.apresentador-guia-acao {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 2px;
+}
+
+.btn-guia-compras-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(251, 191, 36, 0.1);
+  color: var(--primary);
+  border: 1px solid rgba(251, 191, 36, 0.48);
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.btn-guia-compras-info::before {
+  content: "✦";
+  font-size: 0.85rem;
+}
+
+.btn-guia-compras-info:hover,
+.btn-guia-compras-info:focus-visible {
+  background: rgba(251, 191, 36, 0.2);
+  border-color: var(--primary);
+  box-shadow: 0 4px 14px rgba(251, 191, 36, 0.18);
+  outline: none;
+}
+
 .apresentador-avatar-wrap {
   position: relative;
   width: 162px;
@@ -311,10 +360,10 @@ body {
   background: var(--bg-main);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  padding: 10px 14px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
 }
 
 .carrossel-topo {
@@ -325,7 +374,7 @@ body {
 }
 
 .carrossel-origem-nome {
-  font-size: 0.98rem;
+  font-size: 1.06rem;
   font-weight: 800;
   color: #FFFFFF;
 }
@@ -359,7 +408,7 @@ body {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
   width: max-content;
   will-change: transform;
   animation: girarEsquerdaParaDireita 52s linear infinite;
@@ -379,30 +428,30 @@ body {
 }
 
 .carrossel-mini-item {
-  width: 138px;
+  width: 195px;
   flex-shrink: 0;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  padding: 6px;
+  border-radius: var(--radius-md);
+  padding: 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   text-align: center;
 }
 
 .carrossel-mini-item img {
   width: 100%;
-  height: 60px;
+  height: 128px;
   object-fit: contain;
-  border-radius: 6px;
+  border-radius: 8px;
   background: radial-gradient(circle, #252A36 0%, #14171F 100%);
-  padding: 4px;
+  padding: 8px;
 }
 
 .carrossel-mini-titulo {
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   font-weight: 700;
   color: #E2E8F0;
   white-space: nowrap;
@@ -509,7 +558,7 @@ body {
   letter-spacing: 0.005em;
 }
 
-/* PAINEL INTRODUTÓRIO DO GUIA DE COMPRAS */
+/* PAINEL INTRODUTÓRIO DO GUIA DE COMPRAS & MODAL */
 .guia-intro-box {
   background: linear-gradient(155deg, #1E2430 0%, #161A22 65%, #1A1815 100%);
   border: 1px solid rgba(251, 191, 36, 0.38);
@@ -523,6 +572,20 @@ body {
   box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
 }
 
+.modal-guia-card {
+  max-width: 760px;
+  border-color: rgba(251, 191, 36, 0.42);
+  border-left: 5px solid var(--primary);
+  background: linear-gradient(155deg, #1E2430 0%, #161A22 65%, #1A1815 100%);
+  padding: 26px 46px 26px 28px;
+}
+
+.guia-modal-conteudo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .guia-intro-titulo {
   font-size: 1.42rem;
   font-weight: 800;
@@ -532,10 +595,10 @@ body {
 }
 
 .guia-intro-subtitulo {
-  font-size: 0.95rem;
+  font-size: 0.96rem;
   font-weight: 500;
   color: #F1F5F9;
-  line-height: 1.52;
+  line-height: 1.55;
   max-width: 860px;
 }
 
@@ -543,18 +606,18 @@ body {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 0;
-  padding-top: 10px;
+  gap: 12px;
+  margin-top: 2px;
+  padding-top: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .guia-intro-lista li {
   position: relative;
   padding-left: 22px;
-  font-size: 0.93rem;
+  font-size: 0.94rem;
   color: #CBD5E1;
-  line-height: 1.55;
+  line-height: 1.65;
 }
 
 .guia-intro-lista li::before {
@@ -582,22 +645,37 @@ body {
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
   margin-left: 8px;
   vertical-align: middle;
 }
 
 .guia-loja-logo {
-  height: 30px;
+  height: 40px;
   width: auto;
-  max-width: 110px;
+  max-width: 140px;
   object-fit: contain;
   vertical-align: middle;
-  background: rgba(255, 255, 255, 0.95);
-  padding: 3px 8px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.38);
+  background: #FFFFFF;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.42);
+}
+
+/* LOGO DO PARCEIRO DENTRO DO BOTÃO "VER OFERTA" (PROTEGIDO CONTRA FUNDO AMARELO) */
+.btn-oferta-loja-logo {
+  height: 22px;
+  width: auto;
+  max-width: 78px;
+  object-fit: contain;
+  background: #FFFFFF;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid rgba(15, 17, 21, 0.18);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+  flex-shrink: 0;
+  display: inline-block;
 }
 
 /* BOTÕES */
@@ -1596,6 +1674,16 @@ body {
     font-size: 0.86rem;
   }
 
+  .apresentador-guia-acao {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .btn-guia-compras-info {
+    font-size: 0.8rem;
+    padding: 7px 14px;
+  }
+
   .apresentador-avatar-wrap {
     width: 150px;
     height: 150px;
@@ -1612,7 +1700,7 @@ body {
   }
 
   .carrossel-apresentacao {
-    padding: 10px 12px;
+    padding: 12px 12px;
     gap: 10px;
   }
 
@@ -1629,18 +1717,18 @@ body {
   }
 
   .carrossel-mini-item {
-    width: 108px;
-    padding: 6px;
-    gap: 5px;
+    width: 138px;
+    padding: 8px;
+    gap: 6px;
   }
 
   .carrossel-mini-item img {
-    height: 56px;
-    padding: 4px;
+    height: 84px;
+    padding: 5px;
   }
 
   .carrossel-mini-titulo {
-    font-size: 0.72rem;
+    font-size: 0.75rem;
   }
 
   .origens-grid,
@@ -1675,6 +1763,10 @@ body {
     margin: 0 0 14px;
   }
 
+  .modal-guia-card {
+    padding: 20px 38px 20px 18px;
+  }
+
   .guia-intro-titulo {
     font-size: 1.16rem;
   }
@@ -1685,9 +1777,15 @@ body {
   }
 
   .guia-loja-logo {
-    height: 24px;
-    max-width: 84px;
-    padding: 2px 6px;
+    height: 32px;
+    max-width: 112px;
+    padding: 3px 8px;
+  }
+
+  .btn-oferta-loja-logo {
+    height: 19px;
+    max-width: 68px;
+    padding: 1px 6px;
   }
 
   .filtros-bar {
