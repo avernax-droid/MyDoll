@@ -14,6 +14,11 @@
 # 14/12/26: Criação inicial desmembrada de site/js/vitrine.js (incluindo
 #           controle de abertura/fechamento de #modalGuiaCompras e suporte ao
 #           desmembramento com vitrine_produto.js e vitrine_carrinho_pedidos.js).
+# 14/12/26: Adicionado suporte ao clique nas miniaturas do carrossel
+#           (.carrossel-mini-item) para abrir a origem e a categoria do item
+#           selecionado, como na navegação por categoria.
+# 14/12/26: Ao selecionar uma miniatura no carrossel, abre a categoria ao fundo
+#           e já exibe diretamente o produto clicado no modal de detalhes.
 ================================================================================
 */
 
@@ -494,7 +499,7 @@ function habilitarEnterComoTab() {
   });
 }
 
-function extrairImagensDeProdutos(produtosLista) {
+function extrairImagensDeProdutos(produtosLista, origemFallback = '') {
   const imagens = [];
   const vistas = new Set();
 
@@ -510,7 +515,10 @@ function extrairImagensDeProdutos(produtosLista) {
     vistas.add(capa);
     imagens.push({
       src: capa,
-      titulo: prod.titulo || ''
+      titulo: prod.titulo || '',
+      produtoId: prod.id ?? '',
+      origemTipo: prod.origem_tipo || origemFallback || '',
+      categoria: String(prod.categoria || '').trim()
     });
   }
 
@@ -564,11 +572,35 @@ async function prepararMiniaturasCarrosselOrigens() {
       itensOrigem = catalogoGeral.filter(p => p.origem_tipo === origemKey);
     }
 
-    estado.produtosPorOrigem[origemKey] = extrairImagensDeProdutos(itensOrigem);
+    estado.produtosPorOrigem[origemKey] = extrairImagensDeProdutos(itensOrigem, origemKey);
   }
 
   renderizarSlideCarrossel(true);
 }
+
+window.selecionarItemCarrossel = async function (origemKey, categoria = '', produtoId = '') {
+  const origemAlvo = origemKey || estado.origemCarrosselAtual || 'AFILIADO';
+  if (!ORIGENS_CONFIG[origemAlvo] || !isOrigemHabilitada(origemAlvo)) return;
+
+  const listaCategorias = (origemAlvo === 'AFILIADO')
+    ? CATEGORIAS_PARCEIRO
+    : CATEGORIAS_PADRAO_LOJA;
+
+  const categoriaValida = (categoria && listaCategorias.includes(categoria))
+    ? categoria
+    : 'TODAS';
+
+  await abrirFrenteOrigem(origemAlvo, categoriaValida);
+
+  const idNum = Number(produtoId);
+  if (produtoId !== '' && !Number.isNaN(idNum) && typeof window.abrirDetalhes === 'function') {
+    const existeNaGrade = estado.produtos.some(p => Number(p.id) === idNum || String(p.id) === String(produtoId));
+    const alvoId = existeNaGrade ? (estado.produtos.find(p => Number(p.id) === idNum || String(p.id) === String(produtoId)).id) : null;
+    if (alvoId !== null && alvoId !== undefined) {
+      window.abrirDetalhes(alvoId);
+    }
+  }
+};
 
 function renderizarSlideCarrossel(forcarMontagem = false) {
   const boxCarrossel = document.getElementById('carrosselOrigensApresentacao');
@@ -630,12 +662,26 @@ function renderizarSlideCarrossel(forcarMontagem = false) {
   }
   const itensDuplicados = [...baseFaixa, ...baseFaixa];
 
-  trilhoEl.innerHTML = itensDuplicados.map(img => `
-    <div class="carrossel-mini-item" title="${img.titulo}">
-      <img src="${img.src}" alt="${img.titulo}" loading="lazy">
-      <span class="carrossel-mini-titulo">${img.titulo}</span>
-    </div>
-  `).join('');
+  trilhoEl.innerHTML = itensDuplicados.map(img => {
+    const origemEsc = String(img.origemTipo || origemKey).replace(/'/g, "\\'");
+    const categoriaEsc = String(img.categoria || '').replace(/'/g, "\\'");
+    const produtoIdEsc = String(img.produtoId ?? '').replace(/'/g, "\\'");
+    const tituloEsc = String(img.titulo || '').replace(/"/g, '&quot;');
+    const rotuloFiltro = img.categoria ? `${img.titulo} — ${img.categoria}` : img.titulo;
+
+    return `
+      <div class="carrossel-mini-item"
+        role="button"
+        tabindex="0"
+        title="${tituloEsc}"
+        aria-label="Abrir ${tituloEsc}"
+        onclick="selecionarItemCarrossel('${origemEsc}', '${categoriaEsc}', '${produtoIdEsc}')"
+        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selecionarItemCarrossel('${origemEsc}','${categoriaEsc}','${produtoIdEsc}');}">
+        <img src="${img.src}" alt="${tituloEsc}" loading="lazy">
+        <span class="carrossel-mini-titulo">${rotuloFiltro}</span>
+      </div>
+    `;
+  }).join('');
 }
 
 function iniciarCicloCarrossel() {

@@ -109,6 +109,12 @@ HISTÓRICO DE MODIFICAÇÕES:
                 .guia-loja-logo (40px no desktop e 32px no mobile) e adicionada
                 classe .btn-oferta-loja-logo com pílula branca para preservar o
                 contraste do logotipo do parceiro dentro do botão amarelo.
+  - 14/12/2026: Ampliado .btn-oferta-loja-logo (30px no desktop, 26px no
+                mobile) para maior destaque da loja parceira no botão "Ver oferta"
+                e adicionado cursor/realce de clique em .carrossel-mini-item.
+  - 14/12/2026: Consolidada versão 20261214-4 com abertura direta do produto
+                ao selecionar uma miniatura no carrossel e realce visual do
+                botão "Ver oferta" com logotipo da loja parceira.
 ================================================================================
 */
 
@@ -439,6 +445,15 @@ body {
   align-items: center;
   gap: 8px;
   text-align: center;
+  cursor: pointer;
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.carrossel-mini-item:hover,
+.carrossel-mini-item:focus-visible {
+  border-color: var(--primary);
+  box-shadow: 0 6px 18px rgba(251, 191, 36, 0.16);
+  outline: none;
 }
 
 .carrossel-mini-item img {
@@ -665,15 +680,15 @@ body {
 
 /* LOGO DO PARCEIRO DENTRO DO BOTÃO "VER OFERTA" (PROTEGIDO CONTRA FUNDO AMARELO) */
 .btn-oferta-loja-logo {
-  height: 22px;
+  height: 30px;
   width: auto;
-  max-width: 78px;
+  max-width: 108px;
   object-fit: contain;
   background: #FFFFFF;
-  padding: 2px 7px;
-  border-radius: 5px;
-  border: 1px solid rgba(15, 17, 21, 0.18);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid rgba(15, 17, 21, 0.24);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
   flex-shrink: 0;
   display: inline-block;
 }
@@ -1783,9 +1798,9 @@ body {
   }
 
   .btn-oferta-loja-logo {
-    height: 19px;
-    max-width: 68px;
-    padding: 1px 6px;
+    height: 26px;
+    max-width: 96px;
+    padding: 3px 8px;
   }
 
   .filtros-bar {
