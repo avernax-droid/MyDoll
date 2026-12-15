@@ -1,0 +1,340 @@
+/*
+================================================================================
+# PROJETO: Cantinho da Boneca (MyDoll)
+# MÓDULO: site/css/style_base.css
+# DATA DE CRIAÇÃO: 15/12/26
+# TÍTULO: Base Global, Cabeçalho, Filtros, Botões e Steppers da Vitrine
+# FUNÇÃO: Define os tokens de cor Dark-Contrast, reset, estrutura base do
+#           documento e container, barra superior (.topbar), barra de filtros
+#           (.filtros-bar), botões reutilizáveis, controles de quantidade e
+#           utilitário de ocultação (.hidden).
+#
+# HISTÓRICO DE ALTERAÇÕES:
+# 15/12/26: Criação inicial desmembrada de site/css/style.css como primeiro
+#           módulo do prefixo style_*.css.
+================================================================================
+*/
+
+:root {
+  --bg-main: #0F1115;
+  --bg-card: #181B22;
+  --bg-elevated: #20242E;
+  --border-subtle: #2A2F3D;
+
+  --primary: #FBBF24;
+  --primary-hover: #F59E0B;
+  --secondary: #D97706;
+  --metal-blue: #64748B;
+
+  --text-main: #FFFFFF;
+  --text-muted: #94A3B8;
+  --text-dark: #0F1115;
+
+  --status-green: #10B981;
+  --status-amber: #F59E0B;
+  --status-gray: #475569;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+#secaoCatalogoProdutos {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.container {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+/* BARRA SUPERIOR */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: #13161D;
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 8px 0;
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  text-decoration: none;
+  color: var(--primary);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.brand-logo {
+  width: 104px;
+  height: 104px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: radial-gradient(circle, #252A36 0%, #14171F 100%);
+  border: 2px solid var(--primary);
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.brand-title {
+  color: var(--primary);
+  font-weight: 800;
+  font-style: italic;
+  font-size: 1.55rem;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* BOTÕES */
+.btn-primary {
+  background: var(--primary);
+  color: var(--text-dark);
+  border: none;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.btn-primary:disabled {
+  background: var(--status-gray);
+  color: #CBD5E1;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  background: var(--bg-elevated);
+  color: var(--primary);
+  border: 1px solid var(--secondary);
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 0.83rem;
+}
+
+.btn-secondary:hover {
+  background: rgba(217, 119, 6, 0.18);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 0.84rem;
+}
+
+.btn-ghost:hover {
+  color: #FFFFFF;
+  border-color: var(--metal-blue);
+}
+
+.btn-danger-mini {
+  background: rgba(239, 68, 68, 0.14);
+  color: #FCA5A5;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-danger-mini:hover {
+  background: rgba(239, 68, 68, 0.28);
+  color: #FFFFFF;
+}
+
+.btn-carrinho {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+}
+
+.cart-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.badge-count {
+  background: var(--text-dark);
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.btn-full {
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 0.84rem;
+}
+
+/* CONTROLE DE QUANTIDADE (- / +) */
+.qtd-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 2px 5px;
+}
+
+.qtd-btn {
+  background: var(--bg-elevated);
+  color: #FFFFFF;
+  border: 1px solid var(--border-subtle);
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  font-weight: 800;
+  font-size: 0.82rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qtd-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.qtd-valor {
+  min-width: 18px;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+/* BARRA DE NAVEGAÇÃO E CATEGORIAS */
+.filtros-bar {
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 8px 0;
+}
+
+.filtros-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.filtros-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.filtros-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.btn-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-main);
+  color: #FFFFFF;
+  border: 1px solid var(--border-subtle);
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-home:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.home-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.filtro-categoria select {
+  background: var(--bg-main);
+  color: #FFFFFF;
+  border: 1px solid var(--border-subtle);
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+  min-width: 210px;
+}
+
+.filtro-categoria select:focus {
+  border-color: var(--primary);
+}
+
+.hidden {
+  display: none !important;
+}

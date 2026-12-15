@@ -1,0 +1,355 @@
+/*
+================================================================================
+# PROJETO: Cantinho da Boneca (MyDoll)
+# MÓDULO: site/css/style_mobile.css
+# DATA DE CRIAÇÃO: 15/12/26
+# TÍTULO: Estilos Responsivos Mobile-First da Vitrine (max-width: 760px)
+# FUNÇÃO: Define os ajustes responsivos para dispositivos móveis (@media
+#           max-width: 760px), incluindo cabeçalho compacto, alinhamento
+#           horizontal do logo circular à esquerda com o título MyStore,
+#           carrossel ajustado, grade de produtos em 2 colunas, modais e
+#           rodapé adaptados para telas pequenas.
+#
+# HISTÓRICO DE ALTERAÇÕES:
+# 15/12/26: Criação inicial desmembrada de site/css/style.css como quarto e
+#           último módulo do prefixo style_*.css.
+================================================================================
+*/
+
+/* AJUSTES RESPONSIVOS MOBILE-FIRST */
+@media (max-width: 760px) {
+  .container {
+    padding: 0 12px;
+  }
+
+  .topbar {
+    padding: 6px 0;
+  }
+
+  .topbar-inner {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .brand {
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .brand-logo {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-size: 1.15rem;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .topbar-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .btn-carrinho {
+    justify-content: center;
+    padding: 5px 9px;
+    gap: 5px;
+    font-size: 0.76rem;
+  }
+
+  .topbar-actions .btn-ghost {
+    padding: 4px 9px;
+    font-size: 0.73rem;
+    text-align: center;
+  }
+
+  .cart-icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .badge-count {
+    font-size: 0.7rem;
+    padding: 1px 6px;
+  }
+
+  .vitrine-entrada {
+    padding: 10px 0 12px;
+  }
+
+  .apresentador-hero {
+    text-align: left;
+    gap: 10px;
+    padding: 14px 12px;
+    margin: auto 0;
+  }
+
+  .apresentador-topo-marca {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .apresentador-marca-grupo {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 14px;
+  }
+
+  .apresentador-categoria-box {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .apresentador-categoria-box select {
+    width: 100%;
+    min-width: 0;
+    padding: 8px 12px;
+    font-size: 0.86rem;
+  }
+
+  .apresentador-guia-acao {
+    width: 100%;
+    justify-content: center;
+    padding-top: 0;
+  }
+
+  .btn-guia-compras-info {
+    font-size: 0.79rem;
+    padding: 6px 14px;
+  }
+
+  .apresentador-avatar-wrap {
+    width: 88px;
+    height: 88px;
+    margin: 0;
+    flex-shrink: 0;
+  }
+
+  .apresentador-logo {
+    width: 88px;
+    height: 88px;
+  }
+
+  .apresentador-titulo-destaque {
+    font-size: 1.55rem;
+    line-height: 1.1;
+  }
+
+  .carrossel-apresentacao {
+    padding: 10px 10px;
+    gap: 8px;
+  }
+
+  .carrossel-topo {
+    justify-content: center;
+  }
+
+  .carrossel-origem-nome {
+    font-size: 0.96rem;
+  }
+
+  .carrossel-trilho {
+    gap: 10px;
+  }
+
+  .carrossel-mini-item {
+    width: 132px;
+    padding: 7px;
+    gap: 5px;
+  }
+
+  .carrossel-mini-item img {
+    height: 76px;
+    padding: 4px;
+  }
+
+  .carrossel-mini-titulo {
+    font-size: 0.73rem;
+  }
+
+  .origens-grid,
+  .origens-grid.cols-2,
+  .origens-grid.cols-1 {
+    grid-template-columns: 1fr;
+    max-width: 100%;
+    gap: 12px;
+    margin: 0;
+  }
+
+  .origem-card {
+    padding: 15px 16px 16px;
+  }
+
+  .origem-card-titulo {
+    font-size: 1.15rem;
+  }
+
+  .origem-card-desc {
+    font-size: 0.86rem;
+  }
+
+  .origem-lupa-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .guia-intro-box {
+    padding: 18px 16px;
+    gap: 10px;
+    margin: 0 0 14px;
+  }
+
+  .modal-guia-card {
+    padding: 20px 38px 20px 18px;
+  }
+
+  .guia-intro-titulo {
+    font-size: 1.16rem;
+  }
+
+  .guia-intro-subtitulo,
+  .guia-intro-lista li {
+    font-size: 0.85rem;
+  }
+
+  .guia-loja-logo {
+    height: 32px;
+    max-width: 112px;
+    padding: 3px 8px;
+  }
+
+  .btn-oferta-loja-logo {
+    height: 26px;
+    max-width: 96px;
+    padding: 3px 8px;
+  }
+
+  .filtros-bar {
+    padding: 6px 0;
+  }
+
+  .filtros-inner {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .filtros-left {
+    flex-wrap: nowrap;
+    flex: 1;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .filtros-right {
+    gap: 6px;
+  }
+
+  .btn-home {
+    padding: 6px 9px;
+    font-size: 0.76rem;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .filtro-categoria {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .filtro-categoria select {
+    width: 100%;
+    min-width: 0;
+    padding: 6px 8px;
+    font-size: 0.78rem;
+  }
+
+  .contador-texto {
+    font-size: 0.74rem;
+    flex-shrink: 0;
+  }
+
+  .vitrine-main {
+    padding: 10px 12px 28px;
+  }
+
+  .vitrine-header {
+    margin-bottom: 8px;
+  }
+
+  .vitrine-header h1 {
+    font-size: 0.98rem;
+  }
+
+  .grid-produtos {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .card-body {
+    padding: 7px 8px 8px;
+    gap: 3px;
+  }
+
+  .card-meta {
+    font-size: 0.62rem;
+  }
+
+  .card-title {
+    font-size: 0.8rem;
+  }
+
+  .card-compat {
+    font-size: 0.68rem;
+  }
+
+  .card-price {
+    font-size: 0.9rem;
+  }
+
+  .modal-backdrop {
+    padding: 10px;
+  }
+
+  .modal-card {
+    padding: 14px;
+    max-height: 94vh;
+  }
+
+  .modal-card .btn-close-modal {
+    top: 10px;
+    right: 10px;
+    width: 30px;
+    height: 30px;
+  }
+
+  .produto-modal-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .produto-modal-foto {
+    max-height: 185px;
+    padding: 4px;
+  }
+
+  .checkout-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .form-row.two-cols,
+  .pedidos-busca-row {
+    grid-template-columns: 1fr;
+  }
+
+  .footer-contato {
+    gap: 12px;
+  }
+}
