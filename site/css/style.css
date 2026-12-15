@@ -115,6 +115,10 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 14/12/2026: Consolidada versão 20261214-4 com abertura direta do produto
                 ao selecionar uma miniatura no carrossel e realce visual do
                 botão "Ver oferta" com logotipo da loja parceira.
+  - 15/12/2026: Ajustada versão mobile (20261215-1) do quadro inicial para
+                posicionar o logo à esquerda e o título "MyStore" alinhado ao
+                eixo médio (raio) do círculo, compactando a altura para caber
+                na tela sem rolagem.
 ================================================================================
 */
 
@@ -1656,30 +1660,32 @@ body {
   }
 
   .vitrine-entrada {
-    padding: 16px 0 28px;
+    padding: 10px 0 12px;
   }
 
   .apresentador-hero {
-    text-align: center;
-    gap: 14px;
-    padding: 18px 14px;
-    margin-bottom: 18px;
+    text-align: left;
+    gap: 10px;
+    padding: 14px 12px;
+    margin: auto 0;
   }
 
   .apresentador-topo-marca {
     flex-direction: column;
-    align-items: center;
-    gap: 12px;
+    align-items: stretch;
+    gap: 10px;
   }
 
   .apresentador-marca-grupo {
-    flex-direction: column;
-    gap: 12px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 14px;
   }
 
   .apresentador-categoria-box {
     width: 100%;
-    max-width: 280px;
+    max-width: 100%;
   }
 
   .apresentador-categoria-box select {
@@ -1692,31 +1698,34 @@ body {
   .apresentador-guia-acao {
     width: 100%;
     justify-content: center;
+    padding-top: 0;
   }
 
   .btn-guia-compras-info {
-    font-size: 0.8rem;
-    padding: 7px 14px;
+    font-size: 0.79rem;
+    padding: 6px 14px;
   }
 
   .apresentador-avatar-wrap {
-    width: 150px;
-    height: 150px;
-    margin: 0 auto;
+    width: 88px;
+    height: 88px;
+    margin: 0;
+    flex-shrink: 0;
   }
 
   .apresentador-logo {
-    width: 150px;
-    height: 150px;
+    width: 88px;
+    height: 88px;
   }
 
   .apresentador-titulo-destaque {
-    font-size: 1.45rem;
+    font-size: 1.55rem;
+    line-height: 1.1;
   }
 
   .carrossel-apresentacao {
-    padding: 12px 12px;
-    gap: 10px;
+    padding: 10px 10px;
+    gap: 8px;
   }
 
   .carrossel-topo {
@@ -1724,7 +1733,7 @@ body {
   }
 
   .carrossel-origem-nome {
-    font-size: 1rem;
+    font-size: 0.96rem;
   }
 
   .carrossel-trilho {
@@ -1732,18 +1741,18 @@ body {
   }
 
   .carrossel-mini-item {
-    width: 138px;
-    padding: 8px;
-    gap: 6px;
+    width: 132px;
+    padding: 7px;
+    gap: 5px;
   }
 
   .carrossel-mini-item img {
-    height: 84px;
-    padding: 5px;
+    height: 76px;
+    padding: 4px;
   }
 
   .carrossel-mini-titulo {
-    font-size: 0.75rem;
+    font-size: 0.73rem;
   }
 
   .origens-grid,
