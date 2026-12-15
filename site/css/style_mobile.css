@@ -17,6 +17,8 @@
 #           para subir o bloco e o rodapé sem reduzir medidas ou espaçamentos.
 # 15/12/26: Ajustado .footer no mobile sem margin-top: auto para o rodapé
 #           subir junto com o conteúdo principal.
+# 15/12/26: Removida expansão flex: 1 e reduzida folga vertical de
+#           .vitrine-entrada no mobile para aproximar o rodapé do carrossel.
 ================================================================================
 */
 
@@ -84,10 +86,12 @@
   }
 
   .vitrine-entrada {
-    padding: 10px 0 12px;
+    flex: 0 0 auto;
+    padding: 8px 0 6px;
   }
 
   .vitrine-entrada > .container {
+    flex: 0 0 auto;
     justify-content: flex-start;
   }
 
