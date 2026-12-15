@@ -13,6 +13,8 @@
 # HISTÓRICO DE ALTERAÇÕES:
 # 15/12/26: Criação inicial desmembrada de site/css/style.css como quarto e
 #           último módulo do prefixo style_*.css.
+# 15/12/26: Removida a centralização vertical com margin: auto 0 no mobile
+#           para subir o bloco e o rodapé sem reduzir medidas ou espaçamentos.
 ================================================================================
 */
 
@@ -83,11 +85,15 @@
     padding: 10px 0 12px;
   }
 
+  .vitrine-entrada > .container {
+    justify-content: flex-start;
+  }
+
   .apresentador-hero {
     text-align: left;
     gap: 10px;
     padding: 14px 12px;
-    margin: auto 0;
+    margin: 0;
   }
 
   .apresentador-topo-marca {
