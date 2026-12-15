@@ -15,6 +15,8 @@
 #           último módulo do prefixo style_*.css.
 # 15/12/26: Removida a centralização vertical com margin: auto 0 no mobile
 #           para subir o bloco e o rodapé sem reduzir medidas ou espaçamentos.
+# 15/12/26: Ajustado .footer no mobile sem margin-top: auto para o rodapé
+#           subir junto com o conteúdo principal.
 ================================================================================
 */
 
@@ -353,6 +355,10 @@
   .form-row.two-cols,
   .pedidos-busca-row {
     grid-template-columns: 1fr;
+  }
+
+  .footer {
+    margin-top: 0;
   }
 
   .footer-contato {
