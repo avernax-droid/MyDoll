@@ -1,8 +1,8 @@
 {
-  "gerado_em": "2026-12-13 10:36:49",
+  "gerado_em": "2026-12-15 20:12:24",
   "origem_tipo": "AFILIADO",
   "origem_nome": "Guia de Compras",
-  "total": 6,
+  "total": 7,
   "produtos": [
     {
       "id": 23,
@@ -36,6 +36,43 @@
         "assets/produtos/fyv13e-ehsz-boneca-reborn-bebe-realista-vini-5-a813b9.webp",
         "assets/produtos/fyv13e-ehsz-boneca-reborn-bebe-realista-vini-6-ab9d3f.webp",
         "assets/produtos/fyv13e-ehsz-boneca-reborn-bebe-realista-vini-1-e80eed.webp"
+      ],
+      "destaque": false
+    },
+    {
+      "id": 29,
+      "sku": "MGLjdhad5jgb0",
+      "slug": "mgljdhad5jgb0-boneca-bebe-reborn-dengo-com-acessorios-abre-e-fecha-os-olhos-realista-divertoys",
+      "origem_tipo": "AFILIADO",
+      "origem_nome": "Guia de Compras",
+      "categoria": "Bonecas",
+      "titulo": "Boneca Bebê Reborn Dengo com Acessórios Abre e Fecha os Olhos Realista - Divertoys",
+      "material": "Vinil",
+      "tamanho_boneca": "Medidas Aproximadas:  Boneca: 35cm  Composição: Vinil, Tecido e Termoplásticos",
+      "conteudo_embalagem": "1 boneca\r\n1 chupeta\r\n1 naninha",
+      "descricao": "Tão linda como um bebê de verdade.\r\nA Diver New Born Dengo é uma Boneca bebê com fisionomia real.\r\nQuando você deita ela fecha os olhinhos \"para dormir\" e descansar.\r\nProduzida toda em vinil macio é perfeita para cuidar com muito carinho.",
+      "comprimento_cm": null,
+      "largura_cm": null,
+      "altura_cm": null,
+      "peso_gramas": null,
+      "preco": null,
+      "estoque_qtd": 1,
+      "possui_grade": false,
+      "variacoes": [],
+      "plataforma_afiliado": "MAGALU",
+      "link_afiliado": "https://magazineluiza.onelink.me/589508454/9e01r95o",
+      "aviso_legal": "Idade Recomendada: +3 Anos - Garantia 1 mês",
+      "imagem": "assets/produtos/mgljdhad5jgb0-boneca-bebe-reborn-dengo-com-ace-8-b3573b.jpg",
+      "imagens": [
+        "assets/produtos/mgljdhad5jgb0-boneca-bebe-reborn-dengo-com-ace-8-b3573b.jpg",
+        "assets/produtos/mgljdhad5jgb0-boneca-bebe-reborn-dengo-com-ace-1-6d3f90.jpg",
+        "assets/produtos/mgljdhad5jgb0-boneca-bebe-reborn-dengo-com-ace-2-dcb221.jpg",
+        "assets/produtos/mgljdhad5jgb0-boneca-bebe-reborn-dengo-com-ace-3-0a7dbf.jpg",
+        "assets/produtos/mgljdhad5jgb0-boneca-bebe-reborn-dengo-com-ace-4-830249.jpg",
+        "assets/produtos/mgljdhad5jgb0-boneca-bebe-reborn-dengo-com-ace-5-f04f35.jpg",
+        "assets/produtos/mgljdhad5jgb0-boneca-bebe-reborn-dengo-com-ace-6-d38743.jpg",
+        "assets/produtos/mgljdhad5jgb0-boneca-bebe-reborn-dengo-com-ace-7-e6cbbd.jpg",
+        "assets/produtos/mgljdhad5jgb0-boneca-bebe-reborn-dengo-com-ace-9-59aa3a.jpg"
       ],
       "destaque": false
     },
