@@ -70,6 +70,10 @@ HISTÓRICO DE ALTERAÇÕES:
 13/12/26: Ampliada lista de Material com opção explícita "-- Nenhum / Não informar --"
           (salva None no banco) e os materiais Vinil, Madeira, Ferro e tecidos
           em nylon e Silicone / Vinil siliconado, ajustando a coluna para 235px.
+15/12/26: Adicionada a opção Magalu (MAGALU) no seletor Plataforma Parceira.
+16/12/26: Adicionado suporte ao filtro por parceiro selecionado na origem
+          AFILIADO (cabeçalho, links de navegação, pré-seleção na inclusão e
+          persistência ao salvar/excluir).
 ==============================================================================
 -->
 <!DOCTYPE html>
@@ -147,6 +151,7 @@ HISTÓRICO DE ALTERAÇÕES:
       display: flex;
       align-items: baseline;
       gap: 0.65rem;
+      flex-wrap: wrap;
     }
     .subtitulo-tela {
       font-size: 0.92rem;
@@ -158,6 +163,15 @@ HISTÓRICO DE ALTERAÇÕES:
       font-size: 1.4rem;
       font-weight: 700;
       color: #f472b6;
+    }
+    .badge-parceiro-topo {
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      background: rgba(236, 72, 153, 0.16);
+      border: 1px solid rgba(236, 72, 153, 0.45);
+      color: #f9a8d4;
     }
     .header-right {
       display: flex;
@@ -661,11 +675,22 @@ HISTÓRICO DE ALTERAÇÕES:
     <div class="header-left">
       <span class="subtitulo-tela">Cadastro Produtos —</span>
       <h1 class="titulo-origem">{{ nome_origem }}</h1>
+      {% if tipo_selecionado == 'AFILIADO' and parceiro_selecionado %}
+        <span class="badge-parceiro-topo">Parceiro: {{ nome_parceiro }}</span>
+      {% elif tipo_selecionado == 'AFILIADO' %}
+        <span class="badge-parceiro-topo">Parceiro: Todos</span>
+      {% endif %}
     </div>
     <div class="header-right">
-      <a href="{{ url_for('cadastro', tipo=tipo_selecionado, novo=1) }}" id="btnIncluirNovo" class="btn btn-success btn-sm">
-        + Incluir Novo Produto
-      </a>
+      {% if tipo_selecionado == 'AFILIADO' and parceiro_selecionado %}
+        <a href="{{ url_for('cadastro', tipo=tipo_selecionado, parceiro=parceiro_selecionado, novo=1) }}" id="btnIncluirNovo" class="btn btn-success btn-sm">
+          + Incluir Novo Produto
+        </a>
+      {% else %}
+        <a href="{{ url_for('cadastro', tipo=tipo_selecionado, novo=1) }}" id="btnIncluirNovo" class="btn btn-success btn-sm">
+          + Incluir Novo Produto
+        </a>
+      {% endif %}
       <a href="{{ url_for('home', tipo=tipo_selecionado) }}" class="btn btn-secondary btn-sm">Voltar</a>
       <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm">Sair</a>
     </div>
@@ -693,8 +718,13 @@ HISTÓRICO DE ALTERAÇÕES:
 
         <div class="sku-list" id="listaSkus">
           {% for item in produtos %}
-            <a href="{{ url_for('cadastro', tipo=tipo_selecionado, edit_id=item.id) }}"
-               class="sku-item {{ 'active' if produto_edicao and produto_edicao.id == item.id else '' }}">
+            {% if tipo_selecionado == 'AFILIADO' and parceiro_selecionado %}
+              <a href="{{ url_for('cadastro', tipo=tipo_selecionado, parceiro=parceiro_selecionado, edit_id=item.id) }}"
+                 class="sku-item {{ 'active' if produto_edicao and produto_edicao.id == item.id else '' }}">
+            {% else %}
+              <a href="{{ url_for('cadastro', tipo=tipo_selecionado, edit_id=item.id) }}"
+                 class="sku-item {{ 'active' if produto_edicao and produto_edicao.id == item.id else '' }}">
+            {% endif %}
               {% if item.imagem_principal %}
                 <img src="{{ url_for('servir_imagem_servidor', filename=item.imagem_principal) }}"
                      alt="{{ item.titulo }}" class="sku-thumb"
@@ -711,7 +741,7 @@ HISTÓRICO DE ALTERAÇÕES:
             </a>
           {% else %}
             <div style="text-align:center; color: var(--muted); padding: 1.5rem 0.5rem;">
-              Nenhum produto cadastrado nesta origem.
+              Nenhum produto cadastrado nesta seleção.
             </div>
           {% endfor %}
         </div>
@@ -747,8 +777,11 @@ HISTÓRICO DE ALTERAÇÕES:
           {% set mat_padroes = ['Tecido', 'Plástico', 'Courino', 'Vinil', 'Madeira', 'Ferro e tecidos em nylon', 'Silicone / Vinil siliconado'] %}
           {% set mat_legado = mat_atual and (mat_atual not in mat_padroes) %}
 
+          {% set plat_atual = produto_edicao.plataforma_afiliado if produto_edicao and produto_edicao.plataforma_afiliado else (parceiro_selecionado if tipo_selecionado == 'AFILIADO' and parceiro_selecionado in ['AMAZON', 'MERCADO_LIVRE', 'SHOPEE', 'MAGALU'] else '') %}
+
           <form id="formProduto" action="{{ url_for('salvar') }}" method="POST" enctype="multipart/form-data">
             <input type="hidden" id="origem_tipo" name="origem_tipo" value="{{ tipo_selecionado }}">
+            <input type="hidden" id="parceiro_filtro" name="parceiro_filtro" value="{{ parceiro_selecionado }}">
             <input type="hidden" id="categoria" name="categoria" value="{{ cat_atual }}">
             {% if produto_edicao and produto_edicao.id %}
               <input type="hidden" name="id" value="{{ produto_edicao.id }}">
@@ -915,9 +948,10 @@ HISTÓRICO DE ALTERAÇÕES:
               <div id="bloco_afiliado_plat" class="hidden">
                 <label for="plataforma_afiliado">Plataforma Parceira</label>
                 <select id="plataforma_afiliado" name="plataforma_afiliado">
-                  <option value="AMAZON" {{ 'selected' if produto_edicao and produto_edicao.plataforma_afiliado == 'AMAZON' else '' }}>Amazon</option>
-                  <option value="MERCADO_LIVRE" {{ 'selected' if produto_edicao and produto_edicao.plataforma_afiliado == 'MERCADO_LIVRE' else '' }}>Mercado Livre</option>
-                  <option value="SHOPEE" {{ 'selected' if produto_edicao and produto_edicao.plataforma_afiliado == 'SHOPEE' else '' }}>Shopee</option>
+                  <option value="AMAZON" {{ 'selected' if plat_atual == 'AMAZON' else '' }}>Amazon</option>
+                  <option value="MERCADO_LIVRE" {{ 'selected' if plat_atual == 'MERCADO_LIVRE' else '' }}>Mercado Livre</option>
+                  <option value="SHOPEE" {{ 'selected' if plat_atual == 'SHOPEE' else '' }}>Shopee</option>
+                  <option value="MAGALU" {{ 'selected' if plat_atual == 'MAGALU' else '' }}>Magalu</option>
                 </select>
               </div>
 
@@ -1028,9 +1062,15 @@ HISTÓRICO DE ALTERAÇÕES:
                   <span id="textoSalvar">{{ "Salvar Alterações" if modo == 'editar' else "Gravar Novo Produto" }}</span>
                 </button>
 
-                <a href="{{ url_for('cadastro', tipo=tipo_selecionado) }}" class="btn btn-secondary">
-                  Cancelar
-                </a>
+                {% if tipo_selecionado == 'AFILIADO' and parceiro_selecionado %}
+                  <a href="{{ url_for('cadastro', tipo=tipo_selecionado, parceiro=parceiro_selecionado) }}" class="btn btn-secondary">
+                    Cancelar
+                  </a>
+                {% else %}
+                  <a href="{{ url_for('cadastro', tipo=tipo_selecionado) }}" class="btn btn-secondary">
+                    Cancelar
+                  </a>
+                {% endif %}
               </div>
             </div>
           </form>
@@ -1040,6 +1080,7 @@ HISTÓRICO DE ALTERAÇÕES:
                   style="margin-top: 0.75rem; text-align: right;"
                   onsubmit="return confirm('Confirma a exclusão definitiva do produto {{ produto_edicao.sku }}?');">
               <input type="hidden" name="tipo_retorno" value="{{ tipo_selecionado }}">
+              <input type="hidden" name="parceiro_retorno" value="{{ parceiro_selecionado }}">
               <button type="submit" class="btn btn-danger">Excluir Produto</button>
             </form>
           {% endif %}

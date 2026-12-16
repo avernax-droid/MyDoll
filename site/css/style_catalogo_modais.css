@@ -5,14 +5,20 @@
 # DATA DE CRIAÇÃO: 15/12/26
 # TÍTULO: Estilos do Catálogo, Cards, Modais, Gaveta do Carrinho e Rodapé
 # FUNÇÃO: Estiliza o painel/modal informativo do Guia de Compras (#guiaComprasIntro
-#           e #modalGuiaCompras), logotipo do parceiro no botão "Ver oferta"
-#           (.btn-oferta-loja-logo), vitrine principal (.vitrine-main), grade e
+#           e #modalGuiaCompras), linha de ação de afiliado (.oferta-acao-row),
+#           logotipo do parceiro (.btn-oferta-loja-logo) e botão compacto
+#           (.btn-ver-oferta), vitrine principal (.vitrine-main), grade e
 #           cards de produtos, modal de detalhes, modal de checkout, modal Meus
 #           Pedidos, gaveta lateral do carrinho e rodapé (.footer).
 #
 # HISTÓRICO DE ALTERAÇÕES:
 # 15/12/26: Criação inicial desmembrada de site/css/style.css como terceiro
 #           módulo do prefixo style_*.css.
+# 16/12/26: Aumentada a altura interna de .btn-oferta-loja-logo para 38px sem
+#           ampliar o tamanho externo do botão "Ver oferta".
+# 16/12/26: Posicionado o logo do parceiro à esquerda (.btn-oferta-loja-logo)
+#           com a mesma altura (42px) do botão compacto "Ver oferta + lupa"
+#           (.btn-ver-oferta) alinhado à direita em .oferta-acao-row.
 ================================================================================
 */
 
@@ -121,19 +127,44 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.42);
 }
 
-/* LOGO DO PARCEIRO DENTRO DO BOTÃO "VER OFERTA" (PROTEGIDO CONTRA FUNDO AMARELO) */
+/* LINHA DE AÇÃO DO PARCEIRO NO MODAL: LOGO À ESQUERDA + BOTÃO COMPACTO À DIREITA */
+.oferta-acao-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
 .btn-oferta-loja-logo {
-  height: 30px;
+  height: 42px;
   width: auto;
-  max-width: 108px;
+  max-width: 150px;
   object-fit: contain;
   background: #FFFFFF;
-  padding: 3px 9px;
-  border-radius: 6px;
-  border: 1px solid rgba(15, 17, 21, 0.24);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
   flex-shrink: 0;
   display: inline-block;
+}
+
+.btn-ver-oferta {
+  height: 42px;
+  width: auto;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 6px 18px rgba(251, 191, 36, 0.26);
 }
 
 /* VITRINE & CARDS COMPACTOS NA VERTICAL */

@@ -7,8 +7,8 @@
 # FUNÇÃO: Controla a abertura e fechamento do modal de detalhes do produto
 #           (#modalProduto), seleção de miniaturas, navegação entre fotos,
 #           zoom ampliado em tela cheia (#modalZoomImagemOverlay), registro de
-#           cliques de afiliado e exibição do logo do marketplace parceiro entre
-#           o texto "Ver oferta" e o ícone da lupa.
+#           cliques de afiliado e exibição do logo do marketplace parceiro à
+#           esquerda e do botão compacto "Ver oferta" alinhado à direita.
 #
 # HISTÓRICO DE ALTERAÇÕES:
 # 14/12/26: Criação inicial desmembrada de site/js/vitrine.js, adicionando
@@ -17,6 +17,9 @@
 # 14/12/26: Adicionado title descritivo da loja parceira no logo embutido e
 #           ajustado espaçamento/contraste do botão "Ver oferta" para destacar
 #           o logo ampliado (.btn-oferta-loja-logo) no desktop e mobile.
+# 16/12/26: Removido o logo de dentro do botão "Ver oferta", posicionando o
+#           logo do parceiro à esquerda (com mesma altura do botão) e o botão
+#           compacto "Ver oferta + lupa" alinhado à direita (.oferta-acao-row).
 ================================================================================
 */
 
@@ -290,7 +293,7 @@ window.abrirDetalhes = function (produtoId, registrarHistorico = true) {
         style="position:absolute; left:10px; top:50%; transform:translateY(-50%); z-index:3; width:34px; height:34px; border-radius:50%; border:1px solid var(--border-subtle); background:rgba(15,17,21,0.84); color:#FFFFFF; font-size:1rem; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(0,0,0,0.45);">
         ←
       </button>
-      <button type="button" onclick="navegarFotoModal(1)" aria-label="Próxima foto" title="Próxima foto"
+      <button type="button" onclick="navegarFotoModal(1)" aria-label="Próxima foto" title="Próxima"
         style="position:absolute; right:10px; top:50%; transform:translateY(-50%); z-index:3; width:34px; height:34px; border-radius:50%; border:1px solid var(--border-subtle); background:rgba(15,17,21,0.84); color:#FFFFFF; font-size:1rem; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(0,0,0,0.45);">
         →
       </button>
@@ -334,15 +337,16 @@ window.abrirDetalhes = function (produtoId, registrarHistorico = true) {
     acaoModalHtml = `
       ${!semPreco ? `<div style="font-size:${mobile ? '1.15rem' : '1.35rem'}; font-weight:800;">${formatarMoeda(precoEfetivo)}</div>` : ''}
       ${avisoLegalHtml}
-      <button type="button" class="btn-primary btn-full" onclick="abrirAfiliado(${prod.id})"
-        style="display:inline-flex; align-items:center; justify-content:center; gap:10px; padding:${mobile ? '9px 14px' : '10px 18px'}; font-size:${mobile ? '0.94rem' : '0.98rem'}; font-weight:700; letter-spacing:0.02em; box-shadow:0 6px 18px rgba(251,191,36,0.26);">
-        <span>Ver oferta</span>
+      <div class="oferta-acao-row">
         ${logoParceiroHtml}
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="8"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
-      </button>
+        <button type="button" class="btn-primary btn-ver-oferta" onclick="abrirAfiliado(${prod.id})">
+          <span>Ver oferta</span>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+      </div>
     `;
   } else if (esgotado || estoqueSelecionado <= 0) {
     acaoModalHtml = `

@@ -48,6 +48,8 @@
 #           quando desmarcado e aplicando recorte com alpha_matting e modelo
 #           isnet-general-use/u2net quando marcado); atualizado ORIGENS_MAP
 #           de AFILIADO para "Guia de Compras".
+# 16/12/26: Adicionado suporte ao filtro por parceiro (plataforma_afiliado)
+#           no fluxo de cadastro da origem AFILIADO.
 # ==============================================================================
 
 from io import BytesIO
@@ -92,6 +94,13 @@ ORIGENS_MAP = {
     "MYDOLL_DTF": "Estampa",
     "AFILIADO": "Guia de Compras",
 }
+PARCEIROS_MAP = {
+    "AMAZON": "Amazon",
+    "MERCADO_LIVRE": "Mercado Livre",
+    "SHOPEE": "Shopee",
+    "MAGALU": "Magalu",
+}
+PARCEIROS_VALIDOS = set(PARCEIROS_MAP.keys())
 TIPOS_VALIDOS = set(ORIGENS_MAP.keys())
 TAMANHOS_PADRAO = [
     ("P", "28 a 36 cm", 1),
@@ -397,6 +406,17 @@ def _remover_arquivos_orfaos(cursor, nomes_candidatos: set, pasta_mestre: str, p
                     os.remove(caminho)
 
 
+def _normalizar_parceiro(valor: str, origem_tipo: str) -> str:
+    if origem_tipo != "AFILIADO":
+        return ""
+    limpo = (valor or "").strip().upper()
+    if limpo in PARCEIROS_VALIDOS:
+        return limpo
+    if limpo == "TODOS":
+        return "TODOS"
+    return ""
+
+
 def create_app() -> Flask:
     base_dir = os.path.abspath(os.path.dirname(__file__))
     project_root = os.path.abspath(os.path.join(base_dir, ".."))
@@ -430,18 +450,31 @@ def create_app() -> Flask:
         variacoes_form: dict,
         possui_grade: bool,
         imagens_lista: list,
+        parceiro_selecionado: str = "",
     ):
+        parceiro_norm = _normalizar_parceiro(parceiro_selecionado, origem_tipo)
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
-        cursor.execute(
-            """
-            SELECT id, sku, titulo, categoria, imagem_principal, ativo
-            FROM produtos
-            WHERE origem_tipo = %s
-            ORDER BY sku ASC, titulo ASC
-            """,
-            (origem_tipo,),
-        )
+        if origem_tipo == "AFILIADO" and parceiro_norm in PARCEIROS_VALIDOS:
+            cursor.execute(
+                """
+                SELECT id, sku, titulo, categoria, plataforma_afiliado, imagem_principal, ativo
+                FROM produtos
+                WHERE origem_tipo = %s AND plataforma_afiliado = %s
+                ORDER BY sku ASC, titulo ASC
+                """,
+                (origem_tipo, parceiro_norm),
+            )
+        else:
+            cursor.execute(
+                """
+                SELECT id, sku, titulo, categoria, plataforma_afiliado, imagem_principal, ativo
+                FROM produtos
+                WHERE origem_tipo = %s
+                ORDER BY sku ASC, titulo ASC
+                """,
+                (origem_tipo,),
+            )
         produtos_filtrados = cursor.fetchall()
         cursor.close()
         conn.close()
@@ -451,6 +484,9 @@ def create_app() -> Flask:
             "admin_cadastro.html",
             tipo_selecionado=origem_tipo,
             nome_origem=ORIGENS_MAP[origem_tipo],
+            parceiro_selecionado=parceiro_norm,
+            nome_parceiro=PARCEIROS_MAP.get(parceiro_norm, "Todos"),
+            parceiros_map=PARCEIROS_MAP,
             produtos=produtos_filtrados,
             produto_edicao=dados_form,
             variacoes_map=variacoes_form,
@@ -591,6 +627,9 @@ def create_app() -> Flask:
             flash("Selecione uma Origem antes de acessar o Cadastro Produtos.", "warning")
             return redirect(url_for("home"))
 
+        parceiro_selecionado = _normalizar_parceiro(
+            request.args.get("parceiro", ""), tipo_selecionado
+        )
         edit_id = request.args.get("edit_id", type=int)
         novo = request.args.get("novo", type=int) == 1
 
@@ -614,6 +653,8 @@ def create_app() -> Flask:
             produto_edicao = cursor.fetchone()
             if produto_edicao:
                 modo = "editar"
+                if not parceiro_selecionado and produto_edicao.get("plataforma_afiliado") in PARCEIROS_VALIDOS:
+                    parceiro_selecionado = produto_edicao["plataforma_afiliado"]
                 cursor.execute(
                     """
                     SELECT tamanho, medida_boneca, estoque_qtd
@@ -649,15 +690,26 @@ def create_app() -> Flask:
         elif novo:
             modo = "novo"
 
-        cursor.execute(
-            """
-            SELECT id, sku, titulo, categoria, imagem_principal, ativo
-            FROM produtos
-            WHERE origem_tipo = %s
-            ORDER BY sku ASC, titulo ASC
-            """,
-            (tipo_selecionado,),
-        )
+        if tipo_selecionado == "AFILIADO" and parceiro_selecionado in PARCEIROS_VALIDOS:
+            cursor.execute(
+                """
+                SELECT id, sku, titulo, categoria, plataforma_afiliado, imagem_principal, ativo
+                FROM produtos
+                WHERE origem_tipo = %s AND plataforma_afiliado = %s
+                ORDER BY sku ASC, titulo ASC
+                """,
+                (tipo_selecionado, parceiro_selecionado),
+            )
+        else:
+            cursor.execute(
+                """
+                SELECT id, sku, titulo, categoria, plataforma_afiliado, imagem_principal, ativo
+                FROM produtos
+                WHERE origem_tipo = %s
+                ORDER BY sku ASC, titulo ASC
+                """,
+                (tipo_selecionado,),
+            )
         produtos_filtrados = cursor.fetchall()
 
         cursor.close()
@@ -667,6 +719,9 @@ def create_app() -> Flask:
             "admin_cadastro.html",
             tipo_selecionado=tipo_selecionado,
             nome_origem=ORIGENS_MAP[tipo_selecionado],
+            parceiro_selecionado=parceiro_selecionado,
+            nome_parceiro=PARCEIROS_MAP.get(parceiro_selecionado, "Todos"),
+            parceiros_map=PARCEIROS_MAP,
             produtos=produtos_filtrados,
             produto_edicao=produto_edicao,
             variacoes_map=variacoes_map,
@@ -681,6 +736,9 @@ def create_app() -> Flask:
         sku = request.form.get("sku", "").strip()
         titulo = request.form.get("titulo", "").strip()
         origem_tipo = request.form.get("origem_tipo", "").strip()
+        parceiro_filtro = _normalizar_parceiro(
+            request.form.get("parceiro_filtro", ""), origem_tipo
+        )
         categoria = request.form.get("categoria", "").strip()
         tamanho_boneca = request.form.get("tamanho_boneca", "").strip() or None
         material = request.form.get("material", "").strip() or None
@@ -852,7 +910,13 @@ def create_app() -> Flask:
                         os.remove(caminho_novo)
             flash("Preencha os campos obrigatórios: SKU, Título e Categoria.", "danger")
             return render_cadastro_com_dados_form(
-                origem_tipo, produto_id, dados_form_preservados, variacoes_form, possui_grade, imagens_finais
+                origem_tipo,
+                produto_id,
+                dados_form_preservados,
+                variacoes_form,
+                possui_grade,
+                imagens_finais,
+                parceiro_selecionado=parceiro_filtro,
             )
 
         slug = slugify(f"{sku}-{titulo}")
@@ -942,7 +1006,10 @@ def create_app() -> Flask:
             conn.commit()
             acao_msg = "atualizado" if produto_id else "incluído"
             flash(f"Produto '{sku} - {titulo}' {acao_msg} com sucesso!", "success")
-            return redirect(url_for("cadastro", tipo=origem_tipo, edit_id=target_id))
+            destino_kwargs = {"tipo": origem_tipo, "edit_id": target_id}
+            if parceiro_filtro:
+                destino_kwargs["parceiro"] = parceiro_filtro
+            return redirect(url_for("cadastro", **destino_kwargs))
 
         except mysql.connector.Error as err:
             conn.rollback()
@@ -959,7 +1026,13 @@ def create_app() -> Flask:
             else:
                 flash(f"Erro ao salvar no banco: {err}", "danger")
             return render_cadastro_com_dados_form(
-                origem_tipo, produto_id, dados_form_preservados, variacoes_form, possui_grade, imagens_finais
+                origem_tipo,
+                produto_id,
+                dados_form_preservados,
+                variacoes_form,
+                possui_grade,
+                imagens_finais,
+                parceiro_selecionado=parceiro_filtro,
             )
         finally:
             cursor.close()
@@ -968,6 +1041,9 @@ def create_app() -> Flask:
     @app.route("/excluir/<int:produto_id>", methods=["POST"])
     def excluir(produto_id: int):
         tipo_retorno = request.form.get("tipo_retorno", "").strip()
+        parceiro_retorno = _normalizar_parceiro(
+            request.form.get("parceiro_retorno", ""), tipo_retorno
+        )
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
         cursor.execute(
@@ -995,7 +1071,10 @@ def create_app() -> Flask:
         conn.close()
         flash("Produto excluído com sucesso.", "info")
         if tipo_retorno in TIPOS_VALIDOS:
-            return redirect(url_for("cadastro", tipo=tipo_retorno))
+            destino_kwargs = {"tipo": tipo_retorno}
+            if parceiro_retorno:
+                destino_kwargs["parceiro"] = parceiro_retorno
+            return redirect(url_for("cadastro", **destino_kwargs))
         return redirect(url_for("home"))
 
     @app.route("/exportar", methods=["POST"])

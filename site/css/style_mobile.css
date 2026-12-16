@@ -19,6 +19,11 @@
 #           subir junto com o conteúdo principal.
 # 15/12/26: Removida expansão flex: 1 e reduzida folga vertical de
 #           .vitrine-entrada no mobile para aproximar o rodapé do carrossel.
+# 16/12/26: Aumentada a altura interna de .btn-oferta-loja-logo no mobile para
+#           34px sem ampliar o tamanho externo do botão "Ver oferta".
+# 16/12/26: Igualada a altura do logo do parceiro (.btn-oferta-loja-logo) e
+#           do botão compacto "Ver oferta + lupa" (.btn-ver-oferta) em 38px no
+#           mobile, com logo à esquerda e botão alinhado à direita.
 ================================================================================
 */
 
@@ -239,9 +244,17 @@
   }
 
   .btn-oferta-loja-logo {
-    height: 26px;
-    max-width: 96px;
+    height: 38px;
+    width: auto;
+    max-width: 130px;
     padding: 3px 8px;
+  }
+
+  .btn-ver-oferta {
+    height: 38px;
+    padding: 0 13px;
+    font-size: 0.9rem;
+    gap: 7px;
   }
 
   .filtros-bar {

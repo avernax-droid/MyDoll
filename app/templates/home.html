@@ -12,6 +12,9 @@ HISTÓRICO DE ALTERAÇÕES:
 01/12/26: Criação inicial conforme especificação de navegação em dois menus.
 01/12/26: Mantidos os títulos fixos "Origem" e "Backoffice" nos menus e
           removido o texto explicativo abaixo da marca central "MyDoll".
+16/12/26: Adicionada lista vertical de seleção de parceiro ao acessar
+          "Cadastro Produtos" no Backoffice quando a origem for Parceiro
+          (AFILIADO).
 ==============================================================================
 -->
 <!DOCTYPE html>
@@ -170,6 +173,32 @@ HISTÓRICO DE ALTERAÇÕES:
       font-weight: 700;
     }
 
+    .submenu-parceiros {
+      display: none;
+      flex-direction: column;
+      gap: 0.15rem;
+      margin: 0.15rem 0 0.25rem 0.65rem;
+      padding-left: 0.65rem;
+      border-left: 2px solid var(--primary);
+    }
+    .submenu-parceiros.open {
+      display: flex;
+    }
+    .submenu-parceiro-item {
+      display: block;
+      padding: 0.48rem 0.75rem;
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 500;
+      text-decoration: none;
+      transition: background 0.15s, color 0.15s;
+    }
+    .submenu-parceiro-item:hover {
+      background: var(--card-alt);
+      color: #f472b6;
+    }
+
     .btn-sair {
       display: inline-flex;
       align-items: center;
@@ -274,9 +303,24 @@ HISTÓRICO DE ALTERAÇÕES:
         </button>
         {% if tipo_selecionado %}
           <div id="listaBackoffice" class="dropdown-list">
-            <a href="{{ url_for('cadastro', tipo=tipo_selecionado) }}" class="dropdown-item">
-              Cadastro Produtos
-            </a>
+            {% if tipo_selecionado == 'AFILIADO' %}
+              <button type="button" id="btnCadastroParceiro" class="dropdown-item"
+                      onclick="toggleSubmenuParceiros(event)">
+                <span>Cadastro Produtos</span>
+                <span style="font-size: 0.72rem; color: var(--muted);">▾</span>
+              </button>
+              <div id="submenuParceiros" class="submenu-parceiros">
+                <a href="{{ url_for('cadastro', tipo='AFILIADO', parceiro='AMAZON') }}" class="submenu-parceiro-item">Amazon</a>
+                <a href="{{ url_for('cadastro', tipo='AFILIADO', parceiro='MERCADO_LIVRE') }}" class="submenu-parceiro-item">Mercado Livre</a>
+                <a href="{{ url_for('cadastro', tipo='AFILIADO', parceiro='SHOPEE') }}" class="submenu-parceiro-item">Shopee</a>
+                <a href="{{ url_for('cadastro', tipo='AFILIADO', parceiro='MAGALU') }}" class="submenu-parceiro-item">Magalu</a>
+                <a href="{{ url_for('cadastro', tipo='AFILIADO', parceiro='TODOS') }}" class="submenu-parceiro-item">Todos</a>
+              </div>
+            {% else %}
+              <a href="{{ url_for('cadastro', tipo=tipo_selecionado) }}" class="dropdown-item">
+                Cadastro Produtos
+              </a>
+            {% endif %}
 
             <form action="{{ url_for('exportar') }}" method="POST" style="margin:0;">
               <input type="hidden" name="tipo" value="{{ tipo_selecionado }}">
@@ -328,13 +372,22 @@ HISTÓRICO DE ALTERAÇÕES:
     if (!alvo) return;
     const estavaAberto = alvo.classList.contains('open');
     document.querySelectorAll('.dropdown-list').forEach(el => el.classList.remove('open'));
+    document.querySelectorAll('.submenu-parceiros').forEach(el => el.classList.remove('open'));
     if (!estavaAberto) {
       alvo.classList.add('open');
     }
   }
 
+  function toggleSubmenuParceiros(event) {
+    event.stopPropagation();
+    const sub = document.getElementById('submenuParceiros');
+    if (!sub) return;
+    sub.classList.toggle('open');
+  }
+
   document.addEventListener('click', function() {
     document.querySelectorAll('.dropdown-list').forEach(el => el.classList.remove('open'));
+    document.querySelectorAll('.submenu-parceiros').forEach(el => el.classList.remove('open'));
   });
 </script>
 
