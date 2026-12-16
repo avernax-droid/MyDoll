@@ -5,13 +5,21 @@
 # DATA DE CRIAÇÃO: 15/12/26
 # TÍTULO: Estilos da Tela de Entrada, Mascote MyStore, Carrossel e Origens
 # FUNÇÃO: Estiliza a vitrine inicial (#vitrineEntradaOrigens), o quadro hero
-#           (.apresentador-hero) com o mascote e título MyStore, o seletor de
-#           categorias inicial, o botão do Guia de Compras, o carrossel
-#           contínuo de miniaturas por origem e a grade de cartões de origem.
+#           (.apresentador-hero) com degradê verde-turquesa, o mascote e o
+#           título MyStore em verde claro destacado, o seletor de categorias
+#           inicial, o botão do Guia de Compras, o carrossel contínuo de
+#           miniaturas em degradê azul profundo e a grade de cartões de origem.
 #
 # HISTÓRICO DE ALTERAÇÕES:
 # 15/12/26: Criação inicial desmembrada de site/css/style.css como segundo
 #           módulo do prefixo style_*.css.
+# 16/12/26: Aplicada paleta pastel suave com toques de neon (rosa neon e
+#           menta neon) na tela inicial, carrossel e cartões de origem.
+# 16/12/26: Ajustada paleta inspirada no cartaz de Trolls (base em azul-claro
+#           suave, título MyStore em azul escuro e acentos em rosa neon).
+# 16/12/26: Aplicado degradê verde-turquesa no quadro principal, título
+#           MyStore em verde mais claro destacado e degradê azul profundo no
+#           fundo do carrossel.
 ================================================================================
 */
 
@@ -34,11 +42,12 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
+  background: linear-gradient(155deg, #0D9488 0%, #0F766E 52%, #115E59 100%);
+  border: 1px solid #5EEAD4;
   border-radius: var(--radius-lg);
   padding: 20px 26px 24px;
   margin: auto 0;
+  box-shadow: 0 14px 36px rgba(9, 24, 59, 0.38);
 }
 
 .apresentador-topo-marca {
@@ -61,13 +70,13 @@
 }
 
 .apresentador-categoria-box select {
-  background: var(--bg-main);
-  color: #FFFFFF;
-  border: 1px solid var(--border-subtle);
+  background: #F0FDFA;
+  color: #042F2E;
+  border: 1px solid #99F6E4;
   padding: 9px 14px;
   border-radius: var(--radius-sm);
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: 700;
   outline: none;
   cursor: pointer;
   min-width: 220px;
@@ -76,8 +85,8 @@
 
 .apresentador-categoria-box select:hover,
 .apresentador-categoria-box select:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.15);
+  border-color: var(--secondary);
+  box-shadow: 0 0 0 3px rgba(0, 229, 195, 0.28);
 }
 
 .apresentador-guia-acao {
@@ -93,9 +102,9 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: rgba(251, 191, 36, 0.1);
-  color: var(--primary);
-  border: 1px solid rgba(251, 191, 36, 0.48);
+  background: rgba(255, 46, 147, 0.2);
+  color: #FFE4F1;
+  border: 1px solid rgba(255, 122, 198, 0.75);
   padding: 8px 18px;
   border-radius: 999px;
   font-size: 0.86rem;
@@ -108,13 +117,14 @@
 .btn-guia-compras-info::before {
   content: "✦";
   font-size: 0.85rem;
+  color: var(--secondary);
 }
 
 .btn-guia-compras-info:hover,
 .btn-guia-compras-info:focus-visible {
-  background: rgba(251, 191, 36, 0.2);
-  border-color: var(--primary);
-  box-shadow: 0 4px 14px rgba(251, 191, 36, 0.18);
+  background: rgba(255, 46, 147, 0.34);
+  border-color: #FF7AC6;
+  box-shadow: 0 4px 16px rgba(255, 46, 147, 0.32);
   outline: none;
 }
 
@@ -133,23 +143,25 @@
   height: 162px;
   object-fit: contain;
   border-radius: 50%;
-  background: radial-gradient(circle, #252A36 0%, #14171F 100%);
-  border: 3px solid var(--primary);
+  background: radial-gradient(circle, #FFF4FA 0%, #CCFBF1 100%);
+  border: 3px solid var(--secondary);
+  box-shadow: 0 0 22px rgba(0, 229, 195, 0.34);
 }
 
 .apresentador-titulo-destaque {
   font-size: 2.25rem;
   font-weight: 800;
   font-style: italic;
-  color: var(--primary);
+  color: #A7F3D0;
   letter-spacing: -0.02em;
   line-height: 1.1;
+  text-shadow: 0 2px 14px rgba(4, 47, 46, 0.45);
 }
 
 .carrossel-apresentacao {
   width: 100%;
-  background: var(--bg-main);
-  border: 1px solid var(--border-subtle);
+  background: linear-gradient(165deg, #09183B 0%, #102B69 52%, #173B8A 100%);
+  border: 1px solid #3B6FD4;
   border-radius: var(--radius-md);
   padding: 16px 18px;
   display: flex;
@@ -167,7 +179,7 @@
 .carrossel-origem-nome {
   font-size: 1.06rem;
   font-weight: 800;
-  color: #FFFFFF;
+  color: #F8FAFC;
 }
 
 .carrossel-indicadores {
@@ -180,13 +192,14 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--border-subtle);
+  background: #335FA8;
 }
 
 .carrossel-dot.ativo {
   width: 22px;
   border-radius: 999px;
-  background: var(--primary);
+  background: var(--secondary);
+  box-shadow: 0 0 8px rgba(0, 229, 195, 0.55);
 }
 
 .carrossel-viewport {
@@ -221,8 +234,8 @@
 .carrossel-mini-item {
   width: 195px;
   flex-shrink: 0;
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
+  background: #163270;
+  border: 1px solid #2D5BB3;
   border-radius: var(--radius-md);
   padding: 10px;
   display: flex;
@@ -236,8 +249,8 @@
 
 .carrossel-mini-item:hover,
 .carrossel-mini-item:focus-visible {
-  border-color: var(--primary);
-  box-shadow: 0 6px 18px rgba(251, 191, 36, 0.16);
+  border-color: var(--secondary);
+  box-shadow: 0 6px 18px rgba(0, 229, 195, 0.24);
   outline: none;
 }
 
@@ -246,14 +259,14 @@
   height: 128px;
   object-fit: contain;
   border-radius: 8px;
-  background: radial-gradient(circle, #252A36 0%, #14171F 100%);
+  background: radial-gradient(circle, #FFF4FA 0%, #D3E6FD 100%);
   padding: 8px;
 }
 
 .carrossel-mini-titulo {
   font-size: 0.82rem;
   font-weight: 700;
-  color: #E2E8F0;
+  color: #F8FAFC;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -280,7 +293,7 @@
 
 .origem-card {
   position: relative;
-  background: linear-gradient(165deg, #1E232E 0%, #161920 100%);
+  background: linear-gradient(165deg, #163270 0%, #0F2557 100%);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: 20px 22px 22px;
@@ -289,19 +302,19 @@
   justify-content: flex-start;
   gap: 10px;
   cursor: default;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 10px 24px rgba(9, 24, 59, 0.28);
   transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .origem-card:hover {
-  border-color: rgba(251, 191, 36, 0.55);
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
+  border-color: var(--secondary);
+  box-shadow: 0 14px 30px rgba(0, 229, 195, 0.18);
 }
 
 .origem-card.ativo {
   border-color: var(--primary);
-  background: linear-gradient(165deg, #242A37 0%, #191D26 100%);
-  box-shadow: 0 14px 34px rgba(251, 191, 36, 0.14);
+  background: linear-gradient(165deg, #1B3B82 0%, #122B64 100%);
+  box-shadow: 0 14px 32px rgba(255, 46, 147, 0.24);
 }
 
 .origem-card-top {
@@ -310,7 +323,7 @@
   justify-content: space-between;
   gap: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .origem-lupa-btn {
@@ -331,7 +344,7 @@
 
 .origem-lupa-btn:hover .origem-lupa-img,
 .origem-lupa-btn:focus-visible .origem-lupa-img {
-  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.85));
+  filter: drop-shadow(0 0 8px rgba(0, 229, 195, 0.8));
 }
 
 .origem-lupa-img {
@@ -339,13 +352,13 @@
   height: 100%;
   object-fit: contain;
   display: block;
-  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 3px 6px rgba(9, 24, 59, 0.45));
 }
 
 .origem-card-titulo {
   font-size: 1.32rem;
   font-weight: 800;
-  color: var(--primary);
+  color: #A7F3D0;
   letter-spacing: -0.015em;
   line-height: 1.2;
 }
@@ -353,7 +366,7 @@
 .origem-card-desc {
   font-size: 0.93rem;
   font-weight: 500;
-  color: #E2E8F0;
+  color: var(--text-muted);
   line-height: 1.58;
   letter-spacing: 0.005em;
 }

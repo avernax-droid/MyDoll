@@ -4,35 +4,43 @@
 # MÓDULO: site/css/style_base.css
 # DATA DE CRIAÇÃO: 15/12/26
 # TÍTULO: Base Global, Cabeçalho, Filtros, Botões e Steppers da Vitrine
-# FUNÇÃO: Define os tokens de cor Dark-Contrast, reset, estrutura base do
-#           documento e container, barra superior (.topbar), barra de filtros
-#           (.filtros-bar), botões reutilizáveis, controles de quantidade e
-#           utilitário de ocultação (.hidden).
+# FUNÇÃO: Define os tokens de cor com fundo em degradê azul profundo e
+#           acentos neon, reset, estrutura base do documento e container, barra
+#           superior (.topbar), barra de filtros (.filtros-bar), botões
+#           reutilizáveis, controles de quantidade e utilitário de ocultação
+#           (.hidden).
 #
 # HISTÓRICO DE ALTERAÇÕES:
 # 15/12/26: Criação inicial desmembrada de site/css/style.css como primeiro
 #           módulo do prefixo style_*.css.
+# 16/12/26: Aplicada paleta pastel suave com toques de neon (rosa neon e
+#           menta/ciano neon) e contraste de textos escuros sobre fundos claros.
+# 16/12/26: Reduzida a claridade excessiva e adotada base em azul-claro com
+#           título MyStore em azul escuro inspirado no cartaz de Trolls,
+#           mantendo rosa e acentos neon.
+# 16/12/26: Aplicado degradê em azul profundo (royal) no fundo geral da
+#           página para reduzir a claridade excessiva.
 ================================================================================
 */
 
 :root {
-  --bg-main: #0F1115;
-  --bg-card: #181B22;
-  --bg-elevated: #20242E;
-  --border-subtle: #2A2F3D;
+  --bg-main: #0F2557;
+  --bg-card: #163270;
+  --bg-elevated: #1E428A;
+  --border-subtle: #2D5BB3;
 
-  --primary: #FBBF24;
-  --primary-hover: #F59E0B;
-  --secondary: #D97706;
-  --metal-blue: #64748B;
+  --primary: #FF2E93;
+  --primary-hover: #E61A7D;
+  --secondary: #00E5C3;
+  --metal-blue: #60A5FA;
 
-  --text-main: #FFFFFF;
-  --text-muted: #94A3B8;
-  --text-dark: #0F1115;
+  --text-main: #F8FAFC;
+  --text-muted: #BFDBFE;
+  --text-dark: #0A1633;
 
-  --status-green: #10B981;
-  --status-amber: #F59E0B;
-  --status-gray: #475569;
+  --status-green: #00E5C3;
+  --status-amber: #FF7AC6;
+  --status-gray: #476396;
 
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -47,7 +55,8 @@
 
 body {
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  background-color: var(--bg-main);
+  background: linear-gradient(165deg, #09183B 0%, #102B69 52%, #173B8A 100%);
+  background-attachment: fixed;
   color: var(--text-main);
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;
@@ -74,7 +83,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: #13161D;
+  background: linear-gradient(90deg, #0B1E4A 0%, #122E6E 100%);
   border-bottom: 1px solid var(--border-subtle);
   padding: 8px 0;
 }
@@ -91,7 +100,7 @@ body {
   align-items: center;
   gap: 16px;
   text-decoration: none;
-  color: var(--primary);
+  color: var(--secondary);
   flex-shrink: 0;
   cursor: pointer;
 }
@@ -101,8 +110,9 @@ body {
   height: 104px;
   object-fit: contain;
   border-radius: 50%;
-  background: radial-gradient(circle, #252A36 0%, #14171F 100%);
+  background: radial-gradient(circle, #FFF1F7 0%, #DBEAFE 100%);
   border: 2px solid var(--primary);
+  box-shadow: 0 0 16px rgba(255, 46, 147, 0.35);
 }
 
 .brand-text {
@@ -112,12 +122,13 @@ body {
 }
 
 .brand-title {
-  color: var(--primary);
+  color: #6EE7B7;
   font-weight: 800;
   font-style: italic;
   font-size: 1.55rem;
   letter-spacing: -0.02em;
   line-height: 1.15;
+  text-shadow: 0 0 12px rgba(110, 231, 183, 0.28);
 }
 
 .topbar-actions {
@@ -130,28 +141,32 @@ body {
 /* BOTÕES */
 .btn-primary {
   background: var(--primary);
-  color: var(--text-dark);
-  border: none;
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 46, 147, 0.8);
   font-weight: 700;
   padding: 8px 14px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: 0.85rem;
+  box-shadow: 0 4px 14px rgba(255, 46, 147, 0.32);
 }
 
 .btn-primary:hover:not(:disabled) {
   background: var(--primary-hover);
+  box-shadow: 0 4px 18px rgba(255, 46, 147, 0.48);
 }
 
 .btn-primary:disabled {
   background: var(--status-gray);
-  color: #CBD5E1;
+  border-color: var(--status-gray);
+  color: #E2E8F0;
+  box-shadow: none;
   cursor: not-allowed;
 }
 
 .btn-secondary {
   background: var(--bg-elevated);
-  color: var(--primary);
+  color: var(--secondary);
   border: 1px solid var(--secondary);
   font-weight: 600;
   padding: 7px 12px;
@@ -161,11 +176,11 @@ body {
 }
 
 .btn-secondary:hover {
-  background: rgba(217, 119, 6, 0.18);
+  background: rgba(0, 229, 195, 0.16);
 }
 
 .btn-ghost {
-  background: transparent;
+  background: rgba(22, 50, 112, 0.72);
   color: var(--text-muted);
   border: 1px solid var(--border-subtle);
   padding: 8px 12px;
@@ -176,13 +191,13 @@ body {
 
 .btn-ghost:hover {
   color: #FFFFFF;
-  border-color: var(--metal-blue);
+  border-color: var(--secondary);
 }
 
 .btn-danger-mini {
-  background: rgba(239, 68, 68, 0.14);
-  color: #FCA5A5;
-  border: 1px solid rgba(239, 68, 68, 0.45);
+  background: rgba(244, 63, 94, 0.18);
+  color: #FDA4AF;
+  border: 1px solid rgba(244, 63, 94, 0.48);
   padding: 2px 8px;
   border-radius: 5px;
   font-size: 0.72rem;
@@ -191,7 +206,7 @@ body {
 }
 
 .btn-danger-mini:hover {
-  background: rgba(239, 68, 68, 0.28);
+  background: rgba(244, 63, 94, 0.3);
   color: #FFFFFF;
 }
 
@@ -209,7 +224,7 @@ body {
 }
 
 .badge-count {
-  background: var(--text-dark);
+  background: #FFFFFF;
   color: var(--primary);
   font-size: 0.78rem;
   font-weight: 800;
@@ -251,8 +266,8 @@ body {
 }
 
 .qtd-btn:hover {
-  border-color: var(--primary);
-  color: var(--primary);
+  border-color: var(--secondary);
+  color: var(--secondary);
 }
 
 .qtd-valor {
@@ -265,7 +280,7 @@ body {
 
 /* BARRA DE NAVEGAÇÃO E CATEGORIAS */
 .filtros-bar {
-  background: var(--bg-card);
+  background: linear-gradient(90deg, #0E265E 0%, #15367D 100%);
   border-bottom: 1px solid var(--border-subtle);
   padding: 8px 0;
 }
@@ -296,7 +311,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: var(--bg-main);
+  background: var(--bg-card);
   color: #FFFFFF;
   border: 1px solid var(--border-subtle);
   padding: 6px 12px;
@@ -308,8 +323,8 @@ body {
 }
 
 .btn-home:hover {
-  border-color: var(--primary);
-  color: var(--primary);
+  border-color: var(--secondary);
+  color: var(--secondary);
 }
 
 .home-icon {
@@ -319,7 +334,7 @@ body {
 }
 
 .filtro-categoria select {
-  background: var(--bg-main);
+  background: var(--bg-card);
   color: #FFFFFF;
   border: 1px solid var(--border-subtle);
   padding: 6px 12px;
@@ -332,7 +347,7 @@ body {
 }
 
 .filtro-categoria select:focus {
-  border-color: var(--primary);
+  border-color: var(--secondary);
 }
 
 .hidden {
