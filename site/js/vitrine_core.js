@@ -19,6 +19,11 @@
 #           selecionado, como na navegação por categoria.
 # 14/12/26: Ao selecionar uma miniatura no carrossel, abre a categoria ao fundo
 #           e já exibe diretamente o produto clicado no modal de detalhes.
+# 18/12/26: Atualizada a exibição da categoria ativa para #nomeCategoriaAtiva
+#           na barra de filtros e removida a dependência de #selectCategoria e
+#           #tituloSecao.
+# 18/12/26: Ocultado o bloco .footer-seguranca no rodapé quando apenas a
+#           origem de parceria (AFILIADO) estiver habilitada.
 ================================================================================
 */
 
@@ -176,6 +181,20 @@ function isOrigemHabilitada(origemKey) {
   return Boolean(estado.origensAtivas[origemKey]);
 }
 
+function isApenasParceriaAtiva() {
+  const estoqueAtivo = isOrigemHabilitada('ESTOQUE_PROPRIO');
+  const estampaAtiva = isOrigemHabilitada('MYDOLL_DTF');
+  const parceriaAtiva = isOrigemHabilitada('AFILIADO');
+  return parceriaAtiva && !estoqueAtivo && !estampaAtiva;
+}
+
+function atualizarVisibilidadeRodapePagamento() {
+  const ocultarPagSeguro = isApenasParceriaAtiva();
+  document.querySelectorAll('.footer-seguranca').forEach(el => {
+    el.classList.toggle('hidden', ocultarPagSeguro);
+  });
+}
+
 function atualizarVisibilidadeAcoesTopbar(origemKey) {
   const topbarActions = document.querySelector('#secaoCatalogoProdutos .topbar-actions');
   if (!topbarActions) return;
@@ -197,25 +216,18 @@ function aplicarVisibilidadeCartoesOrigens() {
 
   grid.classList.toggle('cols-2', visiveis === 2);
   grid.classList.toggle('cols-1', visiveis === 1);
+  atualizarVisibilidadeRodapePagamento();
 }
 
 function atualizarOpcoesCategoriaPorOrigem(origemKey, categoriaInicial = 'TODAS') {
-  const selectCat = document.getElementById('selectCategoria');
-  if (!selectCat) return;
-
   const listaCategorias = (origemKey === 'AFILIADO')
     ? CATEGORIAS_PARCEIRO
     : CATEGORIAS_PADRAO_LOJA;
 
-  selectCat.innerHTML = [
-    '<option value="TODAS" selected disabled hidden>Categorias</option>',
-    ...listaCategorias.map(cat => `<option value="${cat}">${cat}</option>`)
-  ].join('');
-
   if (categoriaInicial && categoriaInicial !== 'TODAS' && listaCategorias.includes(categoriaInicial)) {
-    selectCat.value = categoriaInicial;
+    estado.filtroCategoria = categoriaInicial;
   } else {
-    selectCat.value = 'TODAS';
+    estado.filtroCategoria = 'TODAS';
   }
 }
 
@@ -227,13 +239,7 @@ function resetarSeletorEntrada() {
 }
 
 function selecionarCategoriaVitrine(categoria) {
-  const selectCat = document.getElementById('selectCategoria');
-  const valorCategoria = categoria || 'TODAS';
-
-  estado.filtroCategoria = valorCategoria;
-  if (selectCat) {
-    selectCat.value = valorCategoria;
-  }
+  estado.filtroCategoria = categoria || 'TODAS';
   renderizarVitrine();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -444,6 +450,7 @@ async function verificarAcessoVitrine() {
 
 document.addEventListener('DOMContentLoaded', async () => {
   inicializarHistoricoSpa();
+  atualizarVisibilidadeRodapePagamento();
   await verificarAcessoVitrine();
   bindEventosCore();
   if (typeof window.bindEventosProduto === 'function') {
@@ -851,13 +858,6 @@ function bindEventosCore() {
     });
   });
 
-  const selectCat = document.getElementById('selectCategoria');
-  if (selectCat) {
-    selectCat.addEventListener('change', (e) => {
-      selecionarCategoriaVitrine(e.target.value);
-    });
-  }
-
   const campoBusca = document.getElementById('campoBusca');
   if (campoBusca) {
     const atualizarBusca = async () => {
@@ -1061,7 +1061,7 @@ function obterEstadoCompraProduto(prod) {
 
 function renderizarVitrine() {
   const grid = document.getElementById('gridProdutos');
-  const tituloSecao = document.getElementById('tituloSecao');
+  const nomeCategoriaEl = document.getElementById('nomeCategoriaAtiva');
   const guiaIntro = document.getElementById('guiaComprasIntro');
   const contadorEl = document.getElementById('contadorProdutos');
   const termo = estado.termoBusca;
@@ -1075,24 +1075,18 @@ function renderizarVitrine() {
     guiaIntro.classList.toggle('hidden', !exibirSomenteIntroGuia);
   }
 
-  if (tituloSecao) {
-    const headerVitrine = tituloSecao.closest('.vitrine-header');
+  if (nomeCategoriaEl) {
     if (exibirSomenteIntroGuia) {
-      tituloSecao.textContent = '';
-      tituloSecao.classList.add('hidden');
-      if (headerVitrine) headerVitrine.classList.add('hidden');
+      nomeCategoriaEl.textContent = '';
+      nomeCategoriaEl.classList.add('hidden');
     } else {
-      tituloSecao.classList.remove('hidden');
-      if (headerVitrine) headerVitrine.classList.remove('hidden');
-
+      nomeCategoriaEl.classList.remove('hidden');
       if (estado.filtroCategoria !== 'TODAS') {
-        tituloSecao.textContent = isGuiaCompras
-          ? estado.filtroCategoria
-          : `${nomeOrigem} — ${estado.filtroCategoria}`;
+        nomeCategoriaEl.textContent = estado.filtroCategoria;
       } else if (termo) {
-        tituloSecao.textContent = `Resultado da busca: "${termo}"`;
+        nomeCategoriaEl.textContent = `Busca: "${termo}"`;
       } else {
-        tituloSecao.textContent = nomeOrigem;
+        nomeCategoriaEl.textContent = nomeOrigem;
       }
     }
   }

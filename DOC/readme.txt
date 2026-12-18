@@ -269,4 +269,138 @@ C) ATUALIZAÇÃO DESTE DOCUMENTO (readme.txt):
     cd ~/MyDoll && source venv/bin/activate && python3 scripts/modulos.py && python3 scripts/schema.py
 =================================================================================================================
 
+RAIZ projeto:
+```
+├── DOC
+│   ├── memória
+│   ├── projeto_MyDoll.txt
+│   └── readme.txt
+├── app
+│   ├── __init__.py
+│   ├── __pycache__
+│   │   ├── __init__.cpython-312.pyc
+│   │   ├── admin.cpython-312.pyc
+│   │   ├── loja_api.cpython-312.pyc
+│   │   └── notificacoes_email.cpython-312.pyc
+│   ├── admin.py
+│   ├── loja_api.py
+│   ├── notificacoes_email.py
+│   ├── static
+│   │   ├── assets
+│   │   ├── css
+│   │   ├── dtf_pranchas
+│   │   └── js
+│   └── templates
+│       ├── admin_cadastro.html
+│       ├── home.html
+│       └── login.html
+├── backup_imagens_originais
+│   └── 20261203_162732
+│       ├── 0104AZ-toalha-de-banho-com-capuz-em-tecido--1-b8557b.jpeg
+│       ├── 0104AZ-toalha-de-banho-com-capuz-em-tecido--2-51d841.jpeg
+│       ├── 0104AZ-toalha-de-banho-com-capuz-em-tecido--3-fecd7a.jpeg
+│       ├── 0104RS-toalha-de-banho-com-capuz-em-tecido--1-78c2a3.jpeg
+│       ├── 0104RS-toalha-de-banho-com-capuz-em-tecido--2-92d681.jpeg
+│       ├── 0104RS-toalha-de-banho-com-capuz-em-tecido--3-6fa65a.jpeg
+│       ├── 03018-mamadeira-magica-rosa-com-leitinho-q-1-16c4df.jpeg
+│       ├── 03018-mamadeira-magica-rosa-com-leitinho-q-2-1ec98a.jpeg
+│       ├── 03018-mamadeira-magica-rosa-com-leitinho-q-3-be26be.jpeg
+│       ├── 03018-mamadeira-magica-rosa-com-leitinho-que-d.jpeg
+│       ├── 03038-conjunto-camisa-xadrez-amarela-e-short-e.jpeg
+│       ├── 03038-kit-papinha-para-bonecas-com-pratinho-di.jpeg
+│       ├── 03038-kit-papinha-para-bonecas.jpeg
+│       ├── 04037-conjunto-camisa-xadrez-amarela-e-short-e.jpeg
+│       ├── 04037-conjunto-camisa-xadrez-amarela-e-short-p.jpeg
+│       ├── 0409S-MR-sapatinho-em-courino-para-bonecas-ti-1-7073cd.jpeg
+│       ├── 0409S-PK-sapatinho-em-courino-para-bonecas-ti-1-1ba476.jpeg
+│       ├── 0409S-VM-sapatinho-em-courino-para-bonecas-ti-1-49f930.jpeg
+│       ├── 0409S-VM-sapatinho-em-courino-para-bonecas-ti-1-f01e9a.jpeg
+│       ├── 0409S-sapatinho-em-courino-para-bonecas-ti-1-97a084.jpeg
+│       ├── 1-roupa-boneco-short-camisa.jpeg
+│       ├── 1210CJX-M-conjunto-camisa-xadrez-amarela-e-short-e.jpeg
+│       ├── 1210CMN-G-conjunto-camiseta-estampa-nautica-e-shor.jpeg
+│       ├── 1210FPP-G-fantasia-peter-pan-verde-com-blusa-c-1-3fae6e.jpeg
+│       ├── 1210KSMRS-G-kit-maternidade-para-bonecas-com-cas-1-3bf873.jpeg
+│       ├── 1210KSMRS-G-kit-maternidade-para-bonecas-com-cas-10-998d22.jpeg
+│       ├── 1210KSMRS-G-kit-maternidade-para-bonecas-com-cas-2-6f8ef5.jpeg
+│       ├── 1210KSMRS-G-kit-maternidade-para-bonecas-com-cas-3-32d804.jpeg
+│       ├── 1210KSMRS-G-kit-maternidade-para-bonecas-com-cas-4-8656ba.jpeg
+│       ├── 1210KSMRS-G-kit-maternidade-para-bonecas-com-cas-5-47e605.jpeg
+│       ├── 1210KSMRS-G-kit-maternidade-para-bonecas-com-cas-6-d13f74.jpeg
+│       ├── 1210KSMRS-G-kit-maternidade-para-bonecas-com-cas-7-e3dcc8.jpeg
+│       ├── 1210KSMRS-G-kit-maternidade-para-bonecas-com-cas-8-4830d1.jpeg
+│       ├── 1210KSMRS-G-kit-maternidade-para-bonecas-com-cas-9-78233a.jpeg
+│       ├── 1210SA-G-conjunto-salopete-floral-azul-turque-1-4a3713.jpeg
+│       ├── 1904JC-kit-jardineira-corujinha-verde-poa-c-1-41a853.jpeg
+│       ├── 1904JC-kit-jardineira-corujinha-verde-poa-com-t.jpeg
+│       ├── 1904VR-kit-vestido-rosa-poa-com-calcinha-fi-1-3caeda.jpeg
+│       ├── 1904VR-kit-vestido-rosa-poa-com-calcinha-fi-2-0c036e.jpeg
+│       └── 3110CVMP-canguru-carregador-de-bonecas-estamp-1-a98be9.jpeg
+├── modulos
+├── run_admin.py
+├── scripts
+│   ├── gerar_prancha_dtf.py
+│   ├── modulos.py
+│   ├── schema.py
+│   └── tratar_imagens_produtos.py
+├── site
+│   ├── assets
+│   │   ├── logo
+│   │   ├── lojas
+│   │   └── produtos
+│   ├── css
+│   │   ├── style_base.css
+│   │   ├── style_catalogo_modais.css
+│   │   ├── style_entrada.css
+│   │   └── style_mobile.css
+│   ├── data
+│   │   ├── produtos.json
+│   │   ├── produtos_afiliado.json
+│   │   └── produtos_estoque_proprio.json
+│   ├── index.html
+│   └── js
+│       ├── vitrine_carrinho_pedidos.js
+│       ├── vitrine_core.js
+│       └── vitrine_produto.js
+├── sql
+│   ├── pedidos_schema.sql
+│   └── schema.sql
+└── venv
+    ├── bin
+    │   ├── Activate.ps1
+    │   ├── activate
+    │   ├── activate.csh
+    │   ├── activate.fish
+    │   ├── dotenv
+    │   ├── f2py
+    │   ├── flask
+    │   ├── idna
+    │   ├── imageio_download_bin
+    │   ├── imageio_remove_bin
+    │   ├── jsonschema
+    │   ├── lsm2bin
+    │   ├── normalizer
+    │   ├── numba
+    │   ├── numpy-config
+    │   ├── onnxruntime_test
+    │   ├── pip
+    │   ├── pip3
+    │   ├── pip3.12
+    │   ├── pymatting
+    │   ├── python -> python3.12
+    │   ├── python3 -> python3.12
+    │   ├── python3.12 -> /usr/bin/python3.12
+    │   ├── rembg
+    │   ├── tiff2fsspec
+    │   ├── tiffcomment
+    │   ├── tifffile
+    │   └── tqdm
+    ├── include
+    │   └── python3.12
+    ├── lib
+    │   └── python3.12
+    ├── lib64 -> lib
+    └── pyvenv.cfg
+    ```
+    
 para executar localmente: cd ~/MyDoll && python3 -m http.server 8080 -d site

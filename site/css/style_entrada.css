@@ -20,6 +20,13 @@
 # 16/12/26: Aplicado degradê verde-turquesa no quadro principal, título
 #           MyStore em verde mais claro destacado e degradê azul profundo no
 #           fundo do carrossel.
+# 18/12/26: Alterado o enquadramento do logotipo (.apresentador-avatar-wrap e
+#           .apresentador-logo) para formato oval (210x148px) com contorno em
+#           rosa neon (#FF2E93) mantendo a espessura original de 3px.
+# 18/12/26: Aplicada máscara oval com overflow: hidden no wrapper e escala
+#           interna (1.18x) no logotipo para preencher melhor a elipse.
+# 18/12/26: Movida a borda rosa neon (3px solid #FF2E93) e o box-shadow para
+#           .apresentador-avatar-wrap para preservar o contorno no recorte.
 ================================================================================
 */
 
@@ -130,8 +137,12 @@
 
 .apresentador-avatar-wrap {
   position: relative;
-  width: 162px;
-  height: 162px;
+  width: 210px;
+  height: 148px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid #FF2E93;
+  box-shadow: 0 0 22px rgba(255, 46, 147, 0.34);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -139,13 +150,13 @@
 }
 
 .apresentador-logo {
-  width: 162px;
-  height: 162px;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
   border-radius: 50%;
-  background: radial-gradient(circle, #FFF4FA 0%, #CCFBF1 100%);
-  border: 3px solid var(--secondary);
-  box-shadow: 0 0 22px rgba(0, 229, 195, 0.34);
+  background: radial-gradient(ellipse, #FFF4FA 0%, #CCFBF1 100%);
+  transform: scale(1.18);
+  transform-origin: center;
 }
 
 .apresentador-titulo-destaque {

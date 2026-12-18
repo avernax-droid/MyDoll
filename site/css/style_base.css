@@ -20,6 +20,15 @@
 #           mantendo rosa e acentos neon.
 # 16/12/26: Aplicado degradê em azul profundo (royal) no fundo geral da
 #           página para reduzir a claridade excessiva.
+# 18/12/26: Alterado .brand-logo (146x102px) para formato oval com contorno
+#           rosa neon (#FF2E93) mantendo a espessura original de 2px.
+# 18/12/26: Aplicado overflow: hidden e escala interna (1.18x) em .brand-logo
+#           para preencher melhor a elipse no cabeçalho.
+# 18/12/26: Aumentado o respiro vertical de .topbar para evitar sobreposição
+#           do logotipo escalado na barra inferior e adicionado estilo para
+#           .categoria-ativa-texto.
+# 18/12/26: Harmonizados espaçamentos do cabeçalho (gap de .brand para 30px,
+#           padding de .topbar para 24px 0 e padding-top de .vitrine-main).
 ================================================================================
 */
 
@@ -85,7 +94,7 @@ body {
   z-index: 40;
   background: linear-gradient(90deg, #0B1E4A 0%, #122E6E 100%);
   border-bottom: 1px solid var(--border-subtle);
-  padding: 8px 0;
+  padding: 24px 0;
 }
 
 .topbar-inner {
@@ -98,7 +107,7 @@ body {
 .brand {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 30px;
   text-decoration: none;
   color: var(--secondary);
   flex-shrink: 0;
@@ -106,13 +115,16 @@ body {
 }
 
 .brand-logo {
-  width: 104px;
-  height: 104px;
+  width: 146px;
+  height: 102px;
   object-fit: contain;
   border-radius: 50%;
-  background: radial-gradient(circle, #FFF1F7 0%, #DBEAFE 100%);
-  border: 2px solid var(--primary);
+  overflow: hidden;
+  background: radial-gradient(ellipse, #FFF1F7 0%, #DBEAFE 100%);
+  border: 2px solid #FF2E93;
   box-shadow: 0 0 16px rgba(255, 46, 147, 0.35);
+  transform: scale(1.18);
+  transform-origin: center;
 }
 
 .brand-text {
@@ -278,11 +290,11 @@ body {
   color: #FFFFFF;
 }
 
-/* BARRA DE NAVEGAÇÃO E CATEGORIAS */
+/* BARRA DE NAVEGAÇÃO E CATEGORIA ATIVA */
 .filtros-bar {
   background: linear-gradient(90deg, #0E265E 0%, #15367D 100%);
   border-bottom: 1px solid var(--border-subtle);
-  padding: 8px 0;
+  padding: 12px 0;
 }
 
 .filtros-inner {
@@ -295,8 +307,15 @@ body {
 .filtros-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
+}
+
+.categoria-ativa-texto {
+  color: #FFFFFF;
+  font-size: 0.96rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 .filtros-right {
@@ -333,21 +352,8 @@ body {
   flex-shrink: 0;
 }
 
-.filtro-categoria select {
-  background: var(--bg-card);
-  color: #FFFFFF;
-  border: 1px solid var(--border-subtle);
-  padding: 6px 12px;
-  border-radius: var(--radius-sm);
-  font-size: 0.85rem;
-  font-weight: 600;
-  outline: none;
-  cursor: pointer;
-  min-width: 210px;
-}
-
-.filtro-categoria select:focus {
-  border-color: var(--secondary);
+.vitrine-main {
+  padding-top: 28px;
 }
 
 .hidden {

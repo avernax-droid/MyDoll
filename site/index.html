@@ -204,6 +204,14 @@ HISTÓRICO DE MODIFICAÇÕES:
               após aplicar degradê azul profundo no fundo e carrossel,
               degradê verde-turquesa no quadro principal e título MyStore em
               verde claro.
+  - 18/12/26: Substituídas referências de logo_android.png por logo_dupla.png,
+              aplicado formato oval com borda rosa neon (#FF2E93) e escala
+              interna (1.18x) em #overlayConstrucao, e atualizado cache busting
+              de style_base.css, style_entrada.css e style_mobile.css para
+              ?v=20261218-2.
+  - 18/12/26: Substituído seletor de categorias na barra interna por texto
+              (#nomeCategoriaAtiva), removido bloco #tituloSecao duplicado e
+              atualizado cache busting de style_base.css e vitrine_core.js.
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -212,15 +220,15 @@ HISTÓRICO DE MODIFICAÇÕES:
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cantinho da Boneca — Moda Interativa & Acessórios</title>
-  <link rel="icon" type="image/png" href="assets/logo/logo_android.png">
+  <link rel="icon" type="image/png" href="assets/logo/logo_dupla.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="css/style_base.css?v=20261216-5">
-  <link rel="stylesheet" href="css/style_entrada.css?v=20261216-5">
+  <link rel="stylesheet" href="css/style_base.css?v=20261218-3">
+  <link rel="stylesheet" href="css/style_entrada.css?v=20261218-2">
   <link rel="stylesheet" href="css/style_catalogo_modais.css?v=20261216-5">
-  <link rel="stylesheet" href="css/style_mobile.css?v=20261216-5">
+  <link rel="stylesheet" href="css/style_mobile.css?v=20261218-2">
 </head>
 <body>
 
@@ -228,8 +236,10 @@ HISTÓRICO DE MODIFICAÇÕES:
   <div id="overlayConstrucao" role="dialog" aria-modal="true" aria-labelledby="tituloConstrucao"
     style="position:fixed; inset:0; z-index:9999; background:rgba(15,17,21,0.97); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; padding:18px;">
     <div style="width:100%; max-width:410px; background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:16px; padding:26px 22px; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,0.7);">
-      <img src="assets/logo/logo_android.png" alt="Cantinho da Boneca"
-        style="width:84px; height:84px; border-radius:50%; object-fit:contain; border:2px solid var(--primary); background:radial-gradient(circle, #252A36 0%, #14171F 100%); margin:0 auto 14px; display:block;">
+      <div style="width:118px; height:82px; border-radius:50%; overflow:hidden; border:2px solid #FF2E93; background:radial-gradient(ellipse, #FFF4FA 0%, #CCFBF1 100%); margin:0 auto 14px; display:flex; align-items:center; justify-content:center;">
+        <img src="assets/logo/logo_dupla.png" alt="Cantinho da Boneca"
+          style="width:100%; height:100%; object-fit:contain; transform:scale(1.18); transform-origin:center; display:block;">
+      </div>
       <span style="display:inline-block; font-size:0.72rem; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; color:var(--primary); margin-bottom:4px;">
         Cantinho da Boneca
       </span>
@@ -272,7 +282,7 @@ HISTÓRICO DE MODIFICAÇÕES:
         <div class="apresentador-topo-marca">
           <div class="apresentador-marca-grupo">
             <div class="apresentador-avatar-wrap" id="apresentadorLogoWrap">
-              <img src="assets/logo/logo_android.png" alt="Mascote MyStore" id="apresentadorLogo" class="apresentador-logo">
+              <img src="assets/logo/logo_dupla.png" alt="Mascote MyStore" id="apresentadorLogo" class="apresentador-logo">
             </div>
             <h1 id="tituloEntradaFrentes" class="apresentador-titulo-destaque">MyStore</h1>
           </div>
@@ -384,7 +394,7 @@ HISTÓRICO DE MODIFICAÇÕES:
     <header class="topbar">
       <div class="container topbar-inner">
         <a href="#inicio" id="brandHome" class="brand" aria-label="Voltar para a página inicial - MyStore" title="Voltar para a página inicial">
-          <img src="assets/logo/logo_android.png" alt="Logo MyStore" class="brand-logo">
+          <img src="assets/logo/logo_dupla.png" alt="Logo MyStore" class="brand-logo">
           <div class="brand-text">
             <span class="brand-title">MyStore</span>
           </div>
@@ -407,21 +417,11 @@ HISTÓRICO DE MODIFICAÇÕES:
       </div>
     </header>
 
-    <!-- BARRA DE NAVEGAÇÃO E FILTRO POR CATEGORIA -->
+    <!-- BARRA DE NAVEGAÇÃO E CATEGORIA ATIVA -->
     <section class="filtros-bar">
       <div class="container filtros-inner">
         <div class="filtros-left">
-          <div class="filtro-categoria">
-            <select id="selectCategoria" aria-label="Filtrar por categoria">
-              <option value="TODAS" selected disabled hidden>Categorias</option>
-              <option value="Camisetas Interativas">Camisetas Interativas</option>
-              <option value="Kits - Roupinhas">Kits - Roupinhas</option>
-              <option value="Acessórios">Acessórios</option>
-              <option value="Sapatinhos">Sapatinhos</option>
-              <option value="Kits - Alimentação">Kits - Alimentação</option>
-              <option value="Kits - Maternidade">Kits - Maternidade</option>
-            </select>
-          </div>
+          <span id="nomeCategoriaAtiva" class="categoria-ativa-texto"></span>
           <span id="contadorProdutos" class="contador-texto">0 itens</span>
         </div>
 
@@ -458,10 +458,6 @@ HISTÓRICO DE MODIFICAÇÕES:
           </li>
         </ul>
       </section>
-
-      <div class="vitrine-header" style="flex-wrap: wrap; gap: 10px;">
-        <h2 id="tituloSecao" style="font-size:1.35rem; margin:0;">Catálogo de Produtos</h2>
-      </div>
 
       <div id="gridProdutos" class="grid-produtos">
         <!-- Renderizado dinamicamente -->
@@ -698,7 +694,7 @@ HISTÓRICO DE MODIFICAÇÕES:
     </div>
   </footer>
 
-  <script src="js/vitrine_core.js?v=20261215-2"></script>
+  <script src="js/vitrine_core.js?v=20261218-1"></script>
   <script src="js/vitrine_produto.js?v=20261216-2"></script>
   <script src="js/vitrine_carrinho_pedidos.js?v=20261215-2"></script>
 </body>

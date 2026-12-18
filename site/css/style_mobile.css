@@ -6,7 +6,7 @@
 # TÍTULO: Estilos Responsivos Mobile-First da Vitrine (max-width: 760px)
 # FUNÇÃO: Define os ajustes responsivos para dispositivos móveis (@media
 #           max-width: 760px), incluindo cabeçalho compacto, alinhamento
-#           horizontal do logo circular à esquerda com o título MyStore,
+#           horizontal do logo oval à esquerda com o título MyStore,
 #           carrossel ajustado, grade de produtos em 2 colunas, modais e
 #           rodapé adaptados para telas pequenas.
 #
@@ -30,6 +30,11 @@
 #           cartaz de Trolls (azul-claro suave, azul escuro e rosa neon).
 # 16/12/26: Ajustada a responsividade mobile ao degradê em azul profundo com
 #           acentos verde-turquesa e neon.
+# 18/12/26: Ajustados .brand-logo (74x52px), .apresentador-avatar-wrap e
+#           .apresentador-logo (116x80px) para formato oval com contorno em
+#           rosa neon (#FF2E93) no mobile.
+# 18/12/26: Aplicado overflow: hidden e escala interna (1.18x) em .brand-logo
+#           e .apresentador-logo no mobile para preencher melhor a elipse.
 ================================================================================
 */
 
@@ -55,8 +60,15 @@
   }
 
   .brand-logo {
-    width: 56px;
-    height: 56px;
+    width: 74px;
+    height: 52px;
+    object-fit: contain;
+    border-radius: 50%;
+    overflow: hidden;
+    background: radial-gradient(ellipse, #FFF4FA 0%, #CCFBF1 100%);
+    border: 2px solid #FF2E93;
+    transform: scale(1.18);
+    transform-origin: center;
     flex-shrink: 0;
   }
 
@@ -150,15 +162,22 @@
   }
 
   .apresentador-avatar-wrap {
-    width: 88px;
-    height: 88px;
+    width: 116px;
+    height: 80px;
     margin: 0;
     flex-shrink: 0;
   }
 
   .apresentador-logo {
-    width: 88px;
-    height: 88px;
+    width: 116px;
+    height: 80px;
+    object-fit: contain;
+    border-radius: 50%;
+    overflow: hidden;
+    background: radial-gradient(ellipse, #FFF4FA 0%, #CCFBF1 100%);
+    border: 2px solid #FF2E93;
+    transform: scale(1.18);
+    transform-origin: center;
   }
 
   .apresentador-titulo-destaque {
