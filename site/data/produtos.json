@@ -1,8 +1,8 @@
 {
-  "gerado_em": "2026-12-19 12:26:27",
+  "gerado_em": "2026-12-19 12:42:45",
   "origem_tipo": "AFILIADO",
   "origem_nome": "Guia de Compras",
-  "total": 8,
+  "total": 9,
   "produtos": [
     {
       "id": 23,
@@ -36,6 +36,38 @@
         "assets/produtos/fyv13e-ehsz-boneca-reborn-bebe-realista-vini-5-a813b9.webp",
         "assets/produtos/fyv13e-ehsz-boneca-reborn-bebe-realista-vini-6-ab9d3f.webp",
         "assets/produtos/fyv13e-ehsz-boneca-reborn-bebe-realista-vini-1-e80eed.webp"
+      ],
+      "destaque": false
+    },
+    {
+      "id": 31,
+      "sku": "MGLchg7j7bhh6",
+      "slug": "mglchg7j7bhh6-caminhao-cegonha-dino-comporta-8-carrinhos-maleta-pista-lancador-dino-truck-4-carrinhos-de-metal",
+      "origem_tipo": "AFILIADO",
+      "origem_nome": "Guia de Compras",
+      "categoria": "Brinquedos",
+      "titulo": "Caminhão Cegonha Dino Comporta 8 Carrinhos Maleta Pista Lançador Dino Truck + 4 Carrinhos de Metal",
+      "material": "Plástico",
+      "tamanho_boneca": "14 cm (Modo Transportador) / 25,5 cm (Modo Pista Montada)",
+      "conteudo_embalagem": "01 Pista Dinossauro Lançadora\r\n4 Carrinhos miniatura (quantidade conforme lote recebido)",
+      "descricao": "Transforme a brincadeira em uma aventura pré-histórica cheia de velocidade! A Pista Dinossauro Lançadora 2 em 1 é um brinquedo incrível que funciona como transportador de carrinhos e pista de lançamento, proporcionando horas de diversão para crianças apaixonadas por dinossauros e carros.\r\nCom design exclusivo em formato de dinossauro, este brinquedo estimula a criatividade, coordenação motora e imaginação dos pequenos enquanto se divertem lançando os carrinhos em alta velocidade.",
+      "comprimento_cm": null,
+      "largura_cm": null,
+      "altura_cm": null,
+      "peso_gramas": null,
+      "preco": null,
+      "estoque_qtd": 1,
+      "possui_grade": false,
+      "variacoes": [],
+      "plataforma_afiliado": "MAGALU",
+      "link_afiliado": "https://www.magazinevoce.com.br/magazinein_426076/caminhao-cegonha-dino-comporta-8-carrinhos-maleta-pista-lancador-dino-truck-4-carrinhos-de-metal-generica/p/chg7j7bhh6/br/cmmt/?seller_id=ppnegociosdigitais",
+      "aviso_legal": "Idade mínima recomendada: 3 anos.",
+      "imagem": "assets/produtos/mglchg7j7bhh6-caminhao-cegonha-dino-comporta-8-2-af6c8f.jpg",
+      "imagens": [
+        "assets/produtos/mglchg7j7bhh6-caminhao-cegonha-dino-comporta-8-2-af6c8f.jpg",
+        "assets/produtos/mglchg7j7bhh6-caminhao-cegonha-dino-comporta-8-1-f5fb6e.jpg",
+        "assets/produtos/mglchg7j7bhh6-caminhao-cegonha-dino-comporta-8-3-ace51a.jpg",
+        "assets/produtos/mglchg7j7bhh6-caminhao-cegonha-dino-comporta-8-4-e8c2af.jpg"
       ],
       "destaque": false
     },
