@@ -214,6 +214,13 @@ HISTÓRICO DE MODIFICAÇÕES:
               atualizado cache busting de style_base.css e vitrine_core.js.
   - 19/12/26: Sincronizado cache busting de style_mobile.css para
               ?v=20261219-1.
+  - 19/12/26: Agrupado botão "Por que usar o Guia de Compras" na mesma linha do
+              seletor de categorias (.apresentador-acoes-linha) e sincronizado
+              cache busting de style_entrada.css e vitrine_core.js para
+              ?v=20261219-1.
+  - 19/12/26: Atualizado cache busting de style_catalogo_modais.css para
+              ?v=20261219-1 e vitrine_core.js para ?v=20261219-2 após respiro
+              superior na grade e simplificação dos cartões.
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -228,8 +235,8 @@ HISTÓRICO DE MODIFICAÇÕES:
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
   
   <link rel="stylesheet" href="css/style_base.css?v=20261218-3">
-  <link rel="stylesheet" href="css/style_entrada.css?v=20261218-2">
-  <link rel="stylesheet" href="css/style_catalogo_modais.css?v=20261216-5">
+  <link rel="stylesheet" href="css/style_entrada.css?v=20261219-1">
+  <link rel="stylesheet" href="css/style_catalogo_modais.css?v=20261219-1">
   <link rel="stylesheet" href="css/style_mobile.css?v=20261219-1">
 </head>
 <body>
@@ -289,22 +296,23 @@ HISTÓRICO DE MODIFICAÇÕES:
             <h1 id="tituloEntradaFrentes" class="apresentador-titulo-destaque">MyStore</h1>
           </div>
 
-          <div class="apresentador-categoria-box">
-            <select id="selectCategoriaEntrada" aria-label="Selecionar categoria no Guia de Compras">
-              <option value="TODAS" selected disabled hidden>Categorias</option>
-              <option value="Bonecas">Bonecas</option>
-              <option value="Acessórios">Acessórios</option>
-              <option value="Brinquedos">Brinquedos</option>
-              <option value="Jogos">Jogos</option>
-            </select>
-          </div>
-        </div>
+          <div class="apresentador-acoes-linha">
+            <div class="apresentador-guia-acao">
+              <button type="button" id="btnAbrirGuiaCompras" class="btn-guia-compras-info" aria-haspopup="dialog" aria-controls="modalGuiaCompras">
+                Por que usar o Guia de Compras
+              </button>
+            </div>
 
-        <!-- BOTÃO ENTRE O QUADRO DO LOGO E O DISPLAY DO CARROSSEL -->
-        <div class="apresentador-guia-acao">
-          <button type="button" id="btnAbrirGuiaCompras" class="btn-guia-compras-info" aria-haspopup="dialog" aria-controls="modalGuiaCompras">
-            Por que usar o Guia de Compras
-          </button>
+            <div class="apresentador-categoria-box">
+              <select id="selectCategoriaEntrada" aria-label="Selecionar categoria no Guia de Compras">
+                <option value="TODAS" selected disabled hidden>Categorias</option>
+                <option value="Bonecas">Bonecas</option>
+                <option value="Acessórios">Acessórios</option>
+                <option value="Brinquedos">Brinquedos</option>
+                <option value="Jogos">Jogos</option>
+              </select>
+            </div>
+          </div>
         </div>
 
         <!-- QUADRO DINÂMICO: EXIBIDO CONTINUAMENTE PARA AS ORIGENS QUE POSSUEM IMAGENS -->
@@ -696,7 +704,7 @@ HISTÓRICO DE MODIFICAÇÕES:
     </div>
   </footer>
 
-  <script src="js/vitrine_core.js?v=20261218-1"></script>
+  <script src="js/vitrine_core.js?v=20261219-2"></script>
   <script src="js/vitrine_produto.js?v=20261216-2"></script>
   <script src="js/vitrine_carrinho_pedidos.js?v=20261215-2"></script>
 </body>

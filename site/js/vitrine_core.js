@@ -24,6 +24,10 @@
 #           #tituloSecao.
 # 18/12/26: Ocultado o bloco .footer-seguranca no rodapé quando apenas a
 #           origem de parceria (AFILIADO) estiver habilitada.
+# 19/12/26: Evitado flash de #guiaComprasIntro ao abrir produto diretamente
+#           pelo clique em miniatura do carrossel.
+# 19/12/26: Exibido apenas o título do produto no corpo dos cartões da grade,
+#           independentemente da origem.
 ================================================================================
 */
 
@@ -96,7 +100,6 @@ const estado = {
   }
 };
 
-// Controle de pilha de navegação SPA para interceptar o botão Voltar (<) do celular
 const pilhaHistoricoSpa = [];
 let ignorarProximoPopstate = 0;
 
@@ -105,7 +108,6 @@ function inicializarHistoricoSpa() {
   try {
     window.history.replaceState({ mydollSpa: true, nivel: 0, tela: 'inicio' }, '');
   } catch (_) {
-    // Ambientes sem suporte a History API
   }
 }
 
@@ -119,7 +121,6 @@ function registrarPassoHistorico(tela, dados = {}) {
   try {
     window.history.pushState({ mydollSpa: true, nivel, tela, ...dados }, '');
   } catch (_) {
-    // Fallback silencioso
   }
 }
 
@@ -298,7 +299,7 @@ function validarCpf(cpfBruto) {
 
   soma = 0;
   for (let i = 0; i < 10; i++) {
-    soma += parseInt(cpf[i], 10) * (11 - i);
+    soma += parseInt(cpf.charAt(i), 10) * (11 - i);
   }
   resto = (soma * 10) % 11;
   if (resto === 10) resto = 0;
@@ -597,14 +598,14 @@ window.selecionarItemCarrossel = async function (origemKey, categoria = '', prod
     ? categoria
     : 'TODAS';
 
-  await abrirFrenteOrigem(origemAlvo, categoriaValida);
+  const temProdutoAlvo = produtoId !== '';
+  await abrirFrenteOrigem(origemAlvo, categoriaValida, { ocultarGuiaIntro: temProdutoAlvo });
 
   const idNum = Number(produtoId);
-  if (produtoId !== '' && !Number.isNaN(idNum) && typeof window.abrirDetalhes === 'function') {
-    const existeNaGrade = estado.produtos.some(p => Number(p.id) === idNum || String(p.id) === String(produtoId));
-    const alvoId = existeNaGrade ? (estado.produtos.find(p => Number(p.id) === idNum || String(p.id) === String(produtoId)).id) : null;
-    if (alvoId !== null && alvoId !== undefined) {
-      window.abrirDetalhes(alvoId);
+  if (temProdutoAlvo && !Number.isNaN(idNum) && typeof window.abrirDetalhes === 'function') {
+    const prodEncontrado = estado.produtos.find(p => Number(p.id) === idNum || String(p.id) === String(produtoId));
+    if (prodEncontrado && prodEncontrado.id !== undefined && prodEncontrado.id !== null) {
+      window.abrirDetalhes(prodEncontrado.id);
     }
   }
 };
@@ -745,7 +746,7 @@ function mostrarTelaOrigens() {
   iniciarCicloCarrossel();
 }
 
-async function abrirFrenteOrigem(origemKey, categoriaInicial = 'TODAS') {
+async function abrirFrenteOrigem(origemKey, categoriaInicial = 'TODAS', opcoes = {}) {
   if (!ORIGENS_CONFIG[origemKey] || !isOrigemHabilitada(origemKey)) return;
 
   pararCicloCarrossel();
@@ -766,7 +767,7 @@ async function abrirFrenteOrigem(origemKey, categoriaInicial = 'TODAS') {
   if (entrada) entrada.classList.add('hidden');
   if (catalogo) catalogo.classList.remove('hidden');
 
-  await carregarProdutosDaOrigem(origemKey);
+  await carregarProdutosDaOrigem(origemKey, opcoes);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -945,7 +946,7 @@ async function sincronizarEstoqueTempoReal(listaProdutos) {
   }
 }
 
-async function carregarProdutosDaOrigem(origemKey) {
+async function carregarProdutosDaOrigem(origemKey, opcoes = {}) {
   const grid = document.getElementById('gridProdutos');
   const guiaIntro = document.getElementById('guiaComprasIntro');
   if (origemKey && !isOrigemHabilitada(origemKey)) {
@@ -953,8 +954,12 @@ async function carregarProdutosDaOrigem(origemKey) {
     return;
   }
 
+  const suprimirGuiaIntro = Boolean(opcoes.ocultarGuiaIntro);
+
   if (origemKey === 'AFILIADO') {
-    if (guiaIntro) guiaIntro.classList.remove('hidden');
+    if (guiaIntro) {
+      guiaIntro.classList.toggle('hidden', suprimirGuiaIntro);
+    }
     if (grid) {
       grid.innerHTML = '';
       grid.classList.add('hidden');
@@ -1004,7 +1009,7 @@ async function carregarProdutosDaOrigem(origemKey) {
     if (typeof window.sanitizarCarrinhoComEstoqueAtual === 'function') {
       window.sanitizarCarrinhoComEstoqueAtual();
     }
-    renderizarVitrine();
+    renderizarVitrine(opcoes);
   } catch (err) {
     console.error('Erro ao carregar produtos:', err);
     if (grid && origemKey !== 'AFILIADO') {
@@ -1059,14 +1064,15 @@ function obterEstadoCompraProduto(prod) {
   return { esgotado, semPreco, varEscolhida, varAtivaObj, precoEfetivo, estoqueSelecionado };
 }
 
-function renderizarVitrine() {
+function renderizarVitrine(opcoes = {}) {
   const grid = document.getElementById('gridProdutos');
   const nomeCategoriaEl = document.getElementById('nomeCategoriaAtiva');
   const guiaIntro = document.getElementById('guiaComprasIntro');
   const contadorEl = document.getElementById('contadorProdutos');
   const termo = estado.termoBusca;
   const isGuiaCompras = estado.origemSelecionada === 'AFILIADO';
-  const exibirSomenteIntroGuia = isGuiaCompras && estado.filtroCategoria === 'TODAS' && !termo;
+  const suprimirGuiaIntro = Boolean(opcoes.ocultarGuiaIntro);
+  const exibirSomenteIntroGuia = isGuiaCompras && estado.filtroCategoria === 'TODAS' && !termo && !suprimirGuiaIntro;
   const nomeOrigem = estado.origemSelecionada && ORIGENS_CONFIG[estado.origemSelecionada]
     ? ORIGENS_CONFIG[estado.origemSelecionada].titulo
     : 'Catálogo de Produtos';
@@ -1131,68 +1137,20 @@ function renderizarVitrine() {
 }
 
 function montarCardProduto(prod) {
-  const { esgotado, semPreco, varEscolhida, precoEfetivo } = obterEstadoCompraProduto(prod);
+  const { esgotado } = obterEstadoCompraProduto(prod);
   const imgPrincipal = prod.imagem || (prod.imagens && prod.imagens[0]) || 'assets/logo/logo_android.png';
   const isAfiliado = prod.origem_tipo === 'AFILIADO';
-
-  let badgeHtml = '';
-  if (prod.origem_tipo === 'MYDOLL_DTF') {
-    badgeHtml = `<span class="badge-origem badge-dtf">Personalizável</span>`;
-  } else if (isAfiliado) {
-    badgeHtml = '';
-  } else {
-    badgeHtml = `<span class="badge-origem badge-proprio">${prod.destaque ? '★ Destaque' : 'Pronta Entrega'}</span>`;
-  }
-
-  let variacoesHtml = '';
-  if (prod.variacoes && prod.variacoes.length > 0) {
-    variacoesHtml = `
-      <div class="card-variacoes">
-        ${prod.variacoes.map(v => `
-          <button type="button"
-            title="${v.medida_boneca || v.tamanho}"
-            class="var-pill ${v.tamanho === varEscolhida ? 'selected' : ''} ${Number(v.estoque_qtd) <= 0 ? 'sem-estoque' : ''}"
-            ${Number(v.estoque_qtd) <= 0 ? 'disabled' : ''}
-            onclick="selecionarVariacao(${prod.id}, '${v.tamanho}')">
-            ${v.tamanho}
-          </button>
-        `).join('')}
-      </div>
-    `;
-  }
-
-  let precoHtml = '';
-  if (esgotado) {
-    precoHtml = `<div class="card-price" style="color:var(--text-muted); font-size:0.86rem;">Esgotado</div>`;
-  } else if (semPreco) {
-    precoHtml = isAfiliado ? '' : `<div class="card-price consulta">Preço em definição</div>`;
-  } else {
-    precoHtml = `<div class="card-price">${formatarMoeda(precoEfetivo)}</div>`;
-  }
-
-  const metaHtml = isAfiliado
-    ? ''
-    : `<div class="card-meta">
-         <span>${prod.categoria}</span>
-         <span>SKU: ${prod.sku}</span>
-       </div>`;
-
   const qtdFotos = prod.imagens ? prod.imagens.length : 0;
 
   return `
     <article class="card-produto">
       <div class="card-thumb" onclick="abrirDetalhes(${prod.id})">
-        ${badgeHtml}
         <img src="${imgPrincipal}" alt="${prod.titulo}" loading="lazy" style="${esgotado ? 'opacity:0.45;' : ''}">
         ${!isAfiliado && qtdFotos > 1 && !esgotado ? `<span style="position:absolute; bottom:6px; right:6px; background:rgba(15,17,21,0.82); color:#FFFFFF; font-size:0.68rem; padding:2px 6px; border-radius:5px; border:1px solid var(--border-subtle);">+${qtdFotos - 1} fotos</span>` : ''}
         ${esgotado ? '<div class="badge-esgotado">ESGOTADO</div>' : ''}
       </div>
       <div class="card-body">
-        ${metaHtml}
         <h3 class="card-title" onclick="abrirDetalhes(${prod.id})">${prod.titulo}</h3>
-        <div class="card-compat" title="${prod.tamanho_boneca || ''}">${prod.tamanho_boneca || ''}</div>
-        ${variacoesHtml}
-        ${precoHtml ? `<div class="card-footer">${precoHtml}</div>` : ''}
       </div>
     </article>
   `;

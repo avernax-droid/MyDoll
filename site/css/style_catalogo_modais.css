@@ -25,6 +25,8 @@
 #           suave, azul escuro e rosa neon) para reduzir claridade excessiva.
 # 16/12/26: Harmonizado catálogo, cards, modais e rodapé com o degradê em
 #           azul profundo e acentos verde-turquesa e neon.
+# 19/12/26: Aumentado o padding-top de .vitrine-main para 36px para
+#           desencostar os cartões da barra de categoria e contagem.
 ================================================================================
 */
 
@@ -178,7 +180,7 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 14px 16px 36px;
+  padding: 36px 16px 36px;
 }
 
 .vitrine-header {
