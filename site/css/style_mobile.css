@@ -35,6 +35,8 @@
 #           rosa neon (#FF2E93) no mobile.
 # 18/12/26: Aplicado overflow: hidden e escala interna (1.18x) em .brand-logo
 #           e .apresentador-logo no mobile para preencher melhor a elipse.
+# 19/12/26: Ajustados espaçamentos da tela de categoria no mobile (.topbar,
+#           .brand, .filtros-bar e .vitrine-main).
 ================================================================================
 */
 
@@ -45,7 +47,7 @@
   }
 
   .topbar {
-    padding: 6px 0;
+    padding: 12px 0;
   }
 
   .topbar-inner {
@@ -54,7 +56,7 @@
   }
 
   .brand {
-    gap: 8px;
+    gap: 18px;
     flex: 1;
     min-width: 0;
   }
@@ -283,7 +285,7 @@
   }
 
   .filtros-bar {
-    padding: 6px 0;
+    padding: 10px 0;
   }
 
   .filtros-inner {
@@ -327,7 +329,7 @@
   }
 
   .vitrine-main {
-    padding: 10px 12px 28px;
+    padding: 22px 12px 28px;
   }
 
   .vitrine-header {
