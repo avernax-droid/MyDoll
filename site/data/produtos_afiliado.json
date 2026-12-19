@@ -1,8 +1,8 @@
 {
-  "gerado_em": "2026-12-18 19:00:13",
+  "gerado_em": "2026-12-19 12:26:27",
   "origem_tipo": "AFILIADO",
   "origem_nome": "Guia de Compras",
-  "total": 7,
+  "total": 8,
   "produtos": [
     {
       "id": 23,
@@ -73,6 +73,40 @@
         "assets/produtos/mgljdhad5jgb0-boneca-bebe-reborn-dengo-com-ace-6-d38743.jpg",
         "assets/produtos/mgljdhad5jgb0-boneca-bebe-reborn-dengo-com-ace-7-e6cbbd.jpg",
         "assets/produtos/mgljdhad5jgb0-boneca-bebe-reborn-dengo-com-ace-9-59aa3a.jpg"
+      ],
+      "destaque": false
+    },
+    {
+      "id": 30,
+      "sku": "MGLkhe899c370",
+      "slug": "mglkhe899c370-hot-wheels-city-pista-looping-ataque-do-crocodilo-mattel-hkx39",
+      "origem_tipo": "AFILIADO",
+      "origem_nome": "Guia de Compras",
+      "categoria": "Brinquedos",
+      "titulo": "Hot Wheels CITY Pista Looping Ataque do Crocodilo Mattel HKX39",
+      "material": null,
+      "tamanho_boneca": "Altura: 25cm, Largura: 30cm, Profundidade: 30cm",
+      "conteudo_embalagem": "1 Pista de Brinquedo e 1 carro Hot Wheels em escala 1:64",
+      "descricao": "Não tem nada melhor para os pais do que verem os filhos brincando e aprendendo com as brincadeiras. E é melhor ainda quando se juntam para brincar com eles. A Mattel apresenta a pista de brinquedo Hot Wheels City Looping de Ataque do Crocodilo. No conjunto Hot Wheels Looping de Ataque do Crocodilo, um crocodilo invadiu a pizzaria Hot Wheels para devorar carros, a menos que as crianças possam detê-lo com suas incríveis manobras. Reposicione a cauda gigante do crocodilo para criar um loop ou hélice para uma brincadeira versátil na pista. Quando as crianças lançam seus carros, elas podem derrubar o crocodilo e correr em direção a novas aventuras. Inclui 1 carro Hot Wheels que pode se conectar a outros conjuntos. Conjuntos adicionais vendidos separadamente. E além de proporcionar ótimos momentos de diversão, ajuda no desenvolvimento das crianças, socialização, interação entre pais e filhos e estimula a criatividade. E por ser um produto aprovado pelo Inmetro, as crianças podem brincar sem o medo de serem felizes e os pais, ficarem tranquilos.",
+      "comprimento_cm": null,
+      "largura_cm": null,
+      "altura_cm": null,
+      "peso_gramas": null,
+      "preco": null,
+      "estoque_qtd": 1,
+      "possui_grade": false,
+      "variacoes": [],
+      "plataforma_afiliado": "MAGALU",
+      "link_afiliado": "https://www.magazinevoce.com.br/magazinein_426076/hot-wheels-city-pista-looping-ataque-do-crocodilo-mattel-hkx39/p/khe899c370/br/pibr/?seller_id=starhouse",
+      "aviso_legal": "03 Meses de garantia legal",
+      "imagem": "assets/produtos/mglkhe899c370-hot-wheels-city-pista-looping-at-5-a6f5ec.jpg",
+      "imagens": [
+        "assets/produtos/mglkhe899c370-hot-wheels-city-pista-looping-at-5-a6f5ec.jpg",
+        "assets/produtos/mglkhe899c370-hot-wheels-city-pista-looping-at-1-b7e16a.jpg",
+        "assets/produtos/mglkhe899c370-hot-wheels-city-pista-looping-at-2-2c2ad0.jpg",
+        "assets/produtos/mglkhe899c370-hot-wheels-city-pista-looping-at-3-0e0f4f.jpg",
+        "assets/produtos/mglkhe899c370-hot-wheels-city-pista-looping-at-4-31f7d2.jpg",
+        "assets/produtos/mglkhe899c370-hot-wheels-city-pista-looping-at-6-d25830.jpg"
       ],
       "destaque": false
     },
