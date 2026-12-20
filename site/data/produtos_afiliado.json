@@ -1,9 +1,41 @@
 {
-  "gerado_em": "2026-12-20 12:36:21",
+  "gerado_em": "2026-12-20 13:01:18",
   "origem_tipo": "AFILIADO",
   "origem_nome": "Guia de Compras",
-  "total": 11,
+  "total": 12,
   "produtos": [
+    {
+      "id": 34,
+      "sku": "FYV13E-E8FT",
+      "slug": "fyv13e-e8ft-jogo-banco-imobiliario-grande-estrela-em-portugues",
+      "origem_tipo": "AFILIADO",
+      "origem_nome": "Guia de Compras",
+      "categoria": "Jogos",
+      "titulo": "Jogo Banco Imobiliário Grande Estrela em português",
+      "material": "Plástico",
+      "tamanho_boneca": "O produto mede 40,4 cm de comprimento, 27,5 cm de altura e 5 cm de largura",
+      "conteudo_embalagem": "O conjunto reúne tabuleiro, 28 títulos de propriedade, 32 cartões Sorte ou Revés, 380 notas, 80 casas plásticas, 2 dados, 6 peões e manual de instruções.",
+      "descricao": "Banco Imobiliário Realidade Aumentada da Estrela é uma proposta de estratégia para reunir família e amigos em partidas de compra, negociação e tomada de decisões. O formato físico favorece encontros à mesa e traz uma experiência mais envolvente, com a realidade aumentada como parte central da dinâmica.\r\nIndicado para 2 a 6 participantes, é uma escolha adequada para quem gosta de partidas mais longas, com duração estimada entre 90 e 180 minutos. A recomendação a partir de 8 anos ajuda a situar o nível de entendimento esperado, tornando-o uma opção versátil para diferentes grupos.",
+      "comprimento_cm": null,
+      "largura_cm": null,
+      "altura_cm": null,
+      "peso_gramas": null,
+      "preco": null,
+      "estoque_qtd": 1,
+      "possui_grade": false,
+      "variacoes": [],
+      "plataforma_afiliado": "MERCADO_LIVRE",
+      "link_afiliado": "https://meli.la/1ruTqPB",
+      "aviso_legal": "Idade mínima recomendada: 3 anos. Garantia de fábrica: 30 dias.",
+      "imagem": "assets/produtos/fyv13e-e8ft-jogo-banco-imobiliario-grande-es-1-c1ebbb.webp",
+      "imagens": [
+        "assets/produtos/fyv13e-e8ft-jogo-banco-imobiliario-grande-es-1-c1ebbb.webp",
+        "assets/produtos/fyv13e-e8ft-jogo-banco-imobiliario-grande-es-2-78a903.webp",
+        "assets/produtos/fyv13e-e8ft-jogo-banco-imobiliario-grande-es-3-899543.webp",
+        "assets/produtos/fyv13e-e8ft-jogo-banco-imobiliario-grande-es-4-f4c21b.webp"
+      ],
+      "destaque": false
+    },
     {
       "id": 23,
       "sku": "FYV13E-EHSZ",
