@@ -1,8 +1,8 @@
 {
-  "gerado_em": "2026-12-20 12:27:28",
+  "gerado_em": "2026-12-20 12:36:21",
   "origem_tipo": "AFILIADO",
   "origem_nome": "Guia de Compras",
-  "total": 10,
+  "total": 11,
   "produtos": [
     {
       "id": 23,
@@ -36,6 +36,35 @@
         "assets/produtos/fyv13e-ehsz-boneca-reborn-bebe-realista-vini-5-a813b9.webp",
         "assets/produtos/fyv13e-ehsz-boneca-reborn-bebe-realista-vini-6-ab9d3f.webp",
         "assets/produtos/fyv13e-ehsz-boneca-reborn-bebe-realista-vini-1-e80eed.webp"
+      ],
+      "destaque": false
+    },
+    {
+      "id": 33,
+      "sku": "MGLcd2b3b0aa4",
+      "slug": "mglcd2b3b0aa4-brinquedo-jogo-das-cores-memoria-eletronico-som-luz-artbrink-art-brink",
+      "origem_tipo": "AFILIADO",
+      "origem_nome": "Guia de Compras",
+      "categoria": "Jogos",
+      "titulo": "Brinquedo Jogo Das Cores Memória Eletrônico Som Luz Artbrink - Art Brink",
+      "material": null,
+      "tamanho_boneca": "Altura: 6cm  Largura: 6cm  Profundidade: 3cm  Peso do Produto: 0,052 kg",
+      "conteudo_embalagem": "1 unidade eletrônica com botões coloridos e sistema de som e luz\r\nUtiliza 3 pilhas AG13 1,5V (inclusas)",
+      "descricao": "Jogo das cores tipo memória eletrônico\r\nEstimula concentração, coordenação e raciocínio lógico\r\nBrinquedo educativo e interativo com luz e som\r\nLeve, portátil e fácil de usar em qualquer lugar",
+      "comprimento_cm": null,
+      "largura_cm": null,
+      "altura_cm": null,
+      "peso_gramas": null,
+      "preco": null,
+      "estoque_qtd": 1,
+      "possui_grade": false,
+      "variacoes": [],
+      "plataforma_afiliado": "MAGALU",
+      "link_afiliado": "https://www.magazinevoce.com.br/magazinein_426076/brinquedo-jogo-das-cores-memoria-eletronico-som-luz-artbrink-art-brink/p/cd2b3b0aa4/br/jmec/?seller_id=masostore2",
+      "aviso_legal": "Recomendado para crianças acima de 4 anos",
+      "imagem": "assets/produtos/mglcd2b3b0aa4-brinquedo-jogo-das-cores-memoria-1-b1493e.jpg",
+      "imagens": [
+        "assets/produtos/mglcd2b3b0aa4-brinquedo-jogo-das-cores-memoria-1-b1493e.jpg"
       ],
       "destaque": false
     },
