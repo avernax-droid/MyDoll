@@ -1,8 +1,8 @@
 {
-  "gerado_em": "2026-12-19 12:42:45",
+  "gerado_em": "2026-12-20 12:27:28",
   "origem_tipo": "AFILIADO",
   "origem_nome": "Guia de Compras",
-  "total": 9,
+  "total": 10,
   "produtos": [
     {
       "id": 23,
@@ -68,6 +68,37 @@
         "assets/produtos/mglchg7j7bhh6-caminhao-cegonha-dino-comporta-8-1-f5fb6e.jpg",
         "assets/produtos/mglchg7j7bhh6-caminhao-cegonha-dino-comporta-8-3-ace51a.jpg",
         "assets/produtos/mglchg7j7bhh6-caminhao-cegonha-dino-comporta-8-4-e8c2af.jpg"
+      ],
+      "destaque": false
+    },
+    {
+      "id": 32,
+      "sku": "MGLff0107dk63",
+      "slug": "mglff0107dk63-jogo-de-xadrez-tabuleiro-em-madeira-40x40-cm-pais-filhos",
+      "origem_tipo": "AFILIADO",
+      "origem_nome": "Guia de Compras",
+      "categoria": "Jogos",
+      "titulo": "Jogo de Xadrez Tabuleiro em Madeira 40x40 cm - Pais&Filhos",
+      "material": "Madeira",
+      "tamanho_boneca": "Jogo de Xadrez Tabuleiro em Madeira 40x40 cm",
+      "conteudo_embalagem": "- 32 Peças\r\n- 1 Saco de TNT\r\n- 1 Tabuleiro 40x40 cm em madeira\r\n- 2 Jogadores",
+      "descricao": "Chegou hora de proporcionar horas de diversão em família, entre amigos, ou na escola com o Jogo de Xadrez Pais&Filhos. O xadrez auxilia no desenvolvimento intelectual e incentiva habilidades importantes de forma divertida e desafiadora. Com design moderno, possui um tabuleiro em madeira, um saco de tnt e 32 peças plásticas para deixar seu momento prático e divertido, aproveite!",
+      "comprimento_cm": null,
+      "largura_cm": null,
+      "altura_cm": null,
+      "peso_gramas": null,
+      "preco": null,
+      "estoque_qtd": 1,
+      "possui_grade": false,
+      "variacoes": [],
+      "plataforma_afiliado": "MAGALU",
+      "link_afiliado": "https://www.magazinevoce.com.br/magazinein_426076/jogo-de-xadrez-tabuleiro-em-madeira-40x40-cm-pais-filhos-tendtudo/p/ff0107dk63/br/ddxa/?seller_id=flipvendademoveis",
+      "aviso_legal": "Idade mínima recomendada: 3 anos. Garantia de fábrica: 30 dias.",
+      "imagem": "assets/produtos/mglff0107dk63-jogo-de-xadrez-tabuleiro-em-made-1-52ab53.jpeg",
+      "imagens": [
+        "assets/produtos/mglff0107dk63-jogo-de-xadrez-tabuleiro-em-made-1-52ab53.jpeg",
+        "assets/produtos/mglff0107dk63-jogo-de-xadrez-tabuleiro-em-made-2-93f9b4.jpg",
+        "assets/produtos/mglff0107dk63-jogo-de-xadrez-tabuleiro-em-made-3-333c0d.jpeg"
       ],
       "destaque": false
     },
