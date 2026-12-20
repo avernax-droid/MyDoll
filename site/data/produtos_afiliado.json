@@ -1,8 +1,8 @@
 {
-  "gerado_em": "2026-12-20 13:02:20",
+  "gerado_em": "2026-12-20 13:14:44",
   "origem_tipo": "AFILIADO",
   "origem_nome": "Guia de Compras",
-  "total": 12,
+  "total": 13,
   "produtos": [
     {
       "id": 34,
@@ -68,6 +68,39 @@
         "assets/produtos/fyv13e-ehsz-boneca-reborn-bebe-realista-vini-5-a813b9.webp",
         "assets/produtos/fyv13e-ehsz-boneca-reborn-bebe-realista-vini-6-ab9d3f.webp",
         "assets/produtos/fyv13e-ehsz-boneca-reborn-bebe-realista-vini-1-e80eed.webp"
+      ],
+      "destaque": false
+    },
+    {
+      "id": 35,
+      "sku": "FYV13E-YC9X",
+      "slug": "fyv13e-yc9x-brinquedo-sylvanian-families-bebe-coelho-leite",
+      "origem_tipo": "AFILIADO",
+      "origem_nome": "Guia de Compras",
+      "categoria": "Brinquedos",
+      "titulo": "Brinquedo Sylvanian Families Bebê Coelho Leite",
+      "material": "Plástico",
+      "tamanho_boneca": "Altura 7,5 cm Largura 4 cm Peso 96 g",
+      "conteudo_embalagem": "Acompanha chapéu e bolsa",
+      "descricao": "O Bebê Coelho Leite da Sylvanian Families é um personagem delicado e encantador, perfeito para enriquecer as brincadeiras com muita imaginação e carinho. Com seu visual adorável e acabamento detalhado, ele conquista tanto crianças quanto colecionadores.",
+      "comprimento_cm": null,
+      "largura_cm": null,
+      "altura_cm": null,
+      "peso_gramas": null,
+      "preco": null,
+      "estoque_qtd": 1,
+      "possui_grade": false,
+      "variacoes": [],
+      "plataforma_afiliado": "MERCADO_LIVRE",
+      "link_afiliado": "https://meli.la/28VCKBs",
+      "aviso_legal": "Idade mínima recomendada: A partir de 3 anos",
+      "imagem": "assets/produtos/fyv13e-yc9x-brinquedo-sylvanian-families-beb-4-4d6892.webp",
+      "imagens": [
+        "assets/produtos/fyv13e-yc9x-brinquedo-sylvanian-families-beb-4-4d6892.webp",
+        "assets/produtos/fyv13e-yc9x-brinquedo-sylvanian-families-beb-1-bd67a6.webp",
+        "assets/produtos/fyv13e-yc9x-brinquedo-sylvanian-families-beb-2-82ea02.webp",
+        "assets/produtos/fyv13e-yc9x-brinquedo-sylvanian-families-beb-3-2ba6d4.webp",
+        "assets/produtos/fyv13e-yc9x-brinquedo-sylvanian-families-beb-5-ab0309.webp"
       ],
       "destaque": false
     },
