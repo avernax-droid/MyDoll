@@ -45,6 +45,8 @@
 # 21/12/26: Fixado o rodapé na base do viewport no mobile com respiro acima
 #           do carrossel, alinhado e-mail/telefone à esquerda e ajustado o
 #           seletor Categorias para aproximar o rótulo da borda direita.
+# 21/12/26: Estilizado o dropdown customizado de Categorias no mobile para
+#           abrir exatamente na largura do botão e sem ícones de rádio.
 ================================================================================
 */
 
@@ -157,19 +159,73 @@
   }
 
   .apresentador-categoria-box {
+    position: relative;
     display: flex;
-    justify-content: flex-end;
+    flex-direction: column;
+    align-items: flex-end;
     width: 100%;
     max-width: 100%;
+    z-index: 60;
   }
 
-  .apresentador-categoria-box select {
+  .apresentador-categoria-box .dropdown-categoria-btn {
     width: 72%;
     min-width: 170px;
     max-width: 100%;
-    padding: 9px 10px;
+    padding: 9px 12px;
     font-size: 0.88rem;
     text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-radius: 10px;
+    background: #FFFFFF;
+    color: #0F172A;
+    border: 1px solid rgba(15, 23, 42, 0.16);
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  }
+
+  .apresentador-categoria-box .dropdown-categoria-lista {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    width: 72%;
+    min-width: 170px;
+    max-width: 100%;
+    margin: 0;
+    padding: 4px 0;
+    list-style: none;
+    background: #1E2430;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 12px;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+    z-index: 80;
+    overflow: hidden;
+  }
+
+  .apresentador-categoria-box .dropdown-categoria-opcao {
+    padding: 11px 14px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #F8FAFC;
+    text-align: left;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    touch-action: manipulation;
+  }
+
+  .apresentador-categoria-box .dropdown-categoria-opcao:last-child {
+    border-bottom: none;
+  }
+
+  .apresentador-categoria-box .dropdown-categoria-opcao:hover,
+  .apresentador-categoria-box .dropdown-categoria-opcao:focus {
+    background: rgba(255, 46, 147, 0.22);
+    color: #FFFFFF;
+    outline: none;
   }
 
   .apresentador-guia-acao {
