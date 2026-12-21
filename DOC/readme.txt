@@ -11,7 +11,7 @@ OBJETIVO: Memória técnica e operacional do projeto para continuidade entre ses
 - NUNCA ALTERAR, EXCLUIR, MELHORAR OU MODIFICAR QUALQUER PARTE DO CÓDIGO, ESTRUTURA OU ARQUIVOS QUE NÃO SEJA O
   FOCO DIRETO E ESTRITO DA ALTERAÇÃO OU PROBLEMA SOLICITADO, SEM AUTORIZAÇÃO EXPRESSA.
 - REGRA DE OURO: Nunca gerar código sem antes descrever o motivo/plano e receber autorização expressa do usuário.
-- IDIOMA OFICIAL: Português do Brasil.
+- IDIOMA OFICIAL: Português do Brasil (na nossa lingua não existe: ecrã, ficheiro...)
 - METODOLOGIA "DESIGN FIRST": As interfaces visuais, regras de UX e estruturas de banco são definidas e validadas
   antes da codificação.
 - INTEGRIDADE DE DADOS NO BANCO: Sempre inserir/atualizar registros na base de dados (`mydoll_db`) com campos

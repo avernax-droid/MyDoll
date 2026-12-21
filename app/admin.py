@@ -50,6 +50,9 @@
 #           de AFILIADO para "Guia de Compras".
 # 16/12/26: Adicionado suporte ao filtro por parceiro (plataforma_afiliado)
 #           no fluxo de cadastro da origem AFILIADO.
+# 20/12/26: Adicionado suporte a AVIF em todas as origens (upload, listagem do
+#           servidor e clonagem), convertendo para JPG quando remover_fundo
+#           estiver desmarcado em arquivos AVIF.
 # ==============================================================================
 
 from io import BytesIO
@@ -88,7 +91,7 @@ except ImportError:
 
 load_dotenv()
 
-ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
+ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "avif"}
 ORIGENS_MAP = {
     "ESTOQUE_PROPRIO": "Cantinho da Boneca",
     "MYDOLL_DTF": "Estampa",
@@ -282,7 +285,14 @@ def _processar_imagem_pil_e_salvar(
         return nome_final
 
     # Preserva cenário/fundo original, padronizando resolução e nitidez
-    ext_segura = ext_original if ext_original in {"png", "jpg", "jpeg", "webp"} else "jpg"
+    ext_limpa = (ext_original or "jpg").lower()
+    if ext_limpa == "avif":
+        ext_segura = "jpg"
+    elif ext_limpa in {"png", "jpg", "jpeg", "webp"}:
+        ext_segura = ext_limpa
+    else:
+        ext_segura = "jpg"
+
     nome_final = _gerar_nome_isolado_sku(sku, titulo, indice, ext_segura)
     destino_mestre = os.path.join(pasta_mestre, nome_final)
     destino_site = os.path.join(pasta_site, nome_final)
@@ -362,7 +372,7 @@ def clonar_imagem_servidor_isolada(
 
     ext_original = nome_seguro.rsplit(".", 1)[1].lower()
 
-    if not remover_fundo:
+    if not remover_fundo and ext_original != "avif":
         nome_final = _gerar_nome_isolado_sku(sku, titulo, indice, ext_original)
         destino_mestre = os.path.join(pasta_mestre, nome_final)
         destino_site = os.path.join(pasta_site, nome_final)
@@ -379,7 +389,7 @@ def clonar_imagem_servidor_isolada(
             indice=indice,
             pasta_mestre=pasta_mestre,
             pasta_site=pasta_site,
-            remover_fundo=True,
+            remover_fundo=remover_fundo,
         )
 
 
@@ -865,7 +875,7 @@ def create_app() -> Flask:
 
         if arquivos_invalidos:
             flash(
-                f"Arquivo(s) ignorado(s) por formato inválido ({', '.join(arquivos_invalidos)}). Use PNG, JPG, JPEG ou WEBP.",
+                f"Arquivo(s) ignorado(s) por formato inválido ({', '.join(arquivos_invalidos)}). Use PNG, JPG, JPEG, WEBP ou AVIF.",
                 "warning",
             )
 

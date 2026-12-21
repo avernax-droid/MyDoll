@@ -74,6 +74,8 @@ HISTÓRICO DE ALTERAÇÕES:
 16/12/26: Adicionado suporte ao filtro por parceiro selecionado na origem
           AFILIADO (cabeçalho, links de navegação, pré-seleção na inclusão e
           persistência ao salvar/excluir).
+20/12/26: Adicionado suporte à extensão .avif no atributo accept do seletor
+          de arquivos e atualizado o rótulo de formatos aceitos.
 ==============================================================================
 -->
 <!DOCTYPE html>
@@ -969,7 +971,7 @@ HISTÓRICO DE ALTERAÇÕES:
 
               <!-- GALERIA DE MÚLTIPLAS IMAGENS DO PRODUTO -->
               <div class="full">
-                <label>Imagens do Produto (JPG, PNG ou WEBP — envie do computador ou escolha da pasta do servidor)</label>
+                <label>Imagens do Produto (JPG, PNG, WEBP ou AVIF — envie do computador ou escolha da pasta do servidor)</label>
                 <div class="upload-row">
                   <button type="button" class="btn btn-secondary" onclick="document.getElementById('imagens_arquivos').click()">
                     Selecionar Imagens
@@ -981,7 +983,7 @@ HISTÓRICO DE ALTERAÇÕES:
                     Nenhum arquivo novo selecionado
                   </span>
                   <input type="file" id="imagens_arquivos" name="imagens_arquivos" class="hidden"
-                         accept=".png,.jpg,.jpeg,.webp" multiple onchange="adicionarNovosArquivos(this)">
+                         accept=".png,.jpg,.jpeg,.webp,.avif" multiple onchange="adicionarNovosArquivos(this)">
                 </div>
 
                 <div id="inputsServidorSelecionadas"></div>
