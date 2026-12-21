@@ -30,6 +30,9 @@
 #           independentemente da origem.
 # 21/12/26: Removido loading="lazy" e adicionado decoding="async" nas
 #           miniaturas do carrossel para evitar quadros em branco no mobile.
+# 21/12/26: Adicionado controle do painel customizado mobile de Categorias
+#           (#btnCategoriaMobile / #painelCategoriaMobile) mantendo o <select>
+#           no desktop.
 ================================================================================
 */
 
@@ -152,6 +155,8 @@ window.addEventListener('popstate', () => {
     return;
   }
 
+  fecharPainelCategoriaMobile();
+
   if (pilhaHistoricoSpa.length > 0) {
     pilhaHistoricoSpa.pop();
   }
@@ -234,11 +239,23 @@ function atualizarOpcoesCategoriaPorOrigem(origemKey, categoriaInicial = 'TODAS'
   }
 }
 
+function fecharPainelCategoriaMobile() {
+  const painel = document.getElementById('painelCategoriaMobile');
+  const btn = document.getElementById('btnCategoriaMobile');
+  if (painel) painel.classList.add('hidden');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
 function resetarSeletorEntrada() {
   const selectEntrada = document.getElementById('selectCategoriaEntrada');
   if (selectEntrada) {
     selectEntrada.value = 'TODAS';
   }
+  const labelMobile = document.getElementById('labelCategoriaMobile');
+  if (labelMobile) {
+    labelMobile.textContent = 'Categorias';
+  }
+  fecharPainelCategoriaMobile();
 }
 
 function selecionarCategoriaVitrine(categoria) {
@@ -473,6 +490,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 function habilitarEnterComoTab() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      const painelMobile = document.getElementById('painelCategoriaMobile');
+      if (painelMobile && !painelMobile.classList.contains('hidden')) {
+        e.preventDefault();
+        fecharPainelCategoriaMobile();
+        return;
+      }
       if (typeof window.tratarEscapeProduto === 'function' && window.tratarEscapeProduto(e)) {
         return;
       }
@@ -751,6 +774,7 @@ function mostrarTelaOrigens() {
 async function abrirFrenteOrigem(origemKey, categoriaInicial = 'TODAS', opcoes = {}) {
   if (!ORIGENS_CONFIG[origemKey] || !isOrigemHabilitada(origemKey)) return;
 
+  fecharPainelCategoriaMobile();
   pararCicloCarrossel();
   estado.origemSelecionada = origemKey;
   estado.catalogoAberto = true;
@@ -793,6 +817,7 @@ function fecharModalGuiaCompras() {
 
 window.voltarPaginaInicial = function (e) {
   if (e) e.preventDefault();
+  fecharPainelCategoriaMobile();
   executarFechamentoModalGuiaComprasVisual();
   if (typeof window.executarFechamentoModalVisual === 'function') {
     window.executarFechamentoModalVisual();
@@ -850,6 +875,34 @@ function bindEventosCore() {
       const categoriaEscolhida = e.target.value;
       if (!categoriaEscolhida || categoriaEscolhida === 'TODAS') return;
       await abrirFrenteOrigem('AFILIADO', categoriaEscolhida);
+    });
+  }
+
+  const btnCategoriaMobile = document.getElementById('btnCategoriaMobile');
+  const painelCategoriaMobile = document.getElementById('painelCategoriaMobile');
+  if (btnCategoriaMobile && painelCategoriaMobile) {
+    btnCategoriaMobile.addEventListener('click', () => {
+      const estaFechado = painelCategoriaMobile.classList.contains('hidden');
+      painelCategoriaMobile.classList.toggle('hidden', !estaFechado);
+      btnCategoriaMobile.setAttribute('aria-expanded', String(estaFechado));
+    });
+
+    painelCategoriaMobile.querySelectorAll('.mobile-categoria-opcao').forEach(btnOpcao => {
+      btnOpcao.addEventListener('click', async () => {
+        const categoriaEscolhida = btnOpcao.getAttribute('data-categoria');
+        if (!categoriaEscolhida) return;
+        const labelMobile = document.getElementById('labelCategoriaMobile');
+        if (labelMobile) labelMobile.textContent = categoriaEscolhida;
+        fecharPainelCategoriaMobile();
+        await abrirFrenteOrigem('AFILIADO', categoriaEscolhida);
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      const containerCustom = e.target.closest('[data-mobile-categoria]');
+      if (!containerCustom) {
+        fecharPainelCategoriaMobile();
+      }
     });
   }
 

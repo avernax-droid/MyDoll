@@ -231,6 +231,9 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 21/12/26: Sincronizado cache busting de style_mobile.css para
               ?v=20261221-3 após fixar o rodapé na base do viewport, alinhar
               e-mail/telefone à esquerda e ajustar o seletor Categorias.
+  - 21/12/26: Adicionado seletor/painel customizado mobile de Categorias
+              mantendo o <select> no desktop e sincronizado cache busting
+              de style_mobile.css (?v=20261221-4) e vitrine_core.js (?v=20261221-2).
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -247,7 +250,7 @@ HISTÓRICO DE MODIFICAÇÕES:
   <link rel="stylesheet" href="css/style_base.css?v=20261218-3">
   <link rel="stylesheet" href="css/style_entrada.css?v=20261219-1">
   <link rel="stylesheet" href="css/style_catalogo_modais.css?v=20261219-1">
-  <link rel="stylesheet" href="css/style_mobile.css?v=20261221-3">
+  <link rel="stylesheet" href="css/style_mobile.css?v=20261221-4">
 </head>
 <body>
 
@@ -321,6 +324,19 @@ HISTÓRICO DE MODIFICAÇÕES:
                 <option value="Brinquedos">Brinquedos</option>
                 <option value="Jogos">Jogos</option>
               </select>
+
+              <div class="mobile-categoria-custom" data-mobile-categoria>
+                <button type="button" id="btnCategoriaMobile" class="mobile-categoria-btn" aria-expanded="false" aria-controls="painelCategoriaMobile">
+                  <span id="labelCategoriaMobile">Categorias</span>
+                  <span class="mobile-categoria-seta" aria-hidden="true">▾</span>
+                </button>
+                <div id="painelCategoriaMobile" class="mobile-categoria-painel hidden" role="menu" aria-label="Categorias do Guia de Compras">
+                  <button type="button" class="mobile-categoria-opcao" data-categoria="Bonecas">Bonecas</button>
+                  <button type="button" class="mobile-categoria-opcao" data-categoria="Acessórios">Acessórios</button>
+                  <button type="button" class="mobile-categoria-opcao" data-categoria="Brinquedos">Brinquedos</button>
+                  <button type="button" class="mobile-categoria-opcao" data-categoria="Jogos">Jogos</button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -714,7 +730,7 @@ HISTÓRICO DE MODIFICAÇÕES:
     </div>
   </footer>
 
-  <script src="js/vitrine_core.js?v=20261221-1"></script>
+  <script src="js/vitrine_core.js?v=20261221-2"></script>
   <script src="js/vitrine_produto.js?v=20261216-2"></script>
   <script src="js/vitrine_carrinho_pedidos.js?v=20261215-2"></script>
 </body>
