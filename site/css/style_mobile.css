@@ -48,6 +48,8 @@
 # 21/12/26: Exibido o seletor/painel customizado de Categorias apenas no
 #           mobile (ocultando o <select> nativo) com largura igual ao botão
 #           e sem ícones de rádio.
+# 21/12/26: Exibida .logo-animado-vertice no mobile ancorada no vértice
+#           inferior direito de .apresentador-hero sem invadir o carrossel.
 ================================================================================
 */
 
@@ -127,7 +129,7 @@
 
   .vitrine-entrada {
     flex: 0 0 auto;
-    padding: 8px 0 92px;
+    padding: 8px 0 112px;
   }
 
   .vitrine-entrada > .container {
@@ -140,6 +142,21 @@
     gap: 16px;
     padding: 14px 12px;
     margin: 0;
+  }
+
+  .logo-animado-vertice {
+    display: block;
+    position: absolute;
+    right: -14px;
+    bottom: -36px;
+    width: clamp(132px, 38vw, 178px);
+    height: auto;
+    max-height: 120px;
+    object-fit: contain;
+    border-radius: 14px;
+    pointer-events: none;
+    z-index: 15;
+    filter: drop-shadow(0 8px 18px rgba(9, 24, 59, 0.52));
   }
 
   .apresentador-topo-marca {
