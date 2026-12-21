@@ -33,6 +33,8 @@
 # 21/12/26: Adicionado controle do painel customizado mobile de Categorias
 #           (#btnCategoriaMobile / #painelCategoriaMobile) mantendo o <select>
 #           no desktop.
+# 21/12/26: Evitado flash de #guiaComprasIntro ao abrir diretamente uma
+#           categoria específica do Guia de Compras durante o carregamento.
 ================================================================================
 */
 
@@ -1009,7 +1011,7 @@ async function carregarProdutosDaOrigem(origemKey, opcoes = {}) {
     return;
   }
 
-  const suprimirGuiaIntro = Boolean(opcoes.ocultarGuiaIntro);
+  const suprimirGuiaIntro = Boolean(opcoes.ocultarGuiaIntro) || estado.filtroCategoria !== 'TODAS';
 
   if (origemKey === 'AFILIADO') {
     if (guiaIntro) {
