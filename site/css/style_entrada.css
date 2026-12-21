@@ -31,6 +31,13 @@
 #           "Por que usar o Guia de Compras" na mesma linha do seletor de
 #           categorias (.apresentador-acoes-linha) e compensados os espaçamentos
 #           para manter o tamanho do quadro .apresentador-hero.
+# 21/12/26: Adicionada sobreposição .logo-animado-vertice no canto inferior
+#           direito de .apresentador-hero restrita ao desktop.
+# 21/12/26: Ampliada .logo-animado-vertice para 1,5x (264x177px) e deslocada
+#           mais para a direita (right: -52px) no desktop.
+# 21/12/26: Ajustada .logo-animado-vertice (right: -78px, bottom: -46px) para
+#           deslocar para a direita e descer sobre a transição entre o quadro
+#           verde e o azul no desktop.
 ================================================================================
 */
 
@@ -50,6 +57,7 @@
 }
 
 .apresentador-hero {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -59,6 +67,26 @@
   padding: 18px 26px 20px;
   margin: auto 0;
   box-shadow: 0 14px 36px rgba(9, 24, 59, 0.38);
+}
+
+.logo-animado-vertice {
+  position: absolute;
+  right: -78px;
+  bottom: -46px;
+  width: 264px;
+  height: auto;
+  max-height: 177px;
+  object-fit: contain;
+  border-radius: 14px;
+  pointer-events: none;
+  z-index: 15;
+  filter: drop-shadow(0 8px 18px rgba(9, 24, 59, 0.52));
+}
+
+@media (max-width: 760px) {
+  .logo-animado-vertice {
+    display: none;
+  }
 }
 
 .apresentador-topo-marca {

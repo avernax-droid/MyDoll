@@ -234,6 +234,9 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 21/12/26: Adicionado seletor/painel customizado mobile de Categorias
               mantendo o <select> no desktop e sincronizado cache busting
               de style_mobile.css (?v=20261221-4) e vitrine_core.js (?v=20261221-2).
+  - 21/12/26: Evitado flash de #guiaComprasIntro ao abrir categoria no mobile
+              (vitrine_core.js?v=20261221-3) e adicionada sobreposição
+              .logo-animado-vertice no desktop (style_entrada.css?v=20261221-2).
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -248,7 +251,7 @@ HISTÓRICO DE MODIFICAÇÕES:
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
   
   <link rel="stylesheet" href="css/style_base.css?v=20261218-3">
-  <link rel="stylesheet" href="css/style_entrada.css?v=20261219-1">
+  <link rel="stylesheet" href="css/style_entrada.css?v=20261221-2">
   <link rel="stylesheet" href="css/style_catalogo_modais.css?v=20261219-1">
   <link rel="stylesheet" href="css/style_mobile.css?v=20261221-4">
 </head>
@@ -354,6 +357,8 @@ HISTÓRICO DE MODIFICAÇÕES:
             </div>
           </div>
         </div>
+
+        <img src="assets/logo/logo_animado_transp.gif" alt="" aria-hidden="true" class="logo-animado-vertice">
       </div>
 
       <!-- GRADE LEGADA DE ORIGENS (MANTIDA OCULTA NO MODO GUIA DE COMPRAS DIRETO) -->
