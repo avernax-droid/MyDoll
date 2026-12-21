@@ -30,8 +30,6 @@
 #           independentemente da origem.
 # 21/12/26: Removido loading="lazy" e adicionado decoding="async" nas
 #           miniaturas do carrossel para evitar quadros em branco no mobile.
-# 21/12/26: Substituído o <select> nativo de Categorias por dropdown
-#           customizado com suporte a clique fora, Esc e navegação por teclado.
 ================================================================================
 */
 
@@ -154,8 +152,6 @@ window.addEventListener('popstate', () => {
     return;
   }
 
-  fecharDropdownCategoriaEntrada();
-
   if (pilhaHistoricoSpa.length > 0) {
     pilhaHistoricoSpa.pop();
   }
@@ -238,42 +234,11 @@ function atualizarOpcoesCategoriaPorOrigem(origemKey, categoriaInicial = 'TODAS'
   }
 }
 
-function fecharDropdownCategoriaEntrada(retornarFoco = false) {
-  const dropdown = document.getElementById('dropdownCategoriaEntrada');
-  const btn = document.getElementById('btnCategoriaEntrada');
-  const lista = document.getElementById('listaCategoriaEntrada');
-  if (dropdown) dropdown.classList.remove('aberto');
-  if (btn) btn.setAttribute('aria-expanded', 'false');
-  if (lista) lista.classList.add('hidden');
-  if (retornarFoco && btn) btn.focus();
-}
-
-function alternarDropdownCategoriaEntrada() {
-  const dropdown = document.getElementById('dropdownCategoriaEntrada');
-  const btn = document.getElementById('btnCategoriaEntrada');
-  const lista = document.getElementById('listaCategoriaEntrada');
-  if (!dropdown || !btn || !lista) return;
-
-  const seraAberto = lista.classList.contains('hidden');
-  if (!seraAberto) {
-    fecharDropdownCategoriaEntrada();
-    return;
-  }
-
-  dropdown.classList.add('aberto');
-  btn.setAttribute('aria-expanded', 'true');
-  lista.classList.remove('hidden');
-}
-
 function resetarSeletorEntrada() {
-  const dropdown = document.getElementById('dropdownCategoriaEntrada');
-  const label = document.getElementById('labelCategoriaEntrada');
-  if (dropdown) dropdown.setAttribute('data-value', 'TODAS');
-  if (label) label.textContent = 'Categorias';
-  document.querySelectorAll('#listaCategoriaEntrada .dropdown-categoria-opcao').forEach(op => {
-    op.setAttribute('aria-selected', 'false');
-  });
-  fecharDropdownCategoriaEntrada();
+  const selectEntrada = document.getElementById('selectCategoriaEntrada');
+  if (selectEntrada) {
+    selectEntrada.value = 'TODAS';
+  }
 }
 
 function selecionarCategoriaVitrine(categoria) {
@@ -508,12 +473,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 function habilitarEnterComoTab() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      const listaCat = document.getElementById('listaCategoriaEntrada');
-      if (listaCat && !listaCat.classList.contains('hidden')) {
-        e.preventDefault();
-        fecharDropdownCategoriaEntrada(true);
-        return;
-      }
       if (typeof window.tratarEscapeProduto === 'function' && window.tratarEscapeProduto(e)) {
         return;
       }
@@ -792,7 +751,6 @@ function mostrarTelaOrigens() {
 async function abrirFrenteOrigem(origemKey, categoriaInicial = 'TODAS', opcoes = {}) {
   if (!ORIGENS_CONFIG[origemKey] || !isOrigemHabilitada(origemKey)) return;
 
-  fecharDropdownCategoriaEntrada();
   pararCicloCarrossel();
   estado.origemSelecionada = origemKey;
   estado.catalogoAberto = true;
@@ -835,7 +793,6 @@ function fecharModalGuiaCompras() {
 
 window.voltarPaginaInicial = function (e) {
   if (e) e.preventDefault();
-  fecharDropdownCategoriaEntrada();
   executarFechamentoModalGuiaComprasVisual();
   if (typeof window.executarFechamentoModalVisual === 'function') {
     window.executarFechamentoModalVisual();
@@ -887,61 +844,12 @@ function bindEventosCore() {
     });
   }
 
-  const btnCategoriaEntrada = document.getElementById('btnCategoriaEntrada');
-  const listaCategoriaEntrada = document.getElementById('listaCategoriaEntrada');
-  if (btnCategoriaEntrada && listaCategoriaEntrada) {
-    btnCategoriaEntrada.addEventListener('click', (e) => {
-      e.stopPropagation();
-      alternarDropdownCategoriaEntrada();
-    });
-
-    btnCategoriaEntrada.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        const dropdown = document.getElementById('dropdownCategoriaEntrada');
-        if (dropdown && !dropdown.classList.contains('aberto')) {
-          alternarDropdownCategoriaEntrada();
-        }
-        const primeira = listaCategoriaEntrada.querySelector('.dropdown-categoria-opcao');
-        if (primeira) primeira.focus();
-      }
-    });
-
-    listaCategoriaEntrada.querySelectorAll('.dropdown-categoria-opcao').forEach((opcao, idx, todas) => {
-      opcao.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        const categoriaEscolhida = opcao.getAttribute('data-value');
-        if (!categoriaEscolhida || categoriaEscolhida === 'TODAS') return;
-        const dropdown = document.getElementById('dropdownCategoriaEntrada');
-        const label = document.getElementById('labelCategoriaEntrada');
-        if (dropdown) dropdown.setAttribute('data-value', categoriaEscolhida);
-        if (label) label.textContent = categoriaEscolhida;
-        todas.forEach(item => item.setAttribute('aria-selected', String(item === opcao)));
-        fecharDropdownCategoriaEntrada();
-        await abrirFrenteOrigem('AFILIADO', categoriaEscolhida);
-      });
-
-      opcao.addEventListener('keydown', (e) => {
-        if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          const prox = todas[(idx + 1) % todas.length];
-          if (prox) prox.focus();
-        } else if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          const ant = todas[(idx - 1 + todas.length) % todas.length];
-          if (ant) ant.focus();
-        } else if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          opcao.click();
-        }
-      });
-    });
-
-    document.addEventListener('click', (e) => {
-      const dropdown = document.getElementById('dropdownCategoriaEntrada');
-      if (dropdown && !dropdown.contains(e.target)) {
-        fecharDropdownCategoriaEntrada();
-      }
+  const selectEntrada = document.getElementById('selectCategoriaEntrada');
+  if (selectEntrada) {
+    selectEntrada.addEventListener('change', async (e) => {
+      const categoriaEscolhida = e.target.value;
+      if (!categoriaEscolhida || categoriaEscolhida === 'TODAS') return;
+      await abrirFrenteOrigem('AFILIADO', categoriaEscolhida);
     });
   }
 

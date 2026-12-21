@@ -231,9 +231,6 @@ HISTÓRICO DE MODIFICAÇÕES:
   - 21/12/26: Sincronizado cache busting de style_mobile.css para
               ?v=20261221-3 após fixar o rodapé na base do viewport, alinhar
               e-mail/telefone à esquerda e ajustar o seletor Categorias.
-  - 21/12/26: Substituído o <select> nativo de Categorias por dropdown
-              customizado (botão + listbox) e sincronizado cache busting de
-              style_entrada.css, style_mobile.css e vitrine_core.js.
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -248,9 +245,9 @@ HISTÓRICO DE MODIFICAÇÕES:
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
   
   <link rel="stylesheet" href="css/style_base.css?v=20261218-3">
-  <link rel="stylesheet" href="css/style_entrada.css?v=20261221-1">
+  <link rel="stylesheet" href="css/style_entrada.css?v=20261219-1">
   <link rel="stylesheet" href="css/style_catalogo_modais.css?v=20261219-1">
-  <link rel="stylesheet" href="css/style_mobile.css?v=20261221-4">
+  <link rel="stylesheet" href="css/style_mobile.css?v=20261221-3">
 </head>
 <body>
 
@@ -316,17 +313,14 @@ HISTÓRICO DE MODIFICAÇÕES:
               </button>
             </div>
 
-            <div class="apresentador-categoria-box" id="dropdownCategoriaEntrada" data-value="TODAS">
-              <button type="button" id="btnCategoriaEntrada" class="dropdown-categoria-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="listaCategoriaEntrada">
-                <span id="labelCategoriaEntrada">Categorias</span>
-                <span class="dropdown-categoria-seta" aria-hidden="true">▾</span>
-              </button>
-              <ul id="listaCategoriaEntrada" class="dropdown-categoria-lista hidden" role="listbox" aria-label="Selecionar categoria no Guia de Compras">
-                <li role="option" class="dropdown-categoria-opcao" data-value="Bonecas" tabindex="-1">Bonecas</li>
-                <li role="option" class="dropdown-categoria-opcao" data-value="Acessórios" tabindex="-1">Acessórios</li>
-                <li role="option" class="dropdown-categoria-opcao" data-value="Brinquedos" tabindex="-1">Brinquedos</li>
-                <li role="option" class="dropdown-categoria-opcao" data-value="Jogos" tabindex="-1">Jogos</li>
-              </ul>
+            <div class="apresentador-categoria-box">
+              <select id="selectCategoriaEntrada" aria-label="Selecionar categoria no Guia de Compras">
+                <option value="TODAS" selected disabled hidden>Categorias</option>
+                <option value="Bonecas">Bonecas</option>
+                <option value="Acessórios">Acessórios</option>
+                <option value="Brinquedos">Brinquedos</option>
+                <option value="Jogos">Jogos</option>
+              </select>
             </div>
           </div>
         </div>
@@ -720,7 +714,7 @@ HISTÓRICO DE MODIFICAÇÕES:
     </div>
   </footer>
 
-  <script src="js/vitrine_core.js?v=20261221-2"></script>
+  <script src="js/vitrine_core.js?v=20261221-1"></script>
   <script src="js/vitrine_produto.js?v=20261216-2"></script>
   <script src="js/vitrine_carrinho_pedidos.js?v=20261215-2"></script>
 </body>
