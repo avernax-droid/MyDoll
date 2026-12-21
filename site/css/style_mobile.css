@@ -42,6 +42,9 @@
 #           aumento dos cartões do carrossel.
 # 21/12/26: Alinhado o seletor Categorias à direita com largura ampla, ocultados
 #           os indicadores em círculo do carrossel e compactado o rodapé.
+# 21/12/26: Fixado o rodapé na base do viewport no mobile com respiro acima
+#           do carrossel, alinhado e-mail/telefone à esquerda e ajustado o
+#           seletor Categorias para aproximar o rótulo da borda direita.
 ================================================================================
 */
 
@@ -117,7 +120,7 @@
 
   .vitrine-entrada {
     flex: 0 0 auto;
-    padding: 8px 0 4px;
+    padding: 8px 0 92px;
   }
 
   .vitrine-entrada > .container {
@@ -161,10 +164,10 @@
   }
 
   .apresentador-categoria-box select {
-    width: 82%;
-    min-width: 210px;
+    width: 72%;
+    min-width: 170px;
     max-width: 100%;
-    padding: 9px 12px;
+    padding: 9px 10px;
     font-size: 0.88rem;
     text-align: left;
   }
@@ -212,6 +215,7 @@
   .carrossel-apresentacao {
     padding: 12px 10px;
     gap: 10px;
+    margin-bottom: 14px;
   }
 
   .carrossel-topo {
@@ -428,17 +432,26 @@
   }
 
   .footer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
     margin-top: 0;
     padding: 10px 0;
+    background: rgba(15, 23, 42, 0.96);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
   }
 
   .footer-inner {
-    gap: 6px;
+    align-items: flex-start;
+    gap: 4px;
   }
 
   .footer-contato {
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
     gap: 4px;
     font-size: 0.78rem;
   }
