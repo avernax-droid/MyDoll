@@ -28,6 +28,8 @@
 #           pelo clique em miniatura do carrossel.
 # 19/12/26: Exibido apenas o título do produto no corpo dos cartões da grade,
 #           independentemente da origem.
+# 21/12/26: Removido loading="lazy" e adicionado decoding="async" nas
+#           miniaturas do carrossel para evitar quadros em branco no mobile.
 ================================================================================
 */
 
@@ -685,7 +687,7 @@ function renderizarSlideCarrossel(forcarMontagem = false) {
         aria-label="Abrir ${tituloEsc}"
         onclick="selecionarItemCarrossel('${origemEsc}', '${categoriaEsc}', '${produtoIdEsc}')"
         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selecionarItemCarrossel('${origemEsc}','${categoriaEsc}','${produtoIdEsc}');}">
-        <img src="${img.src}" alt="${tituloEsc}" loading="lazy">
+        <img src="${img.src}" alt="${tituloEsc}" decoding="async">
         <span class="carrossel-mini-titulo">${rotuloFiltro}</span>
       </div>
     `;
